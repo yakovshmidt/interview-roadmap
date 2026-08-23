@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pull Request Reviewer"
+  short_description: "Find actionable defects in a focused change"
+  default_prompt: "Use $review-pull-request to review this pull request for actionable defects."

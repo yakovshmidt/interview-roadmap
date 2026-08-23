@@ -1,0 +1,4 @@
+interface:
+  display_name: "Architecture Guardian"
+  short_description: "Check boundaries and architecture decisions"
+  default_prompt: "Use $guard-architecture to review a proposed change against the system architecture."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quality Engineer"
+  short_description: "Verify behavior, accessibility, and regressions"
+  default_prompt: "Use $verify-quality to verify this change against its acceptance criteria."
