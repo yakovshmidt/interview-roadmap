@@ -32,6 +32,8 @@ work or report the dependency. Do not invent a replacement decision.
 - Preserve existing user changes and never hide scope in generated output.
 - Keep authorization, availability, progress, and scoring rules in Java and
   PostgreSQL; frontend guards are user experience only.
+- ADR 0001 may keep non-authoritative checklist state in the local prototype browser.
+  It is not access, scoring, or production learner-progress policy and must not be deployed.
 - Add evidence proportional to risk: formatting, tests, builds, screenshots,
   migration checks, security checks, and recovery notes (rollback or forward fix).
 - Do not let an author approve their own work. Use an independent review pass.
