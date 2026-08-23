@@ -10,9 +10,10 @@ Before the production phases below, deliver the temporary frontend-only checkpoi
 
 1. Build one runnable Algorithms roadmap at `/`.
 2. Route Arrays and Lists to its own local topic checkpoint with scoped progress.
-3. Add the responsive reader and reviewed Notion content in separate small changes.
-4. Review the experience locally before adding backend, authentication, or administration.
-5. Add later Algorithms topics in separate content PRs.
+3. Add the responsive topic reader without changing the reviewed curriculum data.
+4. Add the reviewed Notion article, tasks, quiz, and resources in a content-only change.
+5. Review the routed experience locally before adding backend or authentication.
+6. Add later Algorithms topics in separate content PRs.
 
 The production phases remain the evolution path after this checkpoint is accepted.
 

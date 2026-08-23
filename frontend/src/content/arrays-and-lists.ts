@@ -15,6 +15,11 @@ export type KnowledgeCheck = {
   readonly answer: string;
 };
 
+export type ExtraResource = {
+  readonly title: string;
+  readonly url: string;
+};
+
 export const arraysAndListsPracticeProblems: readonly PracticeProblem[] = [
   {
     id: 'problem-running-sum-of-1d-array',
@@ -106,3 +111,13 @@ export const arraysAndListsCheckpointIds: readonly string[] = [
   ...arraysAndListsRequiredCheckpointIds,
   ...arraysAndListsOptionalCheckpointIds,
 ];
+
+export const arraysAndListsArticleSections = [
+  { id: 'arrays', label: 'Arrays' },
+  { id: 'linked-lists', label: 'Linked lists' },
+  { id: 'arrays-vs-lists', label: 'Arrays vs. lists' },
+] as const;
+
+export const arraysAndListsOutroSections = [{ id: 'wrapping-up', label: 'Wrapping up' }] as const;
+
+export const arraysAndListsExtraResources: readonly ExtraResource[] = [];

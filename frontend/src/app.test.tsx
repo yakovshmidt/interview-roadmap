@@ -18,6 +18,7 @@ function renderRoute(path = '/') {
 describe('Interview Roadmap routes', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.body.classList.remove('dialog-open');
   });
 
   afterEach(() => {
@@ -38,7 +39,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '15');
   });
 
-  it('navigates to the topic and focuses its heading', async () => {
+  it('navigates to the topic reader and focuses its heading', async () => {
     const { router } = renderRoute();
 
     fireEvent.click(screen.getByRole('link', { name: /Arrays & Lists/ }));
@@ -54,10 +55,28 @@ describe('Interview Roadmap routes', () => {
     ).toHaveAttribute('max', '12');
   });
 
+  it('renders the reader article with accessible code and table context', () => {
+    renderRoute('/algorithms/arrays-and-lists');
+
+    expect(screen.getByRole('heading', { name: 'Arrays', level: 2 })).toHaveAttribute(
+      'id',
+      'arrays',
+    );
+    expect(screen.getAllByLabelText('Scrollable code example')).toHaveLength(2);
+    expect(
+      screen.getByRole('table', { name: 'Array and linked list operation comparison' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wrapping up' })).toBeInTheDocument();
+  });
+
   it('honours header hash navigation and the home link', async () => {
     const { router } = renderRoute('/algorithms/arrays-and-lists');
 
-    fireEvent.click(screen.getByRole('link', { name: 'Algorithms' }));
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', {
+        name: 'Algorithms',
+      }),
+    );
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
@@ -187,5 +206,54 @@ describe('Interview Roadmap routes', () => {
       expect(window.localStorage.getItem(storageKey)).toBe('[]');
     });
     expect(screen.getByRole('button', { name: 'Reset progress' })).toBeDisabled();
+  });
+
+  it('opens the curriculum dialog with unique labels and focuses a selected section', async () => {
+    renderRoute('/algorithms/arrays-and-lists');
+
+    const curriculumButton = screen.getByRole('button', { name: 'Curriculum' });
+    fireEvent.click(curriculumButton);
+
+    const dialog = screen.getByRole('dialog', { name: 'Algorithms curriculum' });
+    expect(dialog).toBeVisible();
+    expect(document.body).toHaveClass('dialog-open');
+    expect(document.querySelectorAll('#sidebar-curriculum-foundations-title')).toHaveLength(1);
+    expect(document.querySelectorAll('#dialog-curriculum-foundations-title')).toHaveLength(1);
+
+    fireEvent.click(within(dialog).getByRole('link', { name: 'Practice' }));
+
+    await waitFor(() => {
+      expect(dialog).not.toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Solve the selected problems' })).toHaveFocus();
+    });
+    expect(document.body).not.toHaveClass('dialog-open');
+  });
+
+  it('moves focus from the desktop outline to the selected section', async () => {
+    renderRoute('/algorithms/arrays-and-lists');
+
+    const sidebar = screen.getByRole('complementary');
+    fireEvent.click(within(sidebar).getByRole('link', { name: 'Practice' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Solve the selected problems' })).toHaveFocus();
+    });
+  });
+
+  it('restores the curriculum trigger after closing the dialog backdrop', async () => {
+    renderRoute('/algorithms/arrays-and-lists');
+
+    const curriculumButton = screen.getByRole('button', { name: 'Curriculum' });
+    fireEvent.click(curriculumButton);
+    const dialog = screen.getByRole('dialog', { name: 'Algorithms curriculum' });
+
+    fireEvent.click(dialog);
+
+    await waitFor(() => {
+      expect(dialog).not.toBeVisible();
+      expect(curriculumButton).toHaveAttribute('aria-expanded', 'false');
+      expect(curriculumButton).toHaveFocus();
+    });
+    expect(document.body).not.toHaveClass('dialog-open');
   });
 });
