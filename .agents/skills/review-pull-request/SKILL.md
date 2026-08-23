@@ -20,6 +20,8 @@ description: Perform an independent, evidence-based review of an Interview Roadm
 6. Check that the PR has one purpose, adequate evidence, no hidden scope, and no
    unresolved architecture contradiction. If two outcomes can stand alone, propose the
    exact split; do not demand a split that leaves an untestable or broken intermediate.
+7. Apply the `AGENTS.md` clean implementation rules to changed production code. Report
+   concrete maintainability failures, not personal preferences or size quotas.
 
 ## Required output
 

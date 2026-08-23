@@ -58,7 +58,8 @@ Additional rules:
 - `Optional` is limited to return values, not fields or parameters.
 - `Instant` and UTC are used at boundaries and in persistence.
 - One public top-level type per file.
-- Application services own transaction boundaries.
+- A mutating use-case contract defines transaction scope; a Spring adapter or decorator
+  applies it around the framework-free implementation.
 - jOOQ is the only SQL access approach; JPA/Hibernate is not mixed in.
 - Flyway migrations already merged to `main` are never edited.
 - Generated jOOQ sources are never edited manually.

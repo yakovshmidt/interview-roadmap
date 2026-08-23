@@ -1,0 +1,4 @@
+interface:
+  display_name: "Clean Design Implementer"
+  short_description: "Apply clean, boundary-aware implementation rules"
+  default_prompt: "Use $apply-clean-design to implement this change with readable code and inward-pointing dependencies."
