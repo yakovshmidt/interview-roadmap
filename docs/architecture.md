@@ -1,5 +1,8 @@
 # Architecture
 
+The product and frontend information architecture is described in
+[`product-structure.md`](product-structure.md).
+
 ## Applications
 
 The project starts as a monorepo containing two independently deployable
@@ -34,4 +37,3 @@ API; it never connects directly to the database.
 - Behavioral Interviews (placeholder)
 - CV (placeholder)
 - Object-Oriented Design (placeholder)
-
