@@ -5,10 +5,10 @@
 Interview Roadmap uses a minimal hub-and-track structure.
 
 The learning hub keeps the shared introduction and the track selector on one
-page. Selecting a track replaces the outline below the selector, so the product
-still feels like one focused page. Long articles, quizzes, and task details open
-in a dedicated reading view because placing all content for every track on one
-document would become difficult to navigate and expensive to load.
+page. Selecting a track opens its own focused roadmap page. Long articles,
+quizzes, and task details open in a dedicated reading view because placing all
+content for every track on one document would become difficult to navigate and
+expensive to load.
 
 This gives us the simplicity of Interviews.school without copying its single
 flat curriculum.
@@ -21,18 +21,19 @@ Public landing
     ├── Pending approval
     └── Learning hub
         ├── Start here (shared content)
-        ├── Track selector
-        │   ├── Algorithms
-        │   ├── Java Backend
-        │   ├── System Design
-        │   ├── Behavioral Interviews
-        │   ├── Object-Oriented Design
-        │   └── CV
-        └── Selected track outline
-            ├── Modules
-            ├── Articles
-            ├── Tasks
-            └── Quizzes
+        └── Track selector
+            ├── Algorithms roadmap
+            ├── Java Backend roadmap
+            ├── System Design roadmap
+            ├── Behavioral Interviews roadmap
+            ├── Object-Oriented Design roadmap
+            └── CV roadmap
+
+Selected track roadmap
+├── Modules
+├── Articles
+├── Tasks
+└── Quizzes
 ```
 
 Only Algorithms is active in the first release. Other tracks remain visible as
@@ -90,9 +91,9 @@ Content shared by all interview tracks:
 
 ### 3. Choose a track
 
-Tracks appear as a small selector. Selecting an available track shows its
-ordered outline directly below. Locked and future tracks display only a short
-status and never reveal paid content.
+Tracks appear as a small selector. Selecting an available track navigates to its
+own ordered roadmap. Locked and future tracks display only a short status and
+never reveal paid content.
 
 ## Reading view
 
@@ -172,9 +173,12 @@ them in a release.
 ```text
 /                              Public landing
 /pending                       Waiting for administrator approval
-/learn                         Redirect to the last opened track
-/learn/:trackSlug              Learning hub with selected track
-/learn/:trackSlug/:contentSlug Reading, task, or quiz view
+/learn                         Shared introduction and track selection
+/learn/:trackSlug              Focused roadmap for one track
+/learn/:trackSlug/content/:contentSlug
+                               Reading, task, or quiz view
+/learn/:trackSlug/releases/:releaseId
+                               One assigned week or month
 /admin/requests                Pending registrations
 /admin/users/:userId           User access and assigned releases
 /admin/releases                Release management
@@ -188,9 +192,10 @@ AppShell
 ├── LearningHub
 │   ├── OverallProgress
 │   ├── SharedContentList
-│   ├── TrackSelector
-│   └── TrackOutline
-│       └── ModuleList
+│   └── TrackSelector
+├── TrackRoadmap
+│   ├── CurrentRelease
+│   └── ModuleList
 ├── ContentReader
 │   ├── TrackNavigation
 │   ├── ArticleRenderer
@@ -224,4 +229,3 @@ AppShell
 6. Add manual releases and completion progress.
 7. Add quizzes and administrator email notifications.
 8. Deploy the MVP through Docker Compose.
-

@@ -21,3 +21,12 @@ docs/      Product and architecture documentation
 
 The first version is intentionally structured as a modular monolith: one Java
 backend, one PostgreSQL database, and one independently built frontend.
+
+## Planning documents
+
+- [Architecture overview](docs/architecture.md)
+- [Product and navigation](docs/product-structure.md)
+- [Algorithms content mapping](docs/content-plan.md)
+- [Data model](docs/data-model.md)
+- [API and interaction flows](docs/api-flows.md)
+- [Implementation plan](docs/implementation-plan.md)
