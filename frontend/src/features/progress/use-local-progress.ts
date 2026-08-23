@@ -56,13 +56,21 @@ export function useLocalProgress(validIds: readonly string[]) {
     });
   }, []);
 
-  const reset = useCallback(() => {
-    setCompletedIds(new Set());
+  const clearCompleted = useCallback((idsToClear: readonly string[]) => {
+    setCompletedIds((currentIds) => {
+      const nextIds = new Set(currentIds);
+
+      for (const id of idsToClear) {
+        nextIds.delete(id);
+      }
+
+      return nextIds;
+    });
   }, []);
 
   return {
     completedIds,
     setCompleted,
-    reset,
+    clearCompleted,
   };
 }

@@ -8,10 +8,11 @@ PR unless the user explicitly requests it.
 Before the production phases below, deliver the temporary frontend-only checkpoint from
 [ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md):
 
-1. Build one runnable Algorithms page with the Arrays and Lists source material.
-2. Add local checkboxes, LeetCode links, and the existing four-question quiz.
-3. Review the page locally before adding backend, authentication, or administration.
-4. Add later Algorithms topics in separate content PRs.
+1. Build one runnable Algorithms roadmap at `/`.
+2. Route Arrays and Lists to its own local topic checkpoint with scoped progress.
+3. Add the responsive reader and reviewed Notion content in separate small changes.
+4. Review the experience locally before adding backend, authentication, or administration.
+5. Add later Algorithms topics in separate content PRs.
 
 The production phases remain the evolution path after this checkpoint is accepted.
 
