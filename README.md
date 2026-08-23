@@ -1,4 +1,4 @@
-# Interview Prep
+# Interview Roadmap
 
 Private learning platform for curated interview-preparation tracks.
 
@@ -21,4 +21,3 @@ docs/      Product and architecture documentation
 
 The first version is intentionally structured as a modular monolith: one Java
 backend, one PostgreSQL database, and one independently built frontend.
-
