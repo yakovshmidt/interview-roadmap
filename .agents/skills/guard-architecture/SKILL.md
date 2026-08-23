@@ -11,8 +11,12 @@ description: Guard Interview Roadmap system architecture and cross-layer contrac
 2. State the invariant or boundary affected by the proposal.
 3. Trace the change across browser, API, database, authorization, content versioning, operations, and rollback where applicable.
 4. Check compatibility, concurrency, failure recovery, observability, testability, and migration safety.
-5. Prefer the simplest design that preserves the modular monolith and current sources of truth.
-6. Require a short ADR when reversing a fixed decision or adding a major architectural commitment.
+5. Enforce inward source dependencies: product policy declares its required contracts
+   and does not import framework, transport, concrete persistence, browser, or generated
+   types; adapters implement those contracts and translate data.
+6. Prefer the simplest design that preserves the modular monolith and current sources
+   of truth. Do not require a port, interface, or layer without a real boundary.
+7. Require a short ADR when reversing a fixed decision or adding a major architectural commitment.
 
 ## Required output
 

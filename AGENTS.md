@@ -53,6 +53,29 @@ Do not split an atomic cross-layer behavior merely to reduce the diff. Extract a
 prerequisite first only when it is independently useful and leaves `main` healthy. Keep
 PR descriptions laconic: why, what changed, proof, and risk plus recovery.
 
+## Clean implementation rules
+
+These rules adapt Clean Code and Clean Architecture to this modular monolith:
+
+- Use intention-revealing names from the product domain and one term per concept.
+- Keep functions, classes, components, and modules cohesive and at one abstraction
+  level. Extract named concepts, not code that merely crosses a size threshold.
+- Make side effects, state transitions, authorization, time, failures, and transaction
+  boundaries explicit. Do not hide behavior behind mode flags or call order.
+- Point source dependencies toward product policy. Product policy in domain and
+  application code, including contracts and implementations, does not import Spring,
+  HTTP, jOOQ, browser, or generated types; adapters implement contracts and translate data.
+- Let feature modules own their use cases and data access. Prohibit dependency cycles,
+  cross-feature repository access, and catch-all shared or admin modules.
+- Test observable behavior and important boundaries so refactoring preserves contracts.
+- Prefer the simplest design that meets the slice. Add an interface, DTO, layer, or
+  abstraction only for a real boundary, variation, or established shared concept.
+- Keep directly required refactoring in the slice and move unrelated cleanup elsewhere.
+  Clean design is not permission to expand PR scope.
+
+If an approved architecture document contradicts these rules, stop and route the
+decision through `$guard-architecture` before implementation.
+
 ## Role routing
 
 The repository skills are role contracts. Invoke only the roles required by the
@@ -61,6 +84,7 @@ change.
 | Change | Required skills |
 | --- | --- |
 | New or changed product behavior | `$shape-product-slice`, then `$coordinate-engineering` |
+| Any production code or refactor | `$apply-clean-design` with the relevant implementer |
 | New or changed learner/admin screen | `$design-learning-experience`, `$implement-react-frontend`, `$verify-quality` |
 | Java, API, schema, progress, auth, or quiz behavior | `$implement-java-backend`, `$verify-quality` |
 | Cross-layer contract, major dependency, or fixed decision | `$guard-architecture` |
@@ -71,6 +95,7 @@ change.
 
 A small change may use one Codex instance for several author roles, but its
 review must use a fresh pass or subagent that did not author the diff.
+`$apply-clean-design` is performed by the implementer, not as an extra approval gate.
 
 ## Delivery lifecycle
 
@@ -78,7 +103,7 @@ review must use a fresh pass or subagent that did not author the diff.
 2. Coordinate the smallest ordered PR or PRs and select mandatory gates.
 3. Guard architecture before implementation when a contract or invariant moves.
 4. Design user-facing behavior before writing a screen.
-5. Implement only the approved slice.
+5. Implement only the approved slice and use `$apply-clean-design` for production code.
 6. Verify acceptance criteria and record raw evidence.
 7. Run independent code review and conditional security review.
 8. Address findings on the same branch and repeat affected checks.
