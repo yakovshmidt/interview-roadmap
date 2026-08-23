@@ -1,0 +1,4 @@
+interface:
+  display_name: "Platform Engineer"
+  short_description: "Build CI, containers, and safe deployments"
+  default_prompt: "Use $implement-platform to implement the infrastructure or delivery part of this change."

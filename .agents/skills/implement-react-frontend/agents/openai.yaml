@@ -1,0 +1,4 @@
+interface:
+  display_name: "React Frontend Engineer"
+  short_description: "Implement accessible React product slices"
+  default_prompt: "Use $implement-react-frontend to implement the frontend part of this approved slice."

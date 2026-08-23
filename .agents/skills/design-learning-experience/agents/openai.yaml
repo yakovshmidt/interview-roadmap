@@ -1,0 +1,4 @@
+interface:
+  display_name: "Learning Experience Designer"
+  short_description: "Design clear, accessible learning journeys"
+  default_prompt: "Use $design-learning-experience to design or critique this learner-facing experience."

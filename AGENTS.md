@@ -1,0 +1,97 @@
+# Interview Roadmap Agent Instructions
+
+## Mission
+
+Build Interview Roadmap as a secure, maintainable learning product through small
+pull requests that the repository owner can understand and review.
+
+## Sources of truth
+
+Before changing behavior, read the relevant files:
+
+- `docs/product-structure.md` for journeys and navigation;
+- `docs/architecture.md` for system boundaries and fixed decisions;
+- `docs/content-plan.md` for source-material and publication rules;
+- `docs/frontend-architecture.md` and `docs/backend-architecture.md` for code
+  boundaries;
+- `docs/data-model.md` and `docs/api-flows.md` for persistence and contracts;
+- `docs/infrastructure.md` for runtime and operations;
+- `docs/engineering-standards.md` for style, review, and delivery;
+- `docs/implementation-plan.md` for sequencing.
+
+If a referenced document is not on the current branch, inspect open prerequisite
+work or report the dependency. Do not invent a replacement decision.
+
+## Non-negotiable working agreement
+
+- Never push directly to `main`.
+- Use one short-lived branch and one reason for change per pull request.
+- Normally target 200–400 handwritten changed lines. Split unrelated behavior,
+  migrations, generated files, large content, and refactors.
+- Open a PR for owner review. Do not merge it unless the owner explicitly asks.
+- Preserve existing user changes and never hide scope in generated output.
+- Keep authorization, availability, progress, and scoring rules in Java and
+  PostgreSQL; frontend guards are user experience only.
+- Add evidence proportional to risk: formatting, tests, builds, screenshots,
+  migration checks, security checks, and rollback notes.
+- Do not let an author approve their own work. Use an independent review pass.
+
+## Role routing
+
+The repository skills are role contracts. Invoke only the roles required by the
+change.
+
+| Change | Required skills |
+| --- | --- |
+| New or changed product behavior | `$shape-product-slice`, then `$coordinate-engineering` |
+| New or changed learner/admin screen | `$design-learning-experience`, `$implement-react-frontend`, `$verify-quality` |
+| Java, API, schema, progress, auth, or quiz behavior | `$implement-java-backend`, `$verify-quality` |
+| Cross-layer contract, major dependency, or fixed decision | `$guard-architecture` |
+| CI, containers, deployment, backups, or runtime config | `$implement-platform`, `$verify-quality` |
+| Notion import or learner content | `$curate-learning-content`, `$verify-quality` |
+| Auth, access, admin, personal data, paid content, secrets, dependencies, or deployment | `$review-security` |
+| Every pull request | `$review-pull-request` by an independent pass |
+
+A small change may use one Codex instance for several author roles, but its
+review must use a fresh pass or subagent that did not author the diff.
+
+## Delivery lifecycle
+
+1. Shape the product slice and resolve material user choices.
+2. Coordinate the smallest ordered PR or PRs and select mandatory gates.
+3. Guard architecture before implementation when a contract or invariant moves.
+4. Design user-facing behavior before writing a screen.
+5. Implement only the approved slice.
+6. Verify acceptance criteria and record raw evidence.
+7. Run independent code review and conditional security review.
+8. Address findings on the same branch and repeat affected checks.
+9. Hand the green PR to the owner for final review and squash merge.
+
+Do not run every role ceremonially for a typo or isolated documentation fix.
+Apply product and architecture roles when the change actually alters a decision.
+
+## Mandatory handoff
+
+Every author role must report:
+
+- scope completed and intentionally omitted;
+- files or contracts changed;
+- tests and commands run with exact results;
+- screenshots or interaction evidence for user-visible work;
+- security, schema, API, content, and operational impact;
+- assumptions, unresolved risks, and recommended next role.
+
+Every reviewer must lead with actionable P0–P3 findings tied to exact locations
+and concrete failure scenarios. If there are no findings, state which surfaces
+were inspected and what remains unverified.
+
+## Stack boundaries
+
+- Backend: Java, Spring Boot, Gradle Kotlin DSL, PostgreSQL, Flyway, and jOOQ.
+- Frontend: React, TypeScript, Vite, React Router, and TanStack Query.
+- Production: Docker Compose on one VPS behind Caddy.
+- Content: reviewed, versioned author material imported as drafts before
+  publication or assignment.
+
+Do not add JPA, H2, browser-stored JWTs, Redis, message brokers, microservices,
+or Kubernetes without an approved architecture decision.

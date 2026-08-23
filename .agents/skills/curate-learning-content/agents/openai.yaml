@@ -1,0 +1,4 @@
+interface:
+  display_name: "Learning Content Curator"
+  short_description: "Prepare reviewed release-safe learning content"
+  default_prompt: "Use $curate-learning-content to prepare this source material for a reviewed content release."

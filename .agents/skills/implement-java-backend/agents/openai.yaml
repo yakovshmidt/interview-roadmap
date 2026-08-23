@@ -1,0 +1,4 @@
+interface:
+  display_name: "Java Backend Engineer"
+  short_description: "Implement safe Spring Boot vertical slices"
+  default_prompt: "Use $implement-java-backend to implement the backend part of this approved slice."

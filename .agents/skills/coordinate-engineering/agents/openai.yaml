@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Coordinator"
+  short_description: "Coordinate small PRs, risks, and handoffs"
+  default_prompt: "Use $coordinate-engineering to coordinate the next implementation step and its quality gates."

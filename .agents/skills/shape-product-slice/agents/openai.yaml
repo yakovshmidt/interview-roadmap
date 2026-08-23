@@ -1,0 +1,4 @@
+interface:
+  display_name: "Product Slice Planner"
+  short_description: "Turn ideas into reviewable feature slices"
+  default_prompt: "Use $shape-product-slice to define the next product slice and acceptance criteria."
