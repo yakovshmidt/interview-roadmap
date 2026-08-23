@@ -26,15 +26,32 @@ work or report the dependency. Do not invent a replacement decision.
 
 - Never push directly to `main`.
 - Use one short-lived branch and one reason for change per pull request.
-- Normally target 200–400 handwritten changed lines. Split unrelated behavior,
-  migrations, generated files, large content, and refactors.
+- Make each pull request the smallest coherent change that keeps the repository
+  buildable and the changed behavior testable. Do not target a line count.
 - Open a PR for owner review. Do not merge it unless the owner explicitly asks.
 - Preserve existing user changes and never hide scope in generated output.
 - Keep authorization, availability, progress, and scoring rules in Java and
   PostgreSQL; frontend guards are user experience only.
 - Add evidence proportional to risk: formatting, tests, builds, screenshots,
-  migration checks, security checks, and rollback notes.
+  migration checks, security checks, and recovery notes (rollback or forward fix).
 - Do not let an author approve their own work. Use an independent review pass.
+
+## Pull request boundary
+
+A pull request has one outcome that is independently reviewable, mergeable, and
+verifiable, with rollback or forward recovery documented. Keep the implementation,
+directly required tests, and required schema, contract, or generated output together
+when separating them would create a broken or misleading intermediate state.
+
+Split a change when either outcome can be reviewed, merged, and verified on its own.
+Do not combine a feature with cleanup, broad formatting, dependency upgrades, content
+batches, generated-output churn, or speculative abstractions unless they are directly
+required for the outcome. If two independent outcome-based PR titles joined by “and”
+describe the diff, split it.
+
+Do not split an atomic cross-layer behavior merely to reduce the diff. Extract a
+prerequisite first only when it is independently useful and leaves `main` healthy. Keep
+PR descriptions laconic: why, what changed, proof, and risk plus recovery.
 
 ## Role routing
 

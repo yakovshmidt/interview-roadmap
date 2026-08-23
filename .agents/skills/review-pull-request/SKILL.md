@@ -8,7 +8,8 @@ description: Perform an independent, evidence-based review of an Interview Roadm
 ## Workflow
 
 1. Read `AGENTS.md`, the PR description, base and head diff, acceptance criteria, and relevant architecture documents.
-2. Review changed behavior and its callers, consumers, tests, migrations, security boundary, and rollback path.
+2. Review changed behavior and its callers, consumers, tests, migrations, security
+   boundary, and recovery path (rollback or forward fix).
 3. Validate each suspected issue from source evidence. Do not report speculative or stylistic noise.
 4. Classify findings:
    - P0: immediate catastrophic or irreversible impact;
@@ -16,7 +17,9 @@ description: Perform an independent, evidence-based review of an Interview Roadm
    - P2: real defect affecting a supported scenario;
    - P3: contained maintainability or operability defect worth fixing now.
 5. Attach every finding to the smallest useful file and line range and explain the triggering scenario.
-6. Check that the PR has one purpose, adequate evidence, no hidden scope, and no unresolved architecture contradiction.
+6. Check that the PR has one purpose, adequate evidence, no hidden scope, and no
+   unresolved architecture contradiction. If two outcomes can stand alone, propose the
+   exact split; do not demand a split that leaves an untestable or broken intermediate.
 
 ## Required output
 
