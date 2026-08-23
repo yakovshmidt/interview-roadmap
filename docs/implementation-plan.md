@@ -3,6 +3,18 @@
 The project is delivered as a sequence of small pull requests. No agent merges a
 PR unless the user explicitly requests it.
 
+## Prototype 0: local Algorithms experience
+
+Before the production phases below, deliver the temporary frontend-only checkpoint from
+[ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md):
+
+1. Build one runnable Algorithms page with the Arrays and Lists source material.
+2. Add local checkboxes, LeetCode links, and the existing four-question quiz.
+3. Review the page locally before adding backend, authentication, or administration.
+4. Add later Algorithms topics in separate content PRs.
+
+The production phases remain the evolution path after this checkpoint is accepted.
+
 ## Phase 0: Blueprint and workflow
 
 ### PR 1 — Technical blueprint
