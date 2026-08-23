@@ -126,14 +126,16 @@ fix(auth): reuse pending access request
 
 - No direct push to `main`.
 - One PR addresses one reason for change.
-- Aim for 200–400 handwritten changed lines; generated files and lockfiles are
-  reviewed separately and do not count toward that guideline.
+- Make each PR the smallest coherent, independently reviewable, mergeable, and
+  verifiable outcome. There is no line-count target.
+- Keep directly required tests, contracts, schema, generated files, and lockfiles with
+  the behavior when separating them would leave a broken or misleading intermediate.
 - Backend and frontend scaffolds are separate PRs.
 - Database migrations are not hidden inside unrelated UI work.
 - Refactoring and new behavior are separated when practical.
 - Draft PRs open early for design feedback.
 - Every PR explains why, what changed, how it was tested, API/DB/security impact,
-  screenshots where relevant, and rollback approach.
+  screenshots where relevant, and recovery approach (rollback or forward fix).
 - The user performs the final squash merge after review and green checks.
 
 Because the repository belongs to one GitHub account, branch protection should
