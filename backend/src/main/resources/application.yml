@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: interview-roadmap
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
