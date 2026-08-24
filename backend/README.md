@@ -10,7 +10,10 @@ Boot. The first command preserves an existing `../.env` file:
 ```bash
 test -f ../.env || cp ../.env.example ../.env
 docker compose -f ../compose.yaml up -d --wait
-./gradlew bootRun
+set -a && source ../.env && set +a
+DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}" \
+  DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" \
+  ./gradlew bootRun
 ```
 
 Stop the local database when you are finished:
@@ -19,30 +22,23 @@ Stop the local database when you are finished:
 docker compose -f ../compose.yaml down
 ```
 
-`postgres-data` persists between restarts. To intentionally remove local database data,
-run `docker compose -f ../compose.yaml down --volumes`.
-
-The application does not connect to PostgreSQL yet; this service is the local foundation
-for the upcoming Flyway-backed catalogue import.
+`postgres-data` persists between restarts. Flyway applies the checked-in schema migrations
+when Spring Boot starts. To intentionally remove local database data, run
+`docker compose -f ../compose.yaml down --volumes`.
 
 If you already have a local PostgreSQL service using port 5432, set a different
 `POSTGRES_PORT` value in `../.env`.
-
-## Run without the database
-
-The current backend scaffold can still start without PostgreSQL:
-
-```bash
-./gradlew bootRun
-```
 
 The health endpoint is available at `http://localhost:8080/actuator/health`.
 
 ## Quality checks
 
+The integration tests require a Docker daemon because they start an isolated PostgreSQL
+container through Testcontainers.
+
 ```bash
 ./gradlew spotlessCheck check bootJar
 ```
 
-The backend has no database connection, authentication, or HTTP product API yet. Those
-remain separate reviewable slices.
+The backend now connects to PostgreSQL and applies the catalogue schema through Flyway.
+Authentication and HTTP product APIs remain separate reviewable slices.
