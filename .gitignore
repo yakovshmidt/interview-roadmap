@@ -15,6 +15,9 @@ frontend/.vite/
 backend/.gradle/
 backend/build/
 backend/out/
+backend/hs_err_pid*
+backend/replay_pid*
+backend/.java_pid*
 
 # IDEs
 .idea/
@@ -24,4 +27,3 @@ backend/out/
 # Logs and temporary files
 *.log
 tmp/
-
