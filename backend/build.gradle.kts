@@ -31,12 +31,12 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-flyway")
   implementation("org.springframework.boot:spring-boot-starter-jooq")
   implementation("org.springframework.boot:spring-boot-starter-web")
+  implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
   implementation("org.flywaydb:flyway-database-postgresql")
 
   runtimeOnly("org.postgresql:postgresql")
 
   testImplementation(platform("org.testcontainers:testcontainers-bom:$testcontainersVersion"))
-  testImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
   testImplementation("org.springframework.boot:spring-boot-starter-test")
   testImplementation("org.springframework.boot:spring-boot-testcontainers")
   testImplementation("org.testcontainers:testcontainers-junit-jupiter")
