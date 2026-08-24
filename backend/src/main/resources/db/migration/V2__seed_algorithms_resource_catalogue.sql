@@ -1,3 +1,4 @@
+-- [jooq ignore start]
 with algorithms_track as (
   insert into learning_track (
     slug, title, kind, availability, position, visible_in_selector
@@ -28,3 +29,4 @@ select
   'curriculum/algorithms/arrays-and-lists/v1/material.yaml',
   'b999da092f076d714f20b0f2df95151080b6c84f1cee3cf0a0bc15949b07bbcf'
 from arrays_and_lists_module;
+-- [jooq ignore stop]

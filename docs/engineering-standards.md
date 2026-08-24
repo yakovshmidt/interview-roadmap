@@ -11,6 +11,7 @@ Baseline checked on 2026-08-23:
 | --- | --- |
 | Java | Java 25 LTS, Temurin |
 | Spring Boot | 4.1.1 |
+| jOOQ | 3.21.7 |
 | Gradle | 9.7.1 wrapper, Kotlin DSL |
 | PostgreSQL | 18.6 |
 | Node.js | Node 24 LTS |

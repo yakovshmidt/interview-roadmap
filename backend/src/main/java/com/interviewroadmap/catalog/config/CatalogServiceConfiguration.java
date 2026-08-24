@@ -1,6 +1,7 @@
 package com.interviewroadmap.catalog.config;
 
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
+import com.interviewroadmap.catalog.repository.TopicContentVersionRepository;
 import com.interviewroadmap.catalog.repository.TrackRepository;
 import com.interviewroadmap.catalog.service.TopicContentService;
 import com.interviewroadmap.catalog.service.TrackService;
@@ -23,7 +24,10 @@ class CatalogServiceConfiguration {
 
   @Bean
   TopicContentService topicContentService(
-      TopicContentRepository topicContentRepository, TopicContentValidator validator) {
-    return new TopicContentService(topicContentRepository, validator);
+      TopicContentRepository topicContentRepository,
+      TopicContentVersionRepository topicContentVersionRepository,
+      TopicContentValidator validator) {
+    return new TopicContentService(
+        topicContentRepository, topicContentVersionRepository, validator);
   }
 }

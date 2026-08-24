@@ -66,8 +66,8 @@ composition root ─→ api + service + repository adapters
 The Spring composition root is the outer wiring exception: it constructs services and wires
 repository adapters to their contracts. Services, repository contracts, validators, and models
 contain no Spring, HTTP, jOOQ, or generated types. Concrete repository adapters own
-storage-specific details: `Classpath*Repository` reads versioned curriculum resources now;
-future `Postgres*Repository` implementations may use jOOQ. The `shared` package remains
+storage-specific details: `Classpath*Repository` reads immutable curriculum bundles, while
+`Jooq*Repository` resolves their version metadata from PostgreSQL. The `shared` package remains
 deliberately small. Architecture tests will enforce these directions as the module grows.
 
 ## Persistence

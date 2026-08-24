@@ -3,6 +3,7 @@ package com.interviewroadmap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.interviewroadmap.catalog.service.TopicContentService;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -32,14 +33,19 @@ class InterviewRoadmapApplicationTest {
 
   private final URI healthEndpoint;
   private final JdbcTemplate jdbcTemplate;
+  private final TopicContentService topicContentService;
 
   @Container @ServiceConnection
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   @Autowired
-  InterviewRoadmapApplicationTest(@LocalServerPort int port, JdbcTemplate jdbcTemplate) {
+  InterviewRoadmapApplicationTest(
+      @LocalServerPort int port,
+      JdbcTemplate jdbcTemplate,
+      TopicContentService topicContentService) {
     this.healthEndpoint = URI.create("http://localhost:" + port + "/actuator/health");
     this.jdbcTemplate = jdbcTemplate;
+    this.topicContentService = topicContentService;
   }
 
   @Test
@@ -133,6 +139,18 @@ class InterviewRoadmapApplicationTest {
             "a".repeat(64));
 
     assertThat(revisionId).isNotNull();
+  }
+
+  @Test
+  void loadsTheSeededTopicContentByExactVersion() {
+    assertThat(topicContentService.findContent("algorithms", "arrays-and-lists", 1))
+        .hasValueSatisfying(
+            content -> {
+              assertThat(content.article().title()).isEqualTo("Arrays & Lists");
+              assertThat(content.problems()).hasSize(19);
+              assertThat(content.quiz().questions()).hasSize(4);
+            });
+    assertThat(topicContentService.findContent("algorithms", "arrays-and-lists", 2)).isEmpty();
   }
 
   private String sha256ClassPathResource(String path) throws IOException, NoSuchAlgorithmException {
