@@ -146,7 +146,7 @@ The first track is based on the author's Notion export.
 ### Module 4: Guided practice
 
 - Manually curated weekly releases
-- Core, stretch, and optional problems
+- Required, recommended, and optional problems
 - Peer-to-peer mock activities
 - Contest participation
 - Review and revisit tasks
@@ -164,7 +164,7 @@ them in a release.
    activities.
 4. A release can be assigned immediately or scheduled for a date.
 5. Progress is calculated only from released required items.
-6. Stretch and optional items do not prevent completion.
+6. Recommended and optional items do not prevent completion.
 7. Published releases are immutable; a correction creates a new version so
    existing progress remains stable.
 

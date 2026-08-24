@@ -1,0 +1,79 @@
+package com.interviewroadmap.catalog.repository.classpath.mapper;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.interviewroadmap.catalog.model.entity.ContentRequirement;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.ProblemFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.QuizFile;
+import com.interviewroadmap.catalog.model.entity.TopicArticle;
+import com.interviewroadmap.catalog.model.entity.TopicContent;
+import com.interviewroadmap.catalog.model.entity.TopicProblem;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class TopicContentResourceMapperTest {
+
+  private final TopicContentResourceMapper mapper = new TopicContentResourceMapper();
+
+  @Test
+  void mapsArticleAndOrdersEveryProblemField() {
+    MaterialFile material =
+        new MaterialFile(
+            1,
+            2,
+            "material-arrays",
+            "arrays",
+            "Arrays",
+            "Array summary",
+            "article.md",
+            "quiz.yaml",
+            "outro.md",
+            List.of(
+                problem("second", 2, "OPTIONAL", "Medium", "Second", null),
+                problem("first", 1, "RECOMMENDED", "Easy", "First", "Read the hint.")),
+            List.of());
+    QuizFile quiz = new QuizFile(1, "quiz", "Quiz", "MANUAL_REVIEW", List.of());
+
+    TopicContent result =
+        mapper.toTopicContent("algorithms", material, quiz, "Article body", "Outro body");
+
+    assertThat(result.article())
+        .isEqualTo(
+            new TopicArticle("algorithms", "arrays", 2, "Arrays", "Array summary", "Article body"));
+    assertThat(result.problems())
+        .containsExactly(
+            new TopicProblem(
+                "first",
+                1,
+                ContentRequirement.RECOMMENDED,
+                "Easy",
+                "LEETCODE",
+                "First",
+                "https://example.com/first",
+                "Read the hint."),
+            new TopicProblem(
+                "second",
+                2,
+                ContentRequirement.OPTIONAL,
+                "Medium",
+                "LEETCODE",
+                "Second",
+                "https://example.com/second",
+                null));
+  }
+
+  private ProblemFile problem(
+      String id, int position, String requirement, String sourceGroup, String title, String note) {
+    return new ProblemFile(
+        id,
+        "PROBLEM",
+        position,
+        requirement,
+        sourceGroup,
+        "LEETCODE",
+        title,
+        "https://example.com/" + id,
+        note);
+  }
+}

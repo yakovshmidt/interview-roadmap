@@ -24,9 +24,46 @@ public final class CurriculumResource {
   public record MaterialFile(
       int schemaVersion,
       int version,
+      String id,
       String slug,
       String title,
       String summary,
       String articlePath,
-      String outroPath) {}
+      String quizPath,
+      String outroPath,
+      List<ProblemFile> items,
+      List<ResourceFile> resources) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record ProblemFile(
+      String id,
+      String type,
+      int position,
+      String requirement,
+      String sourceGroup,
+      String provider,
+      String title,
+      String url,
+      String note) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record ResourceFile(
+      String id,
+      String type,
+      int position,
+      String requirement,
+      String completionPolicy,
+      String title,
+      String url) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record QuizFile(
+      int schemaVersion,
+      String id,
+      String title,
+      String completionPolicy,
+      List<QuizQuestionFile> questions) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record QuizQuestionFile(String id, String type, String prompt, String answer) {}
 }

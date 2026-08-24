@@ -115,7 +115,7 @@ The frontend uses explicit states rather than conflicting booleans:
 TrackAccess:     GRANTED | NOT_GRANTED | COMING_SOON
 Availability:    AVAILABLE | LOCKED
 ContentKind:     ARTICLE | PROBLEM | QUIZ | EXTERNAL_ACTIVITY
-Requirement:     CORE | STRETCH | OPTIONAL
+Requirement:     REQUIRED | RECOMMENDED | OPTIONAL
 ProgressStatus:  NOT_STARTED | IN_PROGRESS | COMPLETED
 ```
 
@@ -153,7 +153,7 @@ Short explanation + progress
 
 Current release
 Week 1 · Arrays and Lists
-5 of 9 CORE items complete
+5 of 9 REQUIRED items complete
 [Continue]
 
 Roadmap
@@ -205,8 +205,8 @@ Quiz
 └── Answers hidden until submission
 
 Problem library
-├── CORE problems assigned in the current release
-├── STRETCH problems selected by the administrator
+├── REQUIRED problems assigned in the current release
+├── RECOMMENDED problems selected by the administrator
 └── Unassigned problems hidden from the learner
 
 Extra resources
@@ -232,7 +232,7 @@ the correct verb for each kind.
 7. An `aria-live` region announces the saved state.
 
 Mutations for one item are serialized so rapid clicks cannot arrive out of
-order. The interface never recalculates CORE/STRETCH/OPTIONAL progress rules.
+order. The interface never recalculates REQUIRED/RECOMMENDED/OPTIONAL progress rules.
 
 ## Accessibility and responsive requirements
 

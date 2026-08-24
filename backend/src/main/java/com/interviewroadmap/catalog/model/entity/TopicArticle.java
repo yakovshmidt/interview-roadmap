@@ -6,5 +6,4 @@ public record TopicArticle(
     int version,
     String title,
     String summary,
-    String articleMarkdown,
-    String outroMarkdown) {}
+    String articleMarkdown) {}

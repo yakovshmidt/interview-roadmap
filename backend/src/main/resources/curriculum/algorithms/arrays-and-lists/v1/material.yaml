@@ -11,7 +11,7 @@ items:
   - id: problem-remove-duplicates-from-sorted-array
     type: PROBLEM
     position: 1
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "26. Remove Duplicates from Sorted Array"
@@ -19,7 +19,7 @@ items:
   - id: problem-plus-one
     type: PROBLEM
     position: 2
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "66. Plus One"
@@ -27,7 +27,7 @@ items:
   - id: problem-best-time-to-buy-and-sell-stock
     type: PROBLEM
     position: 3
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "121. Best Time to Buy and Sell Stock"
@@ -35,7 +35,7 @@ items:
   - id: problem-single-number
     type: PROBLEM
     position: 4
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "136. Single Number"
@@ -43,7 +43,7 @@ items:
   - id: problem-running-sum-of-1d-array
     type: PROBLEM
     position: 5
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "1480. Running Sum of 1d Array"
@@ -51,7 +51,7 @@ items:
   - id: problem-move-zeroes
     type: PROBLEM
     position: 6
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "283. Move Zeroes"
@@ -59,7 +59,7 @@ items:
   - id: problem-kth-missing-positive-number
     type: PROBLEM
     position: 7
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Easy
     provider: LEETCODE
     title: "1539. Kth Missing Positive Number"
@@ -67,7 +67,7 @@ items:
   - id: problem-3sum
     type: PROBLEM
     position: 8
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "15. 3Sum"
@@ -76,7 +76,7 @@ items:
   - id: problem-merge-intervals
     type: PROBLEM
     position: 9
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "56. Merge Intervals"
@@ -84,7 +84,7 @@ items:
   - id: problem-merge-sorted-array
     type: PROBLEM
     position: 10
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "88. Merge Sorted Array"
@@ -92,7 +92,7 @@ items:
   - id: problem-kth-largest-element-in-an-array
     type: PROBLEM
     position: 11
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "215. Kth Largest Element in an Array"
@@ -100,7 +100,7 @@ items:
   - id: problem-top-k-frequent-elements
     type: PROBLEM
     position: 12
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "347. Top K Frequent Elements"
@@ -109,7 +109,7 @@ items:
   - id: problem-find-peak-element
     type: PROBLEM
     position: 13
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "162. Find Peak Element"
@@ -117,7 +117,7 @@ items:
   - id: problem-longest-consecutive-sequence
     type: PROBLEM
     position: 14
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "128. Longest Consecutive Sequence"
@@ -125,7 +125,7 @@ items:
   - id: problem-meeting-rooms-ii
     type: PROBLEM
     position: 15
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "253. Meeting Rooms II"
@@ -133,7 +133,7 @@ items:
   - id: problem-product-of-array-except-self
     type: PROBLEM
     position: 16
-    requirement: CORE
+    requirement: REQUIRED
     sourceGroup: Medium
     provider: LEETCODE
     title: "238. Product of Array Except Self"

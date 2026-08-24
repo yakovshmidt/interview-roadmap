@@ -2,11 +2,15 @@ package com.interviewroadmap.catalog.repository.classpath;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.interviewroadmap.catalog.model.entity.ContentRequirement;
 import com.interviewroadmap.catalog.model.entity.TopicArticle;
+import com.interviewroadmap.catalog.model.entity.TopicContent;
 import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -22,16 +26,16 @@ class ClasspathTopicContentRepositoryTest {
   private static final String ARRAYS_CONTENT_REFERENCE =
       "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
   private static final String ARRAYS_CONTENT_SHA256 =
-      "1eb189261b98d651f343be1a93a7bb9ff754a3c7a2549249605383faa809dfcf";
+      "b999da092f076d714f20b0f2df95151080b6c84f1cee3cf0a0bc15949b07bbcf";
 
   @Test
-  void readsTheVersionedTopicArticleWithoutQuizAnswers() {
+  void readsTheCompleteVersionedTopicContentInLearnerOrder() {
     ClasspathTopicContentRepository repository =
         repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
 
-    TopicArticle result = repository.findArticle(arraysContentVersion());
+    TopicContent result = repository.findContent(arraysContentVersion());
 
-    assertThat(result)
+    assertThat(result.article())
         .satisfies(
             article -> {
               assertThat(article.trackSlug()).isEqualTo("algorithms");
@@ -39,18 +43,98 @@ class ClasspathTopicContentRepositoryTest {
               assertThat(article.version()).isEqualTo(1);
               assertThat(article.title()).isEqualTo("Arrays & Lists");
               assertThat(article.articleMarkdown()).contains("## Arrays", "## What is a list?");
-              assertThat(article.outroMarkdown()).contains("## Wrapping up");
             });
+    assertThat(result.problems())
+        .hasSize(19)
+        .isSortedAccordingTo(java.util.Comparator.comparingInt(problem -> problem.position()));
+    assertThat(result.problems())
+        .filteredOn(problem -> problem.requirement() == ContentRequirement.REQUIRED)
+        .hasSize(16);
+    assertThat(result.problems().getFirst().id())
+        .isEqualTo("problem-remove-duplicates-from-sorted-array");
+    assertThat(result.quiz().questions())
+        .extracting(
+            question -> question.id(),
+            question -> question.type(),
+            question -> question.prompt(),
+            question -> question.answer())
+        .containsExactly(
+            tuple(
+                "quiz-array-access",
+                "REVEAL",
+                "What is the time complexity of accessing arr[k] in an array?",
+                "O(1)"),
+            tuple(
+                "quiz-array-insert",
+                "REVEAL",
+                "What is the time complexity of inserting at index i in a dynamic array?",
+                "O(N)"),
+            tuple(
+                "quiz-list-delete-first",
+                "REVEAL",
+                "What is the time complexity of deleting the first node in a linked list?",
+                "O(1)"),
+            tuple(
+                "quiz-memory-efficiency",
+                "REVEAL",
+                "Which data structure is more memory efficient: an array or a linked list?",
+                "It depends on the context."));
+    assertThat(result.outroMarkdown())
+        .isEqualTo(
+            """
+            ## Wrapping up
+
+            Arrays and lists appear everywhere in coding interviews. Arrays shine when you need fast
+            indexing and cache-friendly traversal. Linked lists trade that random access for flexible
+            insertion and deletion when the relevant node is already known.
+
+            Master these trade-offs and you will have the foundation for more advanced structures,
+            including stacks, queues, heaps, and hash maps.
+            """);
+    assertThat(result.resources())
+        .extracting(
+            resource -> resource.id(),
+            resource -> resource.position(),
+            resource -> resource.requirement(),
+            resource -> resource.completionPolicy(),
+            resource -> resource.title(),
+            resource -> resource.url())
+        .containsExactly(
+            tuple(
+                "resource-arrays-101",
+                1,
+                ContentRequirement.OPTIONAL,
+                "MANUAL",
+                "LeetCode — Arrays 101",
+                "https://leetcode.com/explore/featured/card/fun-with-arrays/"),
+            tuple(
+                "resource-linked-list",
+                2,
+                ContentRequirement.OPTIONAL,
+                "MANUAL",
+                "LeetCode — Linked List",
+                "https://leetcode.com/explore/learn/card/linked-list/"),
+            tuple(
+                "resource-array-data-structure",
+                3,
+                ContentRequirement.OPTIONAL,
+                "MANUAL",
+                "Array Data Structure",
+                "https://www.geeksforgeeks.org/dsa/introduction-to-arrays-data-structure-and-algorithm-tutorials/"),
+            tuple(
+                "resource-linked-list-structure",
+                4,
+                ContentRequirement.OPTIONAL,
+                "MANUAL",
+                "Linked List Structure",
+                "https://www.geeksforgeeks.org/dsa/linked-list-data-structure/"));
+    assertThat(TopicContent.class.getRecordComponents())
+        .extracting(java.lang.reflect.RecordComponent::getName)
+        .containsExactly("article", "problems", "quiz", "outroMarkdown", "resources");
     assertThat(TopicArticle.class.getRecordComponents())
         .extracting(java.lang.reflect.RecordComponent::getName)
         .containsExactly(
-            "trackSlug",
-            "topicSlug",
-            "version",
-            "title",
-            "summary",
-            "articleMarkdown",
-            "outroMarkdown");
+            "trackSlug", "topicSlug", "version", "title", "summary", "articleMarkdown");
   }
 
   @Test
@@ -61,7 +145,7 @@ class ClasspathTopicContentRepositoryTest {
         new TopicContentVersion(
             "algorithms", "arrays-and-lists", 2, ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);
 
-    assertThatThrownBy(() -> repository.findArticle(mismatchedVersion))
+    assertThatThrownBy(() -> repository.findContent(mismatchedVersion))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("topic content reference mismatch");
   }
@@ -74,7 +158,7 @@ class ClasspathTopicContentRepositoryTest {
         new TopicContentVersion(
             "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, "0".repeat(64));
 
-    assertThatThrownBy(() -> repository.findArticle(mismatchedVersion))
+    assertThatThrownBy(() -> repository.findContent(mismatchedVersion))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("content checksum mismatch");
   }
@@ -85,16 +169,18 @@ class ClasspathTopicContentRepositoryTest {
         """
         schemaVersion: 1
         version: 1
+        id: material-array-list
         slug: arrays-and-lists
         title: Arrays & Lists
         summary: Learn the trade-offs.
         articlePath: ../private.md
+        quizPath: quiz.yaml
         outroPath: outro.md
         """;
     ClasspathTopicContentRepository repository =
         repositoryWith(Map.of(ARRAYS_CONTENT_REFERENCE, manifest));
 
-    assertThatThrownBy(() -> repository.findArticle(versionFor(manifest)))
+    assertThatThrownBy(() -> repository.findContent(versionFor(manifest)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("unsafe Markdown path");
   }
@@ -105,16 +191,45 @@ class ClasspathTopicContentRepositoryTest {
         """
         schemaVersion: 1
         version: 1
+        id: material-array-list
         slug: arrays-and-lists
         title: Arrays & Lists
         summary: Learn the trade-offs.
         articlePath: article.md
+        quizPath: quiz.yaml
         outroPath: outro.md
+        items:
+          - id: problem-example
+            type: PROBLEM
+            position: 1
+            requirement: REQUIRED
+            sourceGroup: Easy
+            provider: LEETCODE
+            title: Example
+            url: https://leetcode.com/problems/example/
+        resources: []
+        """;
+    String quiz =
+        """
+        schemaVersion: 1
+        id: quiz-example
+        title: Example quiz
+        completionPolicy: MANUAL_REVIEW
+        questions:
+          - id: quiz-question
+            type: REVEAL
+            prompt: Example?
+            answer: Example.
         """;
     ClasspathTopicContentRepository repository =
-        repositoryWith(Map.of(ARRAYS_CONTENT_REFERENCE, manifest));
+        repositoryWith(
+            Map.of(
+                ARRAYS_CONTENT_REFERENCE,
+                manifest,
+                "curriculum/algorithms/arrays-and-lists/v1/quiz.yaml",
+                quiz));
 
-    assertThatThrownBy(() -> repository.findArticle(versionFor(manifest)))
+    assertThatThrownBy(() -> repository.findContent(versionFor(manifest)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(
             "Missing curriculum resource: "
@@ -148,7 +263,8 @@ class ClasspathTopicContentRepositoryTest {
   private ClasspathTopicContentRepository repositoryWith(ClassLoader classLoader) {
     ClasspathCurriculumReader reader =
         new ClasspathCurriculumReader(classLoader, new ObjectMapper(new YAMLFactory()));
-    return new ClasspathTopicContentRepository(reader, new CurriculumResourceValidator());
+    return new ClasspathTopicContentRepository(
+        reader, new CurriculumResourceValidator(), new TopicContentResourceMapper());
   }
 
   private ClassLoader classLoader(Map<String, String> resources) {

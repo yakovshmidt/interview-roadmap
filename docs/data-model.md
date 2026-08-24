@@ -158,7 +158,7 @@ release_item
   release_id                  → content_release
   content_revision_id         → content_revision
   position
-  requirement                 CORE | STRETCH | OPTIONAL
+  requirement                 REQUIRED | RECOMMENDED | OPTIONAL
   completion_policy           MANUAL | QUIZ_SUBMITTED | QUIZ_PASSED | NONE
   unique(release_id, position)
 
@@ -208,7 +208,7 @@ quiz_answer
 Progress is derived rather than stored as a percentage:
 
 ```text
-denominator = available CORE release items whose completion policy is not NONE
+denominator = available REQUIRED release items whose completion policy is not NONE
 numerator   = completed progress rows for those release items
 percentage  = numerator / denominator
 ```
