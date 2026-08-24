@@ -16,10 +16,12 @@ the visual direction, follow the Algorithms outline, mark work complete, and try
 
 Build a local Prototype 0 with these temporary boundaries:
 
-- one React and TypeScript page at `/`, built with Vite;
-- one active Arrays and Lists section curated from the author Notion export;
+- one React and TypeScript roadmap at `/`, built with Vite;
+- one routed topic checkpoint at `/algorithms/arrays-and-lists`; this local URL does not
+  replace the access-controlled `/learn/...` production route design;
+- one active Arrays and Lists topic curated from the author Notion export;
 - authored reading checkpoints, LeetCode links, and the existing four-question quiz;
-- native checklist controls with progress calculated in the browser;
+- native checklist controls with roadmap and topic progress calculated in the browser;
 - each quiz prompt reveals its authored answer and has a manual `Reviewed` checkbox;
 - device-local completion in `localStorage`; quiz answers and attempt history are not kept;
 - no authentication, Java API, PostgreSQL, roles, administration, releases, payments, or
@@ -32,7 +34,8 @@ to an API without changing learner-facing behavior.
 
 ## Consequences
 
-- The prototype is immediately runnable and reviewable without external services.
+- The roadmap and its first routed topic are immediately runnable and reviewable without
+  external services.
 - Progress is limited to one browser and can be reset or lost.
 - Quiz feedback is a local self-check, not authoritative scoring or attempt history.
 - Existing Java, PostgreSQL, authentication, and release decisions remain the target for
