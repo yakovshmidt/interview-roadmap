@@ -10,6 +10,7 @@ import com.interviewroadmap.catalog.model.entity.ContentRequirement;
 import com.interviewroadmap.catalog.model.entity.TopicArticle;
 import com.interviewroadmap.catalog.model.entity.TopicContent;
 import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -262,7 +263,8 @@ class ClasspathTopicContentRepositoryTest {
   private ClasspathTopicContentRepository repositoryWith(ClassLoader classLoader) {
     ClasspathCurriculumReader reader =
         new ClasspathCurriculumReader(classLoader, new ObjectMapper(new YAMLFactory()));
-    return new ClasspathTopicContentRepository(reader, new CurriculumResourceValidator());
+    return new ClasspathTopicContentRepository(
+        reader, new CurriculumResourceValidator(), new TopicContentResourceMapper());
   }
 
   private ClassLoader classLoader(Map<String, String> resources) {
