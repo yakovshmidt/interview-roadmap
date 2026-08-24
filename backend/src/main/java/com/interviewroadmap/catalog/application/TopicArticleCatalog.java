@@ -2,5 +2,5 @@ package com.interviewroadmap.catalog.application;
 
 public interface TopicArticleCatalog {
 
-  TopicArticle loadTopicArticle(TopicArticleReference reference);
+  TopicArticle loadTopicArticle(TopicArticleRevision revision);
 }
