@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.interviewroadmap.catalog.api.mapper.TrackResponseMapper;
 import com.interviewroadmap.catalog.application.Topic;
 import com.interviewroadmap.catalog.application.Track;
 import com.interviewroadmap.catalog.application.TrackCatalog;
@@ -27,7 +28,9 @@ class TrackControllerTest {
                     List.of(
                         new Topic(
                             "arrays-and-lists", "Arrays & Lists", "Learn the trade-offs.", 1))));
-    MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new TrackController(catalog)).build();
+    MockMvc mockMvc =
+        MockMvcBuilders.standaloneSetup(new TrackController(catalog, new TrackResponseMapper()))
+            .build();
 
     mockMvc
         .perform(get("/api/v1/public/tracks"))
