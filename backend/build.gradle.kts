@@ -2,16 +2,20 @@ import org.gradle.jvm.toolchain.JvmVendorSpec
 
 plugins {
   java
-  id("org.springframework.boot") version "4.1.1"
-  id("com.diffplug.spotless") version "7.2.1"
+  id("org.springframework.boot")
+  id("com.diffplug.spotless")
 }
+
+val javaVersion = providers.gradleProperty("javaVersion").map(String::toInt).get()
+val springBootVersion = providers.gradleProperty("springBootVersion").get()
+val googleJavaFormatVersion = providers.gradleProperty("googleJavaFormatVersion").get()
 
 group = "com.interviewroadmap"
 version = "0.0.1-SNAPSHOT"
 
 java {
   toolchain {
-    languageVersion = JavaLanguageVersion.of(25)
+    languageVersion = JavaLanguageVersion.of(javaVersion)
     vendor = JvmVendorSpec.ADOPTIUM
   }
 }
@@ -21,7 +25,7 @@ repositories {
 }
 
 dependencies {
-  implementation(platform("org.springframework.boot:spring-boot-dependencies:4.1.1"))
+  implementation(platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion"))
   implementation("org.springframework.boot:spring-boot-starter-actuator")
   implementation("org.springframework.boot:spring-boot-starter-web")
 
@@ -30,7 +34,7 @@ dependencies {
 
 spotless {
   java {
-    googleJavaFormat("1.28.0")
+    googleJavaFormat(googleJavaFormatVersion)
   }
 }
 
