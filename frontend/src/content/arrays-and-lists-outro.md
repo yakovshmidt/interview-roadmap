@@ -1,4 +1,8 @@
 ## Wrapping up
 
-Arrays shine when fast indexed access and cache-friendly traversal matter. Linked lists
-trade that random access for flexible changes when the relevant node is already known.
+Arrays and lists appear everywhere in coding interviews. Arrays shine when you need fast
+indexing and cache-friendly traversal. Linked lists trade that random access for flexible
+insertion and deletion when the relevant node is already known.
+
+Master these trade-offs and you will have the foundation for more advanced structures,
+including stacks, queues, heaps, and hash maps.
