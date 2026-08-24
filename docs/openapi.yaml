@@ -5,7 +5,7 @@ info:
 paths:
   /api/v1/public/tracks:
     get:
-      operationId: listPublicTracks
+      operationId: listTracks
       summary: List public learning tracks and topic metadata
       responses:
         '200':
@@ -13,18 +13,18 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PublicTracksResponse'
+                $ref: '#/components/schemas/TracksResponse'
 components:
   schemas:
-    PublicTracksResponse:
+    TracksResponse:
       type: object
       required: [tracks]
       properties:
         tracks:
           type: array
           items:
-            $ref: '#/components/schemas/PublicTrack'
-    PublicTrack:
+            $ref: '#/components/schemas/Track'
+    Track:
       type: object
       required: [slug, title, topics]
       properties:
@@ -35,8 +35,8 @@ components:
         topics:
           type: array
           items:
-            $ref: '#/components/schemas/PublicTopic'
-    PublicTopic:
+            $ref: '#/components/schemas/Topic'
+    Topic:
       type: object
       required: [slug, title, summary, position]
       properties:

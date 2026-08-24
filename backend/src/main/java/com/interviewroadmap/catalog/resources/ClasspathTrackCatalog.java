@@ -3,9 +3,9 @@ package com.interviewroadmap.catalog.resources;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.interviewroadmap.catalog.application.PublicTopic;
-import com.interviewroadmap.catalog.application.PublicTrack;
-import com.interviewroadmap.catalog.application.PublicTrackCatalog;
+import com.interviewroadmap.catalog.application.Topic;
+import com.interviewroadmap.catalog.application.Track;
+import com.interviewroadmap.catalog.application.TrackCatalog;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Comparator;
@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-public final class ClasspathPublicTrackCatalog implements PublicTrackCatalog {
+public final class ClasspathTrackCatalog implements TrackCatalog {
 
   private static final String CURRICULUM_ROOT = "curriculum/";
   private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]*");
@@ -24,13 +24,13 @@ public final class ClasspathPublicTrackCatalog implements PublicTrackCatalog {
   private final ClassLoader classLoader;
   private final ObjectMapper yamlMapper;
 
-  public ClasspathPublicTrackCatalog(ClassLoader classLoader, ObjectMapper yamlMapper) {
+  public ClasspathTrackCatalog(ClassLoader classLoader, ObjectMapper yamlMapper) {
     this.classLoader = classLoader;
     this.yamlMapper = yamlMapper;
   }
 
   @Override
-  public List<PublicTrack> listTracks() {
+  public List<Track> listTracks() {
     CurriculumIndex index = read(CURRICULUM_ROOT + "index.yaml", new TypeReference<>() {});
     require(index.schemaVersion() == 1, "index schema version");
     require(index.tracks() != null && !index.tracks().isEmpty(), "index tracks");
@@ -41,7 +41,7 @@ public final class ClasspathPublicTrackCatalog implements PublicTrackCatalog {
     requireUnique(
         tracks.stream().map(referencedTrack -> referencedTrack.track().slug()).toList(),
         "track slug");
-    return tracks.stream().map(this::toPublicTrack).toList();
+    return tracks.stream().map(this::toTrack).toList();
   }
 
   private ReferencedTrack readTrack(TrackReference reference) {
@@ -54,7 +54,7 @@ public final class ClasspathPublicTrackCatalog implements PublicTrackCatalog {
     return new ReferencedTrack(reference, track);
   }
 
-  private PublicTrack toPublicTrack(ReferencedTrack referencedTrack) {
+  private Track toTrack(ReferencedTrack referencedTrack) {
     TrackFile track = referencedTrack.track();
     require(track.materials() != null && !track.materials().isEmpty(), "track materials");
     require(track.materials().stream().allMatch(Objects::nonNull), "null material reference");
@@ -74,16 +74,16 @@ public final class ClasspathPublicTrackCatalog implements PublicTrackCatalog {
             .reference()
             .path()
             .substring(0, referencedTrack.reference().path().lastIndexOf('/'));
-    List<PublicTopic> topics =
+    List<Topic> topics =
         track.materials().stream()
             .sorted(Comparator.comparingInt(MaterialReference::position))
             .map(materialReference -> readTopic(trackDirectory, materialReference))
             .toList();
 
-    return new PublicTrack(track.slug(), track.title(), topics);
+    return new Track(track.slug(), track.title(), topics);
   }
 
-  private PublicTopic readTopic(String trackDirectory, MaterialReference reference) {
+  private Topic readTopic(String trackDirectory, MaterialReference reference) {
     requireSlug(reference.slug());
     requireSafePath(reference.path());
     require(reference.path().startsWith(reference.slug() + "/"), "material path mismatch");
@@ -96,16 +96,15 @@ public final class ClasspathPublicTrackCatalog implements PublicTrackCatalog {
     require(
         reference.path().equals(material.slug() + "/v" + material.version() + "/material.yaml"),
         "material version path mismatch");
-    return toPublicTopic(reference, material);
+    return toTopic(reference, material);
   }
 
-  private PublicTopic toPublicTopic(MaterialReference reference, MaterialFile material) {
+  private Topic toTopic(MaterialReference reference, MaterialFile material) {
     require(material.schemaVersion() == 1, "material schema version");
     requireSlug(material.slug());
     requireText(material.title());
     requireText(material.summary());
-    return new PublicTopic(
-        material.slug(), material.title(), material.summary(), reference.position());
+    return new Topic(material.slug(), material.title(), material.summary(), reference.position());
   }
 
   private void requireSafePath(String path) {
