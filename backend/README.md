@@ -1,13 +1,20 @@
 # Backend
 
-The backend will be implemented with Java and Spring Boot.
+Java 25 and Spring Boot backend for Interview Roadmap.
 
-Planned responsibilities:
+## Run locally
 
-- Google authentication and user approval
-- Track access control
-- Articles, tasks, quizzes, and ordered content releases
-- User progress
-- Minimal administrator workflows
-- PostgreSQL persistence and email notifications
+```bash
+./gradlew bootRun
+```
 
+The health endpoint is available at `http://localhost:8080/actuator/health`.
+
+## Quality checks
+
+```bash
+./gradlew spotlessCheck check bootJar
+```
+
+The first backend PR intentionally contains no database, authentication, curriculum
+resources, or HTTP product API. Those are introduced as separate reviewable slices.
