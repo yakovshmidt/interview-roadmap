@@ -3,9 +3,14 @@ package com.interviewroadmap.catalog.validator;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.Index;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialReference;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.ProblemFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.QuizFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.QuizQuestionFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.ResourceFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackReference;
 import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import java.net.URI;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -103,9 +108,58 @@ public final class CurriculumResourceValidator {
     require(version.topicSlug().equals(material.slug()), "material slug mismatch");
     requireText(material.title());
     requireText(material.summary());
+    requireSlug(material.id());
     requireSafeMarkdownPath(material.articlePath());
+    requireSafeYamlPath(material.quizPath());
     requireSafeMarkdownPath(material.outroPath());
     require(!material.articlePath().equals(material.outroPath()), "duplicate article path");
+    require(!material.quizPath().equals(material.articlePath()), "duplicate quiz path");
+    require(!material.quizPath().equals(material.outroPath()), "duplicate quiz path");
+  }
+
+  public List<ProblemFile> validatedProblems(MaterialFile material) {
+    require(material != null, "missing material resource");
+    require(material.items() != null && !material.items().isEmpty(), "material problems");
+    require(material.items().stream().allMatch(Objects::nonNull), "null material problem");
+    material.items().forEach(this::validate);
+    requireOrdered(material.items().stream().map(ProblemFile::position).toList(), "problem");
+    requireUnique(material.items().stream().map(ProblemFile::id).toList(), "problem id");
+    return material.items();
+  }
+
+  public List<ResourceFile> validatedResources(MaterialFile material) {
+    require(material != null, "missing material resource");
+    require(material.resources() != null, "material resources");
+    require(material.resources().stream().allMatch(Objects::nonNull), "null material resource");
+    material.resources().forEach(this::validate);
+    requireOrdered(material.resources().stream().map(ResourceFile::position).toList(), "resource");
+    requireUnique(material.resources().stream().map(ResourceFile::id).toList(), "resource id");
+    return material.resources();
+  }
+
+  public List<QuizQuestionFile> validatedQuestions(QuizFile quiz) {
+    require(quiz != null, "missing quiz resource");
+    require(quiz.schemaVersion() == 1, "quiz schema version");
+    requireSlug(quiz.id());
+    requireText(quiz.title());
+    requireValue(quiz.completionPolicy(), "MANUAL_REVIEW", "quiz completion policy");
+    require(quiz.questions() != null && !quiz.questions().isEmpty(), "quiz questions");
+    require(quiz.questions().stream().allMatch(Objects::nonNull), "null quiz question");
+    quiz.questions().forEach(this::validate);
+    requireUnique(quiz.questions().stream().map(QuizQuestionFile::id).toList(), "quiz question id");
+    return quiz.questions();
+  }
+
+  public void validateUniqueContentIds(MaterialFile material, QuizFile quiz) {
+    List<String> ids =
+        java.util.stream.Stream.of(
+                material.items().stream().map(ProblemFile::id),
+                material.resources().stream().map(ResourceFile::id),
+                java.util.stream.Stream.of(material.id(), quiz.id()),
+                quiz.questions().stream().map(QuizQuestionFile::id))
+            .flatMap(stream -> stream)
+            .toList();
+    requireUnique(ids, "content id");
   }
 
   public void validateTrackSlugs(List<TrackFile> tracks) {
@@ -122,6 +176,37 @@ public final class CurriculumResourceValidator {
     require(path != null && MARKDOWN_PATH.matcher(path).matches(), "unsafe Markdown path");
   }
 
+  private void validate(ProblemFile problem) {
+    requireSlug(problem.id());
+    requireValue(problem.type(), "PROBLEM", "problem type");
+    require(problem.position() > 0, "problem position");
+    requireOneOf(
+        problem.requirement(), Set.of("CORE", "STRETCH", "OPTIONAL"), "problem requirement");
+    requireText(problem.sourceGroup());
+    requireText(problem.provider());
+    requireText(problem.title());
+    requireHttpsUrl(problem.url());
+    require(problem.note() == null || !problem.note().isBlank(), "blank problem note");
+  }
+
+  private void validate(ResourceFile resource) {
+    requireSlug(resource.id());
+    requireValue(resource.type(), "LINK", "resource type");
+    require(resource.position() > 0, "resource position");
+    requireOneOf(
+        resource.requirement(), Set.of("CORE", "STRETCH", "OPTIONAL"), "resource requirement");
+    requireValue(resource.completionPolicy(), "MANUAL", "resource completion policy");
+    requireText(resource.title());
+    requireHttpsUrl(resource.url());
+  }
+
+  private void validate(QuizQuestionFile question) {
+    requireSlug(question.id());
+    requireValue(question.type(), "REVEAL", "quiz question type");
+    requireText(question.prompt());
+    requireText(question.answer());
+  }
+
   private void requireSlug(String value) {
     require(value != null && SLUG.matcher(value).matches(), "invalid slug");
   }
@@ -133,6 +218,32 @@ public final class CurriculumResourceValidator {
   private void requireUnique(List<?> values, String name) {
     require(values.stream().allMatch(Objects::nonNull), "null " + name);
     require(Set.copyOf(values).size() == values.size(), "duplicate " + name);
+  }
+
+  private void requireOrdered(List<Integer> positions, String name) {
+    require(positions.stream().allMatch(position -> position > 0), name + " position");
+    requireUnique(positions, name + " position");
+  }
+
+  private void requireValue(String actual, String expected, String name) {
+    require(expected.equals(actual), "invalid " + name);
+  }
+
+  private void requireOneOf(String actual, Set<String> allowed, String name) {
+    require(allowed.contains(actual), "invalid " + name);
+  }
+
+  private void requireHttpsUrl(String value) {
+    require(value != null && !value.isBlank(), "unsafe external URL");
+    try {
+      URI uri = URI.create(value);
+      require(
+          "https".equals(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null,
+          "unsafe external URL");
+    } catch (IllegalArgumentException exception) {
+      throw new IllegalStateException(
+          "Invalid curriculum resource: unsafe external URL", exception);
+    }
   }
 
   private void require(boolean condition, String message) {

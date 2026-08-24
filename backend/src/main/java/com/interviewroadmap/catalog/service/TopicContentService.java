@@ -1,6 +1,6 @@
 package com.interviewroadmap.catalog.service;
 
-import com.interviewroadmap.catalog.model.entity.TopicArticle;
+import com.interviewroadmap.catalog.model.entity.TopicContent;
 import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
 import com.interviewroadmap.catalog.validator.TopicContentValidator;
@@ -16,8 +16,8 @@ public final class TopicContentService {
     this.topicContentValidator = topicContentValidator;
   }
 
-  public TopicArticle getArticle(TopicContentVersion version) {
+  public TopicContent getContent(TopicContentVersion version) {
     topicContentValidator.validate(version);
-    return topicContentRepository.findArticle(version);
+    return topicContentRepository.findContent(version);
   }
 }
