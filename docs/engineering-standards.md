@@ -61,7 +61,22 @@ Additional rules:
 - A mutating use-case contract defines transaction scope; a Spring adapter or decorator
   applies it around the framework-free implementation.
 - jOOQ is the only SQL access approach; JPA/Hibernate is not mixed in.
-- Flyway migrations already merged to `main` are never edited.
+- Before the database baseline, initial Flyway migrations may be rewritten or consolidated
+  with explicit owner approval. Development and test databases are disposable during this
+  phase and must rebuild from empty; schema, seeds, resource checksums, tests, and
+  documentation change atomically.
+- The baseline begins at the earliest of an explicit owner decision, the first production
+  deployment, or the first non-disposable shared database. Record the event, date, and
+  deployed migration set in a short ADR.
+- From that baseline, applied Flyway migrations are immutable. All changes use new forward
+  migrations so existing data can upgrade safely.
+- A pre-baseline rewrite is applied by destroying and recreating the disposable database or
+  Docker volume using the backend README procedure. Never use `flyway repair` or manually
+  edit Flyway schema history to bless a changed checksum.
+- After the baseline, migration verification runs both the complete chain against an empty
+  PostgreSQL database and an upgrade from the ADR-recorded deployed migration set with
+  representative data. Verify transformed data and constraints after the upgrade. Recovery
+  uses a forward fix or a tested backup restore.
 - Generated jOOQ sources are never edited manually.
 
 ## TypeScript and React style
