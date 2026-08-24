@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.interviewroadmap.catalog.application.PublicTrack;
+import com.interviewroadmap.catalog.application.Track;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -13,16 +13,15 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class ClasspathPublicTrackCatalogTest {
+class ClasspathTrackCatalogTest {
 
   @Test
-  void readsThePublicAlgorithmsTrackFromClasspathResources() {
-    ClasspathPublicTrackCatalog catalog =
-        new ClasspathPublicTrackCatalog(
-            ClasspathPublicTrackCatalogTest.class.getClassLoader(),
-            new ObjectMapper(new YAMLFactory()));
+  void readsTheAlgorithmsTrackFromClasspathResources() {
+    ClasspathTrackCatalog catalog =
+        new ClasspathTrackCatalog(
+            ClasspathTrackCatalogTest.class.getClassLoader(), new ObjectMapper(new YAMLFactory()));
 
-    List<PublicTrack> tracks = catalog.listTracks();
+    List<Track> tracks = catalog.listTracks();
 
     assertThat(tracks)
         .singleElement()
@@ -43,7 +42,7 @@ class ClasspathPublicTrackCatalogTest {
 
   @Test
   void rejectsUnsupportedSchemaVersions() {
-    ClasspathPublicTrackCatalog catalog = catalogWithIndex("schemaVersion: 2\ntracks: []\n");
+    ClasspathTrackCatalog catalog = catalogWithIndex("schemaVersion: 2\ntracks: []\n");
 
     assertThatThrownBy(catalog::listTracks)
         .isInstanceOf(IllegalStateException.class)
@@ -52,7 +51,7 @@ class ClasspathPublicTrackCatalogTest {
 
   @Test
   void rejectsUnsafeResourcePaths() {
-    ClasspathPublicTrackCatalog catalog =
+    ClasspathTrackCatalog catalog =
         catalogWithIndex("schemaVersion: 1\ntracks:\n  - path: ../application.yaml\n");
 
     assertThatThrownBy(catalog::listTracks)
@@ -62,7 +61,7 @@ class ClasspathPublicTrackCatalogTest {
 
   @Test
   void rejectsUnsafeMaterialPathsBeforeReadingThem() {
-    ClasspathPublicTrackCatalog catalog =
+    ClasspathTrackCatalog catalog =
         catalogWith(
             Map.of(
                 "curriculum/index.yaml",
@@ -85,7 +84,7 @@ class ClasspathPublicTrackCatalogTest {
 
   @Test
   void rejectsTrackSlugThatDoesNotMatchItsIndexedDirectory() {
-    ClasspathPublicTrackCatalog catalog =
+    ClasspathTrackCatalog catalog =
         catalogWith(
             Map.of(
                 "curriculum/index.yaml",
@@ -108,7 +107,7 @@ class ClasspathPublicTrackCatalogTest {
 
   @Test
   void rejectsIncompleteMaterialMetadata() {
-    ClasspathPublicTrackCatalog catalog =
+    ClasspathTrackCatalog catalog =
         catalogWith(
             Map.of(
                 "curriculum/index.yaml",
@@ -138,7 +137,7 @@ class ClasspathPublicTrackCatalogTest {
 
   @Test
   void rejectsMaterialVersionThatDoesNotMatchItsPath() {
-    ClasspathPublicTrackCatalog catalog =
+    ClasspathTrackCatalog catalog =
         catalogWith(
             Map.of(
                 "curriculum/index.yaml",
@@ -167,11 +166,11 @@ class ClasspathPublicTrackCatalogTest {
         .hasMessageContaining("material version path mismatch");
   }
 
-  private ClasspathPublicTrackCatalog catalogWithIndex(String indexYaml) {
+  private ClasspathTrackCatalog catalogWithIndex(String indexYaml) {
     return catalogWith(Map.of("curriculum/index.yaml", indexYaml));
   }
 
-  private ClasspathPublicTrackCatalog catalogWith(Map<String, String> resources) {
+  private ClasspathTrackCatalog catalogWith(Map<String, String> resources) {
     ClassLoader classLoader =
         new ClassLoader() {
           @Override
@@ -183,6 +182,6 @@ class ClasspathPublicTrackCatalogTest {
           }
         };
 
-    return new ClasspathPublicTrackCatalog(classLoader, new ObjectMapper(new YAMLFactory()));
+    return new ClasspathTrackCatalog(classLoader, new ObjectMapper(new YAMLFactory()));
   }
 }

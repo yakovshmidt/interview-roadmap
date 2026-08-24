@@ -4,9 +4,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.interviewroadmap.catalog.application.PublicTopic;
-import com.interviewroadmap.catalog.application.PublicTrack;
-import com.interviewroadmap.catalog.application.PublicTrackCatalog;
+import com.interviewroadmap.catalog.application.Topic;
+import com.interviewroadmap.catalog.application.Track;
+import com.interviewroadmap.catalog.application.TrackCatalog;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -14,20 +14,20 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-class PublicTrackControllerTest {
+class TrackControllerTest {
 
   @Test
-  void returnsOnlyPublicTrackAndTopicMetadata() throws Exception {
-    PublicTrackCatalog catalog =
+  void returnsOnlyTrackAndTopicMetadata() throws Exception {
+    TrackCatalog catalog =
         () ->
             List.of(
-                new PublicTrack(
+                new Track(
                     "algorithms",
                     "Algorithms",
                     List.of(
-                        new PublicTopic(
+                        new Topic(
                             "arrays-and-lists", "Arrays & Lists", "Learn the trade-offs.", 1))));
-    MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new PublicTrackController(catalog)).build();
+    MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new TrackController(catalog)).build();
 
     mockMvc
         .perform(get("/api/v1/public/tracks"))

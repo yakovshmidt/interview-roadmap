@@ -2,7 +2,7 @@ package com.interviewroadmap.catalog.application;
 
 import java.util.List;
 
-public interface PublicTrackCatalog {
+public interface TrackCatalog {
 
-  List<PublicTrack> listTracks();
+  List<Track> listTracks();
 }
