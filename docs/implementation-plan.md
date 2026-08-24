@@ -87,6 +87,12 @@ Scope:
 - Empty route shell and error boundary
 - Frontend CI job
 
+### Transition — Reviewed curriculum resources
+
+Before database-backed catalogue work, add each reviewed topic as backend Markdown and
+YAML resources according to [ADR 0002](decisions/0002-resource-backed-curriculum.md).
+This keeps authored text reviewable without introducing an API or PostgreSQL persistence.
+
 ### PR 5 — Design foundations
 
 ```text

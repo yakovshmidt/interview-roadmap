@@ -85,7 +85,8 @@ content_revision
   status                      DRAFT | PUBLISHED | ARCHIVED
   title
   summary
-  body_markdown
+  resource_path               → versioned Markdown/YAML curriculum resource
+  resource_sha256
   estimated_minutes
   created_by                  → app_user
   created_at

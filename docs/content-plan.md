@@ -3,9 +3,10 @@
 ## Source of truth
 
 The first Algorithms track is based on the author's Notion export provided on
-2026-08-23. The export is source material, not runtime storage. Content selected
-for publication is normalized and imported into PostgreSQL so that access,
-ordering, releases, and progress remain fully controlled by Interview Roadmap.
+2026-08-23. The export is source material, not runtime storage. During the backend
+transition, reviewed content is normalized into versioned Java classpath resources
+as described by [ADR 0002](decisions/0002-resource-backed-curriculum.md). A later
+PostgreSQL catalogue will control access, ordering, releases, and progress.
 
 The original export is preserved outside the application repository. We do not
 commit the archive because it also contains drafts, private notes, unrelated
