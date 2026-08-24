@@ -181,7 +181,9 @@ public final class CurriculumResourceValidator {
     requireValue(problem.type(), "PROBLEM", "problem type");
     require(problem.position() > 0, "problem position");
     requireOneOf(
-        problem.requirement(), Set.of("CORE", "STRETCH", "OPTIONAL"), "problem requirement");
+        problem.requirement(),
+        Set.of("REQUIRED", "RECOMMENDED", "OPTIONAL"),
+        "problem requirement");
     requireText(problem.sourceGroup());
     requireText(problem.provider());
     requireText(problem.title());
@@ -194,7 +196,9 @@ public final class CurriculumResourceValidator {
     requireValue(resource.type(), "LINK", "resource type");
     require(resource.position() > 0, "resource position");
     requireOneOf(
-        resource.requirement(), Set.of("CORE", "STRETCH", "OPTIONAL"), "resource requirement");
+        resource.requirement(),
+        Set.of("REQUIRED", "RECOMMENDED", "OPTIONAL"),
+        "resource requirement");
     requireValue(resource.completionPolicy(), "MANUAL", "resource completion policy");
     requireText(resource.title());
     requireHttpsUrl(resource.url());

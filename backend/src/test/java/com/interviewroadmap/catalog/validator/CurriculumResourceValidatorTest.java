@@ -17,18 +17,18 @@ class CurriculumResourceValidatorTest {
   private final CurriculumResourceValidator validator = new CurriculumResourceValidator();
 
   @Test
-  void supportsStretchProblemsAndResources() {
-    MaterialFile material = material("problem", "resource", "STRETCH", "https://example.com");
+  void supportsRecommendedProblemsAndResources() {
+    MaterialFile material = material("problem", "resource", "RECOMMENDED", "https://example.com");
 
     assertThat(validator.validatedProblems(material).getFirst().requirement())
-        .isEqualTo(ContentRequirement.STRETCH.name());
+        .isEqualTo(ContentRequirement.RECOMMENDED.name());
     assertThat(validator.validatedResources(material).getFirst().requirement())
-        .isEqualTo(ContentRequirement.STRETCH.name());
+        .isEqualTo(ContentRequirement.RECOMMENDED.name());
   }
 
   @Test
   void rejectsDuplicateIdsAcrossContentCategories() {
-    MaterialFile material = material("duplicate", "duplicate", "CORE", "https://example.com");
+    MaterialFile material = material("duplicate", "duplicate", "REQUIRED", "https://example.com");
     QuizFile quiz = quiz("REVEAL", "MANUAL_REVIEW");
     validator.validatedProblems(material);
     validator.validatedResources(material);
@@ -41,7 +41,8 @@ class CurriculumResourceValidatorTest {
 
   @Test
   void rejectsUnsafeProblemUrls() {
-    MaterialFile material = material("problem", "resource", "CORE", "javascript:alert('unsafe')");
+    MaterialFile material =
+        material("problem", "resource", "REQUIRED", "javascript:alert('unsafe')");
 
     assertThatThrownBy(() -> validator.validatedProblems(material))
         .isInstanceOf(IllegalStateException.class)

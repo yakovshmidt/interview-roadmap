@@ -26,7 +26,7 @@ class ClasspathTopicContentRepositoryTest {
   private static final String ARRAYS_CONTENT_REFERENCE =
       "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
   private static final String ARRAYS_CONTENT_SHA256 =
-      "1eb189261b98d651f343be1a93a7bb9ff754a3c7a2549249605383faa809dfcf";
+      "b999da092f076d714f20b0f2df95151080b6c84f1cee3cf0a0bc15949b07bbcf";
 
   @Test
   void readsTheCompleteVersionedTopicContentInLearnerOrder() {
@@ -48,7 +48,7 @@ class ClasspathTopicContentRepositoryTest {
         .hasSize(19)
         .isSortedAccordingTo(java.util.Comparator.comparingInt(problem -> problem.position()));
     assertThat(result.problems())
-        .filteredOn(problem -> problem.requirement() == ContentRequirement.CORE)
+        .filteredOn(problem -> problem.requirement() == ContentRequirement.REQUIRED)
         .hasSize(16);
     assertThat(result.problems().getFirst().id())
         .isEqualTo("problem-remove-duplicates-from-sorted-array");
@@ -202,7 +202,7 @@ class ClasspathTopicContentRepositoryTest {
           - id: problem-example
             type: PROBLEM
             position: 1
-            requirement: CORE
+            requirement: REQUIRED
             sourceGroup: Easy
             provider: LEETCODE
             title: Example

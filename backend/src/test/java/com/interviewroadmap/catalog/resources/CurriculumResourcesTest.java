@@ -50,7 +50,7 @@ class CurriculumResourcesTest {
     assertThat(items).extracting(item -> item.get("type")).containsOnly("PROBLEM");
     assertThat(items)
         .extracting(item -> item.get("requirement"))
-        .allMatch(Set.of("CORE", "OPTIONAL")::contains);
+        .allMatch(Set.of("REQUIRED", "OPTIONAL")::contains);
     List<Map<String, Object>> resources = maps(material.get("resources"));
     assertThat(resources).hasSize(4);
     assertThat(resources).extracting(resource -> resource.get("id")).doesNotHaveDuplicates();

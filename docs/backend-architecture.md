@@ -121,7 +121,7 @@ An active user does not automatically receive every track or every release.
 - Corrections create a new revision and release version.
 - `availableFrom` is evaluated by queries; no scheduled unlock job is required.
 - Unavailable paid content returns `404` to avoid exposing the catalogue.
-- CORE items count toward progress; STRETCH and OPTIONAL items do not block
+- REQUIRED items count toward progress; RECOMMENDED and OPTIONAL items do not block
   completion.
 - Progress belongs to a release assignment item. The same coding problem can
   therefore appear again as an independent revisit task.
@@ -159,7 +159,7 @@ unavailable.
 
 - Account state transitions
 - Release publishing rules
-- CORE, STRETCH, and OPTIONAL progress
+- REQUIRED, RECOMMENDED, and OPTIONAL progress
 - Quiz scoring and completion policies
 - Automatic shared/foundation assignments
 

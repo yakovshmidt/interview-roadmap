@@ -31,7 +31,7 @@ class TopicContentResourceMapperTest {
             "outro.md",
             List.of(
                 problem("second", 2, "OPTIONAL", "Medium", "Second", null),
-                problem("first", 1, "STRETCH", "Easy", "First", "Read the hint.")),
+                problem("first", 1, "RECOMMENDED", "Easy", "First", "Read the hint.")),
             List.of());
     QuizFile quiz = new QuizFile(1, "quiz", "Quiz", "MANUAL_REVIEW", List.of());
 
@@ -46,7 +46,7 @@ class TopicContentResourceMapperTest {
             new TopicProblem(
                 "first",
                 1,
-                ContentRequirement.STRETCH,
+                ContentRequirement.RECOMMENDED,
                 "Easy",
                 "LEETCODE",
                 "First",

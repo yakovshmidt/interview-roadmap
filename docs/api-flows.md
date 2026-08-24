@@ -143,7 +143,7 @@ safe. Mutations for one checkbox are serialized so fast repeated clicks cannot
 arrive out of order.
 
 Progress is calculated by the backend and returned with the response. The
-frontend does not recreate CORE/STRETCH/OPTIONAL business rules.
+frontend does not recreate REQUIRED/RECOMMENDED/OPTIONAL business rules.
 
 Example response:
 
@@ -155,13 +155,13 @@ Example response:
     "completedAt": "2026-09-01T10:14:31Z"
   },
   "releaseProgress": {
-    "completedCore": 5,
-    "totalCore": 9,
+    "completedRequired": 5,
+    "totalRequired": 9,
     "percentage": 56
   },
   "trackProgress": {
-    "completedCore": 8,
-    "totalCore": 22,
+    "completedRequired": 8,
+    "totalRequired": 22,
     "percentage": 36
   }
 }

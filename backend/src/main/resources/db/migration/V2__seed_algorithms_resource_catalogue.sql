@@ -26,5 +26,5 @@ select
   1,
   'DRAFT',
   'curriculum/algorithms/arrays-and-lists/v1/material.yaml',
-  '1eb189261b98d651f343be1a93a7bb9ff754a3c7a2549249605383faa809dfcf'
+  'b999da092f076d714f20b0f2df95151080b6c84f1cee3cf0a0bc15949b07bbcf'
 from arrays_and_lists_module;

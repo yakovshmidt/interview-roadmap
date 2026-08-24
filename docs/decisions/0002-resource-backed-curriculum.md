@@ -25,7 +25,7 @@ The backend classpath resources are the reviewed curriculum source for this tran
 - a material's activities and resources are independently ordered metadata records,
   including external problems and manually-completable links;
 - article text stays in Markdown resources, while metadata carries stable identifiers,
-  ordering, type, external URLs, and `CORE` or `OPTIONAL` requirement;
+  ordering, type, external URLs, and `REQUIRED` or `OPTIONAL` requirement;
 - the content composition is theory, activities, quiz, wrapping up, then resources; the
   quiz uses authored reveal-answer prompts and follows the activities.
 
