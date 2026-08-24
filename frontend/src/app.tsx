@@ -1,42 +1,42 @@
 import { ChecklistItem } from './components/checklist-item';
-import { KnowledgeCheck } from './components/knowledge-check';
-import { PracticeItem } from './components/practice-item';
+import { SiteHeader } from './components/site-header';
+import { arraysAndListsRequiredCheckpointIds } from './content/arrays-and-lists';
 import {
-  checkpointIds,
-  knowledgeChecks,
+  allCheckpointIds,
   learningMaterials,
-  practiceProblems,
+  roadmapCheckpointIds,
   upcomingTopics,
 } from './content/algorithms';
+import { useDocumentTitle } from './features/navigation/use-document-title';
+import { calculateProgressPercent, countCompleted } from './features/progress/progress';
 import { useLocalProgress } from './features/progress/use-local-progress';
 
 export function App() {
-  const { completedIds, setCompleted, reset } = useLocalProgress(checkpointIds);
-  const completedCount = completedIds.size;
-  const progressPercent = Math.round((completedCount / checkpointIds.length) * 100);
+  useDocumentTitle('Interview Roadmap');
+
+  const { completedIds, setCompleted, clearCompleted } = useLocalProgress(allCheckpointIds);
+  const completedCount = countCompleted(completedIds, roadmapCheckpointIds);
+  const allCompletedCount = countCompleted(completedIds, allCheckpointIds);
+  const progressPercent = calculateProgressPercent(completedCount, roadmapCheckpointIds.length);
+  const isArraysAndListsComplete = arraysAndListsRequiredCheckpointIds.every((checkpointId) =>
+    completedIds.has(checkpointId),
+  );
 
   const resetProgress = () => {
     const confirmed = window.confirm('Reset every completed item on this device?');
 
     if (confirmed) {
-      reset();
+      clearCompleted(allCheckpointIds);
     }
   };
 
   return (
     <>
-      <header className="site-header">
-        <a className="brand" href="#top" aria-label="Interview Roadmap home">
-          Interview <span>Roadmap</span>
-        </a>
-        <a className="header-link" href="#algorithms">
-          Algorithms
-        </a>
-      </header>
+      <SiteHeader />
 
       <main id="top">
         <section className="hero" aria-labelledby="page-title">
-          <h1 id="page-title">
+          <h1 id="page-title" tabIndex={-1}>
             Interview <span>Roadmap</span>
           </h1>
           <p className="hero-copy">A focused algorithms interview preparation path</p>
@@ -47,13 +47,13 @@ export function App() {
             </span>
             <span aria-hidden="true">•</span>
             <span>
-              {completedCount}/{checkpointIds.length} checkpoints done
+              {completedCount}/{roadmapCheckpointIds.length} checkpoints done
             </span>
           </div>
           <progress
             className="visually-hidden"
             value={completedCount}
-            max={checkpointIds.length}
+            max={roadmapCheckpointIds.length}
             aria-label="Path progress"
           >
             {progressPercent}%
@@ -62,13 +62,13 @@ export function App() {
             className="reset-button"
             type="button"
             onClick={resetProgress}
-            disabled={completedCount === 0}
+            disabled={allCompletedCount === 0}
           >
             Reset progress
           </button>
         </section>
 
-        <div className="roadmap" id="algorithms">
+        <section className="roadmap" id="algorithms" aria-label="Algorithms roadmap" tabIndex={-1}>
           <section className="roadmap-group is-primary" aria-labelledby="foundations-title">
             <div className="group-heading">
               <h2 id="foundations-title">Start here</h2>
@@ -79,45 +79,15 @@ export function App() {
                 <ChecklistItem
                   key={material.id}
                   {...material}
-                  checked={completedIds.has(material.id)}
+                  checked={
+                    material.path === undefined
+                      ? completedIds.has(material.id)
+                      : isArraysAndListsComplete
+                  }
                   onCheckedChange={setCompleted}
                 />
               ))}
             </ul>
-          </section>
-
-          <section className="roadmap-group" aria-labelledby="practice-title">
-            <div className="group-heading">
-              <h2 id="practice-title">Arrays &amp; Lists</h2>
-              <p>Seven selected problems</p>
-            </div>
-            <ul className="timeline-list" aria-label="LeetCode practice problems">
-              {practiceProblems.map((problem) => (
-                <PracticeItem
-                  key={problem.id}
-                  problem={problem}
-                  checked={completedIds.has(problem.id)}
-                  onCheckedChange={setCompleted}
-                />
-              ))}
-            </ul>
-          </section>
-
-          <section className="roadmap-group" aria-labelledby="knowledge-title">
-            <div className="group-heading">
-              <h2 id="knowledge-title">Knowledge check</h2>
-              <p>Reveal the answer, then mark reviewed</p>
-            </div>
-            <div className="timeline-list knowledge-list">
-              {knowledgeChecks.map((item) => (
-                <KnowledgeCheck
-                  key={item.id}
-                  item={item}
-                  checked={completedIds.has(item.id)}
-                  onCheckedChange={setCompleted}
-                />
-              ))}
-            </div>
           </section>
 
           <section className="roadmap-group upcoming" aria-labelledby="upcoming-title">
@@ -134,7 +104,7 @@ export function App() {
               ))}
             </ul>
           </section>
-        </div>
+        </section>
       </main>
 
       <footer>

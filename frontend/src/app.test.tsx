@@ -1,9 +1,21 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { App } from './app';
+import { appRoutes } from './app/router';
 
-describe('App', () => {
+const storageKey = 'interview-roadmap.prototype-0.completed';
+
+function renderRoute(path = '/') {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
+
+  return {
+    router,
+    ...render(<RouterProvider router={router} />),
+  };
+}
+
+describe('Interview Roadmap routes', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -13,52 +25,95 @@ describe('App', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the first Notion-backed learning slice', () => {
-    render(<App />);
+  it('keeps the roadmap concise and links to the first topic', () => {
+    renderRoute();
 
-    expect(
-      screen.getByRole('heading', {
-        name: 'Interview Roadmap',
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAttribute(
+      'href',
+      '/algorithms/arrays-and-lists',
+    );
+    expect(screen.queryByRole('checkbox', { name: 'Arrays & Lists' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /on LeetCode/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '15');
+  });
+
+  it('navigates to the topic and focuses its heading', async () => {
+    const { router } = renderRoute();
+
+    fireEvent.click(screen.getByRole('link', { name: /Arrays & Lists/ }));
+
+    const topicHeading = await screen.findByRole('heading', { name: 'Arrays & Lists' });
+    expect(router.state.location.pathname).toBe('/algorithms/arrays-and-lists');
+    await waitFor(() => {
+      expect(topicHeading).toHaveFocus();
+    });
     expect(screen.getAllByRole('link', { name: /on LeetCode/ })).toHaveLength(7);
     expect(
-      screen.getByRole('link', {
-        name: 'Open 66. Plus One on LeetCode (opens in a new tab)',
-      }),
-    ).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toBeInTheDocument();
-    expect(screen.getByText('Time Complexity and Big O Notation')).toBeInTheDocument();
-    expect(
-      screen.getByText('What is the time complexity of accessing arr[k]?'),
-    ).toBeInTheDocument();
+      screen.getByRole('progressbar', { name: 'Arrays and Lists topic progress' }),
+    ).toHaveAttribute('max', '12');
   });
 
-  it('persists completed checkpoints on this device', () => {
-    const { unmount } = render(<App />);
-    const material = screen.getByRole('checkbox', {
-      name: /How to Solve LeetCode Problems Effectively/,
+  it('honours header hash navigation and the home link', async () => {
+    const { router } = renderRoute('/algorithms/arrays-and-lists');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Algorithms' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.hash).toBe('#algorithms');
+      expect(document.getElementById('algorithms')).toHaveFocus();
     });
 
-    fireEvent.click(material);
-
-    expect(screen.getByText('1/15 checkpoints done')).toBeInTheDocument();
-    expect(window.localStorage.getItem('interview-roadmap.prototype-0.completed')).toContain(
-      'material-effective-leetcode',
-    );
-
-    unmount();
-    render(<App />);
-
-    expect(
-      screen.getByRole('checkbox', {
-        name: /How to Solve LeetCode Problems Effectively/,
-      }),
-    ).toBeChecked();
+    fireEvent.click(screen.getByRole('link', { name: 'Interview Roadmap home' }));
+    await waitFor(() => {
+      expect(router.state.location.hash).toBe('');
+      expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+    });
   });
 
-  it('reveals authored quiz answers and lets the learner mark them reviewed', () => {
-    render(<App />);
+  it('supports direct topic and not-found routes', () => {
+    const { unmount } = renderRoute('/algorithms/arrays-and-lists');
+    expect(screen.getByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
+
+    unmount();
+    renderRoute('/missing');
+    expect(
+      screen.getByRole('heading', { name: 'This roadmap page does not exist.' }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe('Page not found | Interview Roadmap');
+  });
+
+  it('falls back to the page heading for malformed or unknown fragments', async () => {
+    const { unmount } = renderRoute('/#%');
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+    });
+
+    unmount();
+    renderRoute('/#missing');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+    });
+  });
+
+  it('does not purge a topic checkpoint while the roadmap is mounted', async () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['problem-reverse-linked-list']));
+
+    const { unmount } = renderRoute();
+
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).toContain('problem-reverse-linked-list');
+    });
+
+    unmount();
+    renderRoute('/algorithms/arrays-and-lists');
+    expect(screen.getByRole('checkbox', { name: /206. Reverse Linked List/ })).toBeChecked();
+  });
+
+  it('reveals an authored answer and updates topic progress', () => {
+    renderRoute('/algorithms/arrays-and-lists');
 
     const firstQuestion = screen
       .getByText('What is the time complexity of accessing arr[k]?')
@@ -68,36 +123,69 @@ describe('App', () => {
       throw new Error('Expected the first knowledge-check article to exist');
     }
 
-    expect(
-      within(firstQuestion).getByRole('group', {
-        name: 'What is the time complexity of accessing arr[k]?',
-      }),
-    ).toBeInTheDocument();
     fireEvent.click(within(firstQuestion).getByText('Show answer'));
     expect(within(firstQuestion).getByText('O(1)')).toBeVisible();
 
     fireEvent.click(
-      screen.getByRole('checkbox', {
+      within(firstQuestion).getByRole('checkbox', {
         name: 'Mark reviewed: What is the time complexity of accessing arr[k]?',
       }),
     );
-    expect(screen.getByText('1/15 checkpoints done')).toBeInTheDocument();
+    expect(screen.getByText(/1\/12 required/)).toBeInTheDocument();
   });
 
-  it('clears progress only after confirmation', () => {
+  it('resets only the topic after confirmation', async () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(['material-effective-leetcode', 'problem-plus-one']),
+    );
     const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    render(<App />);
+    renderRoute('/algorithms/arrays-and-lists');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /66. Plus One/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
-
-    expect(screen.getByText('1/15 checkpoints done')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset topic' }));
     expect(screen.getByRole('checkbox', { name: /66. Plus One/ })).toBeChecked();
+
+    confirmReset.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset topic' }));
+
+    expect(screen.getByRole('checkbox', { name: /66. Plus One/ })).not.toBeChecked();
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).toContain('material-effective-leetcode');
+      expect(window.localStorage.getItem(storageKey)).not.toContain('problem-plus-one');
+    });
+  });
+
+  it('does not present the whole topic as complete after only theory is reviewed', async () => {
+    const { router } = renderRoute('/algorithms/arrays-and-lists');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Theory reviewed' }));
+    fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
+      /Topic not completed/,
+    );
+  });
+
+  it('clears all local progress from the roadmap only after confirmation', async () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(['material-effective-leetcode', 'problem-plus-one']),
+    );
+    const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderRoute();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    expect(window.localStorage.getItem(storageKey)).toContain('problem-plus-one');
 
     confirmReset.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
 
-    expect(screen.getByText('0/15 checkpoints done')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /66. Plus One/ })).not.toBeChecked();
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).toBe('[]');
+    });
+    expect(screen.getByRole('button', { name: 'Reset progress' })).toBeDisabled();
   });
 });

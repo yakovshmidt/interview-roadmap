@@ -1,4 +1,4 @@
-import type { PracticeProblem } from '../content/algorithms';
+import type { PracticeProblem } from '../content/arrays-and-lists';
 
 type PracticeItemProps = {
   readonly problem: PracticeProblem;
@@ -21,8 +21,9 @@ export function PracticeItem({ problem, checked, onCheckedChange }: PracticeItem
         />
         <span className="practice-copy">
           <span className="practice-title">{problem.title}</span>
-          <span className={`difficulty difficulty-${problem.difficulty.toLowerCase()}`}>
-            {problem.difficulty}
+          <span className="difficulty">
+            {problem.sourceGroup}
+            {problem.requirement === 'Optional' ? ' · Optional' : ''}
           </span>
         </span>
       </label>

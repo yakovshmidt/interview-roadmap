@@ -1,4 +1,4 @@
-import type { KnowledgeCheck as KnowledgeCheckContent } from '../content/algorithms';
+import type { KnowledgeCheck as KnowledgeCheckContent } from '../content/arrays-and-lists';
 
 type KnowledgeCheckProps = {
   readonly item: KnowledgeCheckContent;
