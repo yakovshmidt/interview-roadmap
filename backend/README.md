@@ -27,6 +27,10 @@ and the draft Algorithms catalogue reference when Spring Boot starts. To intenti
 remove local database data, run
 `docker compose -f ../compose.yaml down --volumes`.
 
+Before the production/shared database baseline, use that full volume reset after an
+owner-approved migration rewrite. Do not use `flyway repair` or edit Flyway schema history;
+those operations can hide a schema that no longer matches the rewritten migration chain.
+
 If you already have a local PostgreSQL service using port 5432, set a different
 `POSTGRES_PORT` value in `../.env`.
 

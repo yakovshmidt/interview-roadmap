@@ -36,6 +36,16 @@ work or report the dependency. Do not invent a replacement decision.
   It is not access, scoring, or production learner-progress policy and must not be deployed.
 - Add evidence proportional to risk: formatting, tests, builds, screenshots,
   migration checks, security checks, and recovery notes (rollback or forward fix).
+- Before the database baseline, the owner may authorize rewriting or consolidating initial
+  Flyway migrations. Treat affected local/test databases as disposable, rebuild them from
+  empty, and keep seeds, checksums, tests, and docs atomic. The baseline starts at the
+  earliest of an explicit owner decision, the first production deployment, or the first
+  non-disposable shared database. Record that event in a short ADR. From the baseline,
+  applied migrations are immutable and every schema change uses a new forward migration.
+  A pre-baseline rewrite destroys and recreates the disposable database/volume; never use
+  `flyway repair` or edit schema history to accept changed migrations. After the baseline,
+  verify both a clean replay and an upgrade from the last recorded deployed migration set
+  with representative data. Recovery is a forward fix or tested backup restore.
 - Do not let an author approve their own work. Use an independent review pass.
 
 ## Pull request boundary

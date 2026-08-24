@@ -74,6 +74,11 @@ deliberately small. Architecture tests will enforce these directions as the modu
 
 - PostgreSQL is the system of record.
 - Flyway SQL migrations are the schema source of truth.
+- Before the database baseline, the initial migration set may be rewritten with owner
+  approval and verified from an empty database. The baseline starts at the earliest of an
+  owner decision, first production deployment, or first non-disposable shared database and
+  is recorded in an ADR. From that point, migrations are append-only and existing checksums
+  never change.
 - jOOQ generates type-safe database access from that schema.
 - jOOQ generated records never leave the persistence layer.
 - API DTOs and domain types are written explicitly.
@@ -168,6 +173,8 @@ unavailable.
 Testcontainers starts a real PostgreSQL database for:
 
 - Flyway migration from an empty database
+- After the database baseline, Flyway upgrade from the last ADR-recorded deployed migration
+  set with representative rows, followed by data and constraint validation
 - jOOQ commands and queries
 - Uniqueness and check constraints
 - Idempotent completion and quiz submission
