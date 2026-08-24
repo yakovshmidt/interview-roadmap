@@ -45,21 +45,24 @@ Each feature may contain:
 
 ```text
 api/          HTTP request/response types and controllers
-application/  transactional use cases
+application/  use cases and application-owned input/output ports
 domain/       rules, state transitions, and domain values
-persistence/  jOOQ commands and queries
+persistence/  jOOQ adapters implementing application-owned ports
 ```
 
-The dependency direction is:
+Source dependencies point toward product policy:
 
 ```text
-api → application → domain
-          ↓
-      persistence
+api ─────────→ application ─────────→ domain
+persistence ─→ application ports ───→ domain
+composition root ─→ api + application + persistence
 ```
 
-The `shared` package remains deliberately small. Feature boundaries will be
-enforced with ArchUnit tests.
+The Spring composition root is the outer wiring exception: it constructs application
+implementations and wires adapters to their ports. Product policy in domain and application
+code, including contracts and implementations, contains no Spring, HTTP, jOOQ, or generated
+types. The `shared` package remains deliberately small. ArchUnit tests enforce these
+directions and feature boundaries.
 
 ## Persistence
 
@@ -68,9 +71,10 @@ enforced with ArchUnit tests.
 - jOOQ generates type-safe database access from that schema.
 - jOOQ generated records never leave the persistence layer.
 - API DTOs and domain types are written explicitly.
-- Mutating use cases are transactional.
-- Read-heavy screens may use CQRS-lite queries that map SQL results directly to
-  dedicated read models.
+- A mutating use-case contract defines the transaction scope; a Spring adapter or
+  decorator applies it around the framework-free implementation.
+- Read-heavy screens may use CQRS-lite adapters that map SQL results directly to
+  application-owned read models.
 - H2 is not used in tests because it cannot validate PostgreSQL locking,
   constraints, `timestamptz`, and production SQL behavior.
 

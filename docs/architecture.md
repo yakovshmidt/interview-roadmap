@@ -7,6 +7,10 @@ may access each interview track and which ordered content releases are available
 to each learner. The MVP publishes Algorithms first while keeping future tracks
 visible as placeholders.
 
+The first executable checkpoint is the temporary
+[frontend-only Algorithms prototype](decisions/0001-frontend-only-algorithms-prototype.md).
+It validates the local learning experience without replacing the production architecture.
+
 Detailed documents:
 
 - [Product and navigation](product-structure.md)

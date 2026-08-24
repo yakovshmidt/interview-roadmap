@@ -1,13 +1,26 @@
 # Frontend
 
-The frontend will be implemented with React, TypeScript, and Vite.
+The current frontend is a local, frontend-only algorithms prototype built with React,
+TypeScript, and Vite. Its temporary scope is recorded in
+[`ADR 0001`](../docs/decisions/0001-frontend-only-algorithms-prototype.md).
 
-Planned areas:
+## Run locally
 
-- Public landing page
-- Pending-access screen
-- User learning dashboard
-- Algorithms track and article pages
-- Task completion and quizzes
-- Minimal administrator screens
+Requirements: Node.js 22.13 or newer.
 
+```bash
+npm install
+npm run dev
+```
+
+Then open the URL printed by Vite. Checklist progress is stored only in this browser.
+
+## Verify
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run format:check
+```

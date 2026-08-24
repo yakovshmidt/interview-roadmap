@@ -3,6 +3,20 @@
 The project is delivered as a sequence of small pull requests. No agent merges a
 PR unless the user explicitly requests it.
 
+## Prototype 0: local Algorithms experience
+
+Before the production phases below, deliver the temporary frontend-only checkpoint from
+[ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md):
+
+1. Build one runnable Algorithms roadmap at `/`.
+2. Route Arrays and Lists to its own local topic checkpoint with scoped progress.
+3. Add the responsive topic reader without changing the reviewed curriculum data.
+4. Add the reviewed Notion article, tasks, quiz, and resources in a content-only change.
+5. Review the routed experience locally before adding backend or authentication.
+6. Add later Algorithms topics in separate content PRs.
+
+The production phases remain the evolution path after this checkpoint is accepted.
+
 ## Phase 0: Blueprint and workflow
 
 ### PR 1 — Technical blueprint

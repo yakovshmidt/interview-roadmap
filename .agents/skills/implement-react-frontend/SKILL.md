@@ -9,7 +9,8 @@ description: Implement approved Interview Roadmap frontend slices with React, Ty
 
 1. Read `AGENTS.md`, the approved Product Slice Contract, UX specification, API contract, and frontend standards.
 2. Inspect routes, query keys, generated API types, design tokens, and existing feature boundaries before editing.
-3. Compose route pages from feature modules and shared primitives. Keep server state in TanStack Query and durable selection in the URL.
+3. Use `$apply-clean-design` while composing route pages from feature modules and shared
+   primitives. Keep server state in TanStack Query and durable selection in the URL.
 4. Use semantic HTML, visible focus, labelled controls, inline mutation errors, and accessible status text.
 5. Implement loading, empty, denied, unavailable, error, success, and responsive states required by the slice.
 6. Treat optimistic updates as provisional; send desired state and reconcile or roll back from the authoritative API response.

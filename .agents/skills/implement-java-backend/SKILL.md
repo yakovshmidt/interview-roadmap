@@ -9,7 +9,8 @@ description: Implement approved Interview Roadmap backend slices in Java, Spring
 
 1. Read `AGENTS.md`, the approved Product Slice Contract, and relevant backend, data, API, security, and engineering standards.
 2. Inspect existing code and migrations before editing. Preserve unrelated user changes.
-3. Implement one vertical behavior in feature-first packages with explicit request, domain, and persistence types.
+3. Use `$apply-clean-design` while implementing one vertical behavior in feature-first
+   packages with explicit request, domain, and persistence types.
 4. Keep Flyway as the schema source of truth and jOOQ as the only SQL access path. Never edit an applied migration or generated source.
 5. Enforce authorization and business invariants in Java and PostgreSQL; never rely on frontend hiding.
 6. Make state-changing operations transactional, retry-safe where required, and explicit about desired state.
