@@ -30,7 +30,7 @@ export function ChecklistItem({
               onCheckedChange(id, event.target.checked);
             }}
           />
-          <span>
+          <span className="checklist-copy">
             <span className="item-title">{title}</span>
             <span className="item-description">{description}</span>
           </span>
@@ -38,7 +38,7 @@ export function ChecklistItem({
       ) : (
         <div className="checklist-control material-control">
           <span className="material-node" aria-hidden="true" />
-          <Link to={path}>
+          <Link className="checklist-copy material-link" to={path}>
             <span className="visually-hidden">
               {checked ? 'Topic completed. ' : 'Topic not completed. '}
             </span>

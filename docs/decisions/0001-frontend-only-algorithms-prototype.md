@@ -17,9 +17,13 @@ the visual direction, follow the Algorithms outline, mark work complete, and try
 Build a local Prototype 0 with these temporary boundaries:
 
 - one React and TypeScript roadmap at `/`, built with Vite;
-- one routed topic checkpoint at `/algorithms/arrays-and-lists`; this local URL does not
+- one routed topic reader at `/algorithms/arrays-and-lists`; this local URL does not
   replace the access-controlled `/learn/...` production route design;
+- for this prototype, a two-column curriculum-and-article layout replaces the production
+  three-column reader, and the mobile curriculum dialog also contains the page outline;
 - one active Arrays and Lists topic curated from the author Notion export;
+- topic pages present theory, practice, quiz, then wrapping up and resources; this intentionally
+  follows the owner-selected learning flow rather than the source page order;
 - authored reading checkpoints, LeetCode links, and the existing four-question quiz;
 - native checklist controls with roadmap and topic progress calculated in the browser;
 - each quiz prompt reveals its authored answer and has a manual `Reviewed` checkbox;
@@ -34,7 +38,7 @@ to an API without changing learner-facing behavior.
 
 ## Consequences
 
-- The roadmap and its first routed topic are immediately runnable and reviewable without
+- The roadmap and its first topic reader are immediately runnable and reviewable without
   external services.
 - Progress is limited to one browser and can be reset or lost.
 - Quiz feedback is a local self-check, not authoritative scoring or attempt history.
