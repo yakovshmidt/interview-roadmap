@@ -36,7 +36,7 @@ describe('Interview Roadmap routes', () => {
     );
     expect(screen.queryByRole('checkbox', { name: 'Arrays & Lists' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /on LeetCode/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '15');
+    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '24');
   });
 
   it('navigates to the topic reader and focuses its heading', async () => {
@@ -49,10 +49,10 @@ describe('Interview Roadmap routes', () => {
     await waitFor(() => {
       expect(topicHeading).toHaveFocus();
     });
-    expect(screen.getAllByRole('link', { name: /on LeetCode/ })).toHaveLength(7);
+    expect(screen.getAllByRole('link', { name: /on LeetCode/ })).toHaveLength(19);
     expect(
       screen.getByRole('progressbar', { name: 'Arrays and Lists topic progress' }),
-    ).toHaveAttribute('max', '12');
+    ).toHaveAttribute('max', '21');
   });
 
   it('renders the reader article with accessible code and table context', () => {
@@ -62,11 +62,14 @@ describe('Interview Roadmap routes', () => {
       'id',
       'arrays',
     );
-    expect(screen.getAllByLabelText('Scrollable code example')).toHaveLength(2);
+    expect(screen.getAllByLabelText('Scrollable code example')).toHaveLength(4);
     expect(
       screen.getByRole('table', { name: 'Array and linked list operation comparison' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Common interview traps' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Wrapping up' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /opens in a new tab/ })).toHaveLength(23);
+    expect(screen.getAllByText('Show answer')).toHaveLength(4);
   });
 
   it('honours header hash navigation and the home link', async () => {
@@ -118,24 +121,31 @@ describe('Interview Roadmap routes', () => {
   });
 
   it('does not purge a topic checkpoint while the roadmap is mounted', async () => {
-    window.localStorage.setItem(storageKey, JSON.stringify(['problem-reverse-linked-list']));
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(['problem-product-of-array-except-self']),
+    );
 
     const { unmount } = renderRoute();
 
     await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toContain('problem-reverse-linked-list');
+      expect(window.localStorage.getItem(storageKey)).toContain(
+        'problem-product-of-array-except-self',
+      );
     });
 
     unmount();
     renderRoute('/algorithms/arrays-and-lists');
-    expect(screen.getByRole('checkbox', { name: /206. Reverse Linked List/ })).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: /238. Product of Array Except Self/ }),
+    ).toBeChecked();
   });
 
   it('reveals an authored answer and updates topic progress', () => {
     renderRoute('/algorithms/arrays-and-lists');
 
     const firstQuestion = screen
-      .getByText('What is the time complexity of accessing arr[k]?')
+      .getByText('What is the time complexity of accessing arr[k] in an array?')
       .closest('article');
 
     if (firstQuestion === null) {
@@ -147,10 +157,33 @@ describe('Interview Roadmap routes', () => {
 
     fireEvent.click(
       within(firstQuestion).getByRole('checkbox', {
-        name: 'Mark reviewed: What is the time complexity of accessing arr[k]?',
+        name: 'Mark reviewed: What is the time complexity of accessing arr[k] in an array?',
       }),
     );
-    expect(screen.getByText(/1\/12 required/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/21 required/)).toBeInTheDocument();
+  });
+
+  it('keeps optional hard problems outside required topic progress', () => {
+    renderRoute('/algorithms/arrays-and-lists');
+
+    expect(screen.getByText(/0\/21 required/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/3 optional/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '4. Median of Two Sorted Arrays' }));
+
+    expect(screen.getByText(/0\/21 required/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/3 optional/)).toBeInTheDocument();
+  });
+
+  it('presents practice before the owner-selected knowledge check', () => {
+    renderRoute('/algorithms/arrays-and-lists');
+
+    const practiceHeading = screen.getByRole('heading', { name: 'Solve the selected problems' });
+    const knowledgeHeading = screen.getByRole('heading', { name: 'Knowledge check' });
+
+    expect(practiceHeading.compareDocumentPosition(knowledgeHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it('resets only the topic after confirmation', async () => {
