@@ -75,6 +75,23 @@ These rules adapt Clean Code and Clean Architecture to this modular monolith:
 - Keep directly required refactoring in the slice and move unrelated cleanup elsewhere.
   Clean design is not permission to expand PR scope.
 
+Apply SOLID proportionally to the change:
+
+- **Single Responsibility:** each class, component, or module owns one cohesive reason
+  to change. Separate policy, validation, mapping, persistence, and transport when they
+  vary independently.
+- **Open/Closed:** extend behavior through an existing stable boundary when a real
+  variation exists; do not add speculative extension points.
+- **Liskov Substitution:** every implementation preserves its contract, including
+  validation, ordering, failure, security, and transaction semantics.
+- **Interface Segregation:** contracts are small and consumer-oriented; callers do not
+  depend on methods or data they do not use.
+- **Dependency Inversion:** product policy depends on feature-owned contracts, while
+  framework, classpath, database, HTTP, and browser adapters implement those contracts.
+
+SOLID does not require an interface for every class, one file per abstraction layer, or
+premature generalization. Prefer the smallest design that makes the current boundary clear.
+
 If an approved architecture document contradicts these rules, stop and route the
 decision through `$guard-architecture` before implementation.
 

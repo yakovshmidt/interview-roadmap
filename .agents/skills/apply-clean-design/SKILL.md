@@ -41,6 +41,23 @@ product policy independent from delivery mechanisms.
 - Pass boundary-specific commands and results toward policy, not database rows or
   framework objects.
 
+## SOLID pass
+
+- **SRP:** confirm each unit has one cohesive responsibility and one primary reason to
+  change. Keep policy, I/O, validation, and mapping separate only when they are distinct
+  change axes.
+- **OCP:** prefer extending a proven contract over editing many consumers, but introduce
+  extension points only for a current or established variation.
+- **LSP:** ensure every implementation honors the full contract, including failure,
+  ordering, authorization, transaction, and nullability behavior.
+- **ISP:** keep interfaces shaped around consumer needs; split broad contracts whose
+  callers use unrelated subsets.
+- **DIP:** make policy depend on feature-owned contracts and inject delivery or storage
+  adapters at the composition root.
+
+Treat SOLID as a design review lens, not a class-count target. A concrete class without an
+interface is correct when no meaningful substitution boundary exists.
+
 ## Avoid ceremony
 
 - Do not create an interface for every class, mirror every type with a DTO, or reproduce

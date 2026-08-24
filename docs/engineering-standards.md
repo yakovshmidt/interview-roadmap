@@ -38,6 +38,29 @@ Useful primary references:
 - [Vite supported releases](https://vite.dev/releases)
 - [PostgreSQL version policy](https://www.postgresql.org/support/versioning/)
 
+## Design principles
+
+Clean Code, Clean Architecture, and SOLID are applied pragmatically across Java,
+TypeScript, and React:
+
+- **Single Responsibility Principle:** a unit owns one cohesive responsibility and one
+  primary reason to change. Policy, transport, persistence, validation, and mapping are
+  separated when they change independently.
+- **Open/Closed Principle:** stable behavior is extended through an existing contract
+  when a real variation exists. Speculative plugin points and unused abstractions are not
+  introduced.
+- **Liskov Substitution Principle:** every implementation preserves the complete contract,
+  including outputs, ordering, validation, errors, authorization, and transaction behavior.
+- **Interface Segregation Principle:** contracts are small and defined around consumer
+  needs. A caller does not depend on unrelated methods or data.
+- **Dependency Inversion Principle:** product policy depends on feature-owned contracts;
+  Spring, HTTP, classpath, PostgreSQL, and browser adapters implement those contracts and
+  are wired at a composition root.
+
+SOLID does not mean creating an interface for every class, duplicating models between
+layers without a boundary, or designing for hypothetical implementations. The default is
+the smallest cohesive design that supports current behavior and a demonstrated change axis.
+
 ## Java style
 
 The source convention is the
