@@ -48,6 +48,9 @@ repository resources remain the content source of truth.
 
 Published resource bundles are immutable: a correction creates `v2` rather than modifying
 `v1`, and every deploy compatible with a published revision must package its referenced
-bundle. Validation compares the stored checksum with the resource. Recovery is to deploy
-an artifact containing the referenced bundle; a missing or mismatched bundle is unavailable
-rather than silently substituted with newer content.
+bundle. The stored checksum currently validates the versioned `material.yaml` manifest;
+the versioned directory and code review protect its referenced article, quiz, and outro
+files. A later content-runtime slice may add a deterministic whole-bundle digest if it
+needs per-file runtime integrity validation. Recovery is to deploy an artifact containing
+the referenced bundle; a missing or mismatched manifest is unavailable rather than silently
+substituted with newer content.

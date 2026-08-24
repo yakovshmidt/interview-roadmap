@@ -23,7 +23,8 @@ docker compose -f ../compose.yaml down
 ```
 
 `postgres-data` persists between restarts. Flyway applies the checked-in schema migrations
-when Spring Boot starts. To intentionally remove local database data, run
+and the draft Algorithms catalogue reference when Spring Boot starts. To intentionally
+remove local database data, run
 `docker compose -f ../compose.yaml down --volumes`.
 
 If you already have a local PostgreSQL service using port 5432, set a different
