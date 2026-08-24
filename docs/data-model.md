@@ -71,6 +71,17 @@ learning_module
   description
   position
 
+learning_module_revision
+  id
+  module_id                   → learning_module
+  revision_number
+  status                      DRAFT | PUBLISHED | ARCHIVED
+  resource_path               → immutable versioned curriculum manifest
+  resource_sha256
+  created_at
+  published_at
+  unique(module_id, revision_number)
+
 content_item
   id
   module_id                   → learning_module
@@ -85,8 +96,8 @@ content_revision
   status                      DRAFT | PUBLISHED | ARCHIVED
   title
   summary
-  resource_path               → versioned Markdown/YAML curriculum resource
-  resource_sha256
+  module_revision_id          → learning_module_revision
+  resource_entry_id           → entry within the immutable resource bundle
   estimated_minutes
   created_by                  → app_user
   created_at

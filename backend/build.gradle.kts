@@ -9,6 +9,7 @@ plugins {
 val javaVersion = providers.gradleProperty("javaVersion").map(String::toInt).get()
 val springBootVersion = providers.gradleProperty("springBootVersion").get()
 val googleJavaFormatVersion = providers.gradleProperty("googleJavaFormatVersion").get()
+val testcontainersVersion = providers.gradleProperty("testcontainersVersion").get()
 
 group = "com.interviewroadmap"
 version = "0.0.1-SNAPSHOT"
@@ -27,10 +28,19 @@ repositories {
 dependencies {
   implementation(platform("org.springframework.boot:spring-boot-dependencies:$springBootVersion"))
   implementation("org.springframework.boot:spring-boot-starter-actuator")
+  implementation("org.springframework.boot:spring-boot-starter-flyway")
+  implementation("org.springframework.boot:spring-boot-starter-jooq")
   implementation("org.springframework.boot:spring-boot-starter-web")
+  implementation("org.flywaydb:flyway-database-postgresql")
 
+  runtimeOnly("org.postgresql:postgresql")
+
+  testImplementation(platform("org.testcontainers:testcontainers-bom:$testcontainersVersion"))
   testImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
   testImplementation("org.springframework.boot:spring-boot-starter-test")
+  testImplementation("org.springframework.boot:spring-boot-testcontainers")
+  testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+  testImplementation("org.testcontainers:testcontainers-postgresql")
 }
 
 spotless {
