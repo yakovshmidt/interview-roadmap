@@ -1,10 +1,10 @@
 package com.interviewroadmap.catalog.api.mapper;
 
-import com.interviewroadmap.catalog.api.model.response.TopicResponse;
-import com.interviewroadmap.catalog.api.model.response.TrackResponse;
-import com.interviewroadmap.catalog.api.model.response.TracksResponse;
-import com.interviewroadmap.catalog.application.Topic;
-import com.interviewroadmap.catalog.application.Track;
+import com.interviewroadmap.catalog.model.entity.Topic;
+import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.model.response.TopicResponse;
+import com.interviewroadmap.catalog.model.response.TrackResponse;
+import com.interviewroadmap.catalog.model.response.TracksResponse;
 import java.util.List;
 import org.springframework.stereotype.Component;
 

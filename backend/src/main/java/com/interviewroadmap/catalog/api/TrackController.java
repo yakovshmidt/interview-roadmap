@@ -1,8 +1,8 @@
 package com.interviewroadmap.catalog.api;
 
 import com.interviewroadmap.catalog.api.mapper.TrackResponseMapper;
-import com.interviewroadmap.catalog.api.model.response.TracksResponse;
-import com.interviewroadmap.catalog.application.TrackCatalog;
+import com.interviewroadmap.catalog.model.response.TracksResponse;
+import com.interviewroadmap.catalog.service.TrackService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -11,16 +11,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/public/tracks")
 public class TrackController {
 
-  private final TrackCatalog trackCatalog;
+  private final TrackService trackService;
   private final TrackResponseMapper responseMapper;
 
-  public TrackController(TrackCatalog trackCatalog, TrackResponseMapper responseMapper) {
-    this.trackCatalog = trackCatalog;
+  public TrackController(TrackService trackService, TrackResponseMapper responseMapper) {
+    this.trackService = trackService;
     this.responseMapper = responseMapper;
   }
 
   @GetMapping
   public TracksResponse listTracks() {
-    return responseMapper.toResponse(trackCatalog.listTracks());
+    return responseMapper.toResponse(trackService.listTracks());
   }
 }

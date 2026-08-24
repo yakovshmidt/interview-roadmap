@@ -64,9 +64,9 @@ These rules adapt Clean Code and Clean Architecture to this modular monolith:
   level. Extract named concepts, not code that merely crosses a size threshold.
 - Make side effects, state transitions, authorization, time, failures, and transaction
   boundaries explicit. Do not hide behavior behind mode flags or call order.
-- Point source dependencies toward product policy. Product policy in domain and
-  application code, including contracts and implementations, does not import Spring,
-  HTTP, jOOQ, browser, or generated types; adapters implement contracts and translate data.
+- Point source dependencies toward product policy. Product policy in services, models,
+  validators, and repository contracts does not import Spring, HTTP, jOOQ, browser, or
+  generated types; adapters implement contracts and translate data.
 - Let feature modules own their use cases and data access. Prohibit dependency cycles,
   cross-feature repository access, and catch-all shared or admin modules.
 - Test observable behavior and important boundaries so refactoring preserves contracts.
