@@ -1,12 +1,12 @@
-package com.interviewroadmap.catalog.resources;
+package com.interviewroadmap.catalog.repository.classpath;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.interviewroadmap.catalog.application.Track;
-import com.interviewroadmap.catalog.resources.validator.CurriculumResourceValidator;
+import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,13 +14,14 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class ClasspathTrackCatalogTest {
+class ClasspathTrackRepositoryTest {
 
   @Test
   void readsTheAlgorithmsTrackFromClasspathResources() {
-    ClasspathTrackCatalog catalog = catalogWith(ClasspathTrackCatalogTest.class.getClassLoader());
+    ClasspathTrackRepository repository =
+        repositoryWith(ClasspathTrackRepositoryTest.class.getClassLoader());
 
-    List<Track> tracks = catalog.listTracks();
+    List<Track> tracks = repository.listTracks();
 
     assertThat(tracks)
         .singleElement()
@@ -41,27 +42,27 @@ class ClasspathTrackCatalogTest {
 
   @Test
   void rejectsUnsupportedSchemaVersions() {
-    ClasspathTrackCatalog catalog = catalogWithIndex("schemaVersion: 2\ntracks: []\n");
+    ClasspathTrackRepository repository = repositoryWithIndex("schemaVersion: 2\ntracks: []\n");
 
-    assertThatThrownBy(catalog::listTracks)
+    assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("schema version");
   }
 
   @Test
   void rejectsUnsafeResourcePaths() {
-    ClasspathTrackCatalog catalog =
-        catalogWithIndex("schemaVersion: 1\ntracks:\n  - path: ../application.yaml\n");
+    ClasspathTrackRepository repository =
+        repositoryWithIndex("schemaVersion: 1\ntracks:\n  - path: ../application.yaml\n");
 
-    assertThatThrownBy(catalog::listTracks)
+    assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("unsafe resource path");
   }
 
   @Test
   void rejectsUnsafeMaterialPathsBeforeReadingThem() {
-    ClasspathTrackCatalog catalog =
-        catalogWith(
+    ClasspathTrackRepository repository =
+        repositoryWith(
             Map.of(
                 "curriculum/index.yaml",
                 "schemaVersion: 1\ntracks:\n  - path: algorithms/track.yaml\n",
@@ -76,15 +77,15 @@ class ClasspathTrackCatalogTest {
                     position: 1
                 """));
 
-    assertThatThrownBy(catalog::listTracks)
+    assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("unsafe resource path");
   }
 
   @Test
   void rejectsTrackSlugThatDoesNotMatchItsIndexedDirectory() {
-    ClasspathTrackCatalog catalog =
-        catalogWith(
+    ClasspathTrackRepository repository =
+        repositoryWith(
             Map.of(
                 "curriculum/index.yaml",
                 "schemaVersion: 1\ntracks:\n  - path: algorithms/track.yaml\n",
@@ -99,15 +100,15 @@ class ClasspathTrackCatalogTest {
                     position: 1
                 """));
 
-    assertThatThrownBy(catalog::listTracks)
+    assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("track path mismatch");
   }
 
   @Test
   void rejectsIncompleteMaterialMetadata() {
-    ClasspathTrackCatalog catalog =
-        catalogWith(
+    ClasspathTrackRepository repository =
+        repositoryWith(
             Map.of(
                 "curriculum/index.yaml",
                 "schemaVersion: 1\ntracks:\n  - path: algorithms/track.yaml\n",
@@ -129,15 +130,15 @@ class ClasspathTrackCatalogTest {
                 title: Arrays & Lists
                 """));
 
-    assertThatThrownBy(catalog::listTracks)
+    assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("blank text");
   }
 
   @Test
   void rejectsMaterialVersionThatDoesNotMatchItsPath() {
-    ClasspathTrackCatalog catalog =
-        catalogWith(
+    ClasspathTrackRepository repository =
+        repositoryWith(
             Map.of(
                 "curriculum/index.yaml",
                 "schemaVersion: 1\ntracks:\n  - path: algorithms/track.yaml\n",
@@ -160,23 +161,23 @@ class ClasspathTrackCatalogTest {
                 summary: Learn the trade-offs.
                 """));
 
-    assertThatThrownBy(catalog::listTracks)
+    assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("material version path mismatch");
   }
 
-  private ClasspathTrackCatalog catalogWithIndex(String indexYaml) {
-    return catalogWith(Map.of("curriculum/index.yaml", indexYaml));
+  private ClasspathTrackRepository repositoryWithIndex(String indexYaml) {
+    return repositoryWith(Map.of("curriculum/index.yaml", indexYaml));
   }
 
-  private ClasspathTrackCatalog catalogWith(Map<String, String> resources) {
-    return catalogWith(classLoader(resources));
+  private ClasspathTrackRepository repositoryWith(Map<String, String> resources) {
+    return repositoryWith(classLoader(resources));
   }
 
-  private ClasspathTrackCatalog catalogWith(ClassLoader classLoader) {
+  private ClasspathTrackRepository repositoryWith(ClassLoader classLoader) {
     ClasspathCurriculumReader reader =
         new ClasspathCurriculumReader(classLoader, new ObjectMapper(new YAMLFactory()));
-    return new ClasspathTrackCatalog(reader, new CurriculumResourceValidator());
+    return new ClasspathTrackRepository(reader, new CurriculumResourceValidator());
   }
 
   private ClassLoader classLoader(Map<String, String> resources) {

@@ -5,9 +5,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.interviewroadmap.catalog.api.mapper.TrackResponseMapper;
-import com.interviewroadmap.catalog.application.Topic;
-import com.interviewroadmap.catalog.application.Track;
-import com.interviewroadmap.catalog.application.TrackCatalog;
+import com.interviewroadmap.catalog.model.entity.Topic;
+import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.repository.TrackRepository;
+import com.interviewroadmap.catalog.service.TrackService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -19,7 +20,7 @@ class TrackControllerTest {
 
   @Test
   void returnsOnlyTrackAndTopicMetadata() throws Exception {
-    TrackCatalog catalog =
+    TrackRepository repository =
         () ->
             List.of(
                 new Track(
@@ -29,7 +30,8 @@ class TrackControllerTest {
                         new Topic(
                             "arrays-and-lists", "Arrays & Lists", "Learn the trade-offs.", 1))));
     MockMvc mockMvc =
-        MockMvcBuilders.standaloneSetup(new TrackController(catalog, new TrackResponseMapper()))
+        MockMvcBuilders.standaloneSetup(
+                new TrackController(new TrackService(repository), new TrackResponseMapper()))
             .build();
 
     mockMvc

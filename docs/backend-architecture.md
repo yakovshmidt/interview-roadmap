@@ -44,25 +44,31 @@ backend/
 Each feature may contain:
 
 ```text
-api/          HTTP request/response types and controllers
-application/  use cases and application-owned input/output ports
-domain/       rules, state transitions, and domain values
-persistence/  jOOQ adapters implementing application-owned ports
+api/          HTTP controllers and API mappers
+config/       Spring-only composition root
+service/      framework-free use cases and business orchestration
+repository/   storage contracts and concrete adapters such as classpath or PostgreSQL
+validator/    business and source-boundary validation
+model/
+  entity/     business entities, whether currently loaded from resources or later from a database
+  request/    endpoint input DTOs, added only when an endpoint accepts input
+  response/   endpoint output DTOs
 ```
 
 Source dependencies point toward product policy:
 
 ```text
-api ─────────→ application ─────────→ domain
-persistence ─→ application ports ───→ domain
-composition root ─→ api + application + persistence
+api ───────────────→ service ───────→ repository contracts ─→ model
+repository adapters ────────────────→ repository contracts ─→ model
+composition root ─→ api + service + repository adapters
 ```
 
-The Spring composition root is the outer wiring exception: it constructs application
-implementations and wires adapters to their ports. Product policy in domain and application
-code, including contracts and implementations, contains no Spring, HTTP, jOOQ, or generated
-types. The `shared` package remains deliberately small. ArchUnit tests enforce these
-directions and feature boundaries.
+The Spring composition root is the outer wiring exception: it constructs services and wires
+repository adapters to their contracts. Services, repository contracts, validators, and models
+contain no Spring, HTTP, jOOQ, or generated types. Concrete repository adapters own
+storage-specific details: `Classpath*Repository` reads versioned curriculum resources now;
+future `Postgres*Repository` implementations may use jOOQ. The `shared` package remains
+deliberately small. Architecture tests will enforce these directions as the module grows.
 
 ## Persistence
 

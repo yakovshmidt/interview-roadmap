@@ -1,20 +1,21 @@
-package com.interviewroadmap.catalog.resources;
+package com.interviewroadmap.catalog.repository.classpath;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.interviewroadmap.catalog.application.TopicArticleCatalog;
-import com.interviewroadmap.catalog.application.TrackCatalog;
-import com.interviewroadmap.catalog.resources.validator.CurriculumResourceValidator;
+import com.interviewroadmap.catalog.repository.TopicContentRepository;
+import com.interviewroadmap.catalog.repository.TrackRepository;
+import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-class CatalogResourceConfiguration {
+class ClasspathRepositoryConfiguration {
 
   @Bean
   ClasspathCurriculumReader curriculumReader() {
     return new ClasspathCurriculumReader(
-        CatalogResourceConfiguration.class.getClassLoader(), new ObjectMapper(new YAMLFactory()));
+        ClasspathRepositoryConfiguration.class.getClassLoader(),
+        new ObjectMapper(new YAMLFactory()));
   }
 
   @Bean
@@ -23,14 +24,14 @@ class CatalogResourceConfiguration {
   }
 
   @Bean
-  TrackCatalog trackCatalog(
+  TrackRepository trackRepository(
       ClasspathCurriculumReader reader, CurriculumResourceValidator validator) {
-    return new ClasspathTrackCatalog(reader, validator);
+    return new ClasspathTrackRepository(reader, validator);
   }
 
   @Bean
-  TopicArticleCatalog topicArticleCatalog(
+  TopicContentRepository topicContentRepository(
       ClasspathCurriculumReader reader, CurriculumResourceValidator validator) {
-    return new ClasspathTopicArticleCatalog(reader, validator);
+    return new ClasspathTopicContentRepository(reader, validator);
   }
 }

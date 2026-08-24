@@ -1,4 +1,4 @@
-package com.interviewroadmap.catalog.application;
+package com.interviewroadmap.catalog.model.entity;
 
 import java.util.List;
 

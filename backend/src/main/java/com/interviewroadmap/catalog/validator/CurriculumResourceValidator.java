@@ -1,11 +1,11 @@
-package com.interviewroadmap.catalog.resources.validator;
+package com.interviewroadmap.catalog.validator;
 
-import com.interviewroadmap.catalog.application.TopicArticleRevision;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.Index;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.MaterialFile;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.MaterialReference;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.TrackFile;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.TrackReference;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.Index;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialReference;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackReference;
+import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -18,7 +18,6 @@ public final class CurriculumResourceValidator {
   private static final Pattern YAML_PATH =
       Pattern.compile("[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*[.]yaml");
   private static final Pattern MARKDOWN_PATH = Pattern.compile("[a-z0-9][a-z0-9-]*[.]md");
-  private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
 
   public void validate(Index index) {
     require(index != null, "missing curriculum index");
@@ -79,35 +78,29 @@ public final class CurriculumResourceValidator {
         "material version path mismatch");
   }
 
-  public void validate(TopicArticleRevision revision) {
-    require(revision != null, "missing topic article revision");
-    requireSlug(revision.trackSlug());
-    requireSlug(revision.topicSlug());
-    require(revision.version() > 0, "topic article version");
+  public void validateClasspathLocation(TopicContentVersion version) {
+    require(version != null, "missing topic content version");
     require(
-        revision.contentReference() != null
-            && revision
+        version.contentReference() != null
+            && version
                 .contentReference()
                 .equals(
                     CURRICULUM_ROOT
-                        + revision.trackSlug()
+                        + version.trackSlug()
                         + "/"
-                        + revision.topicSlug()
+                        + version.topicSlug()
                         + "/v"
-                        + revision.version()
+                        + version.version()
                         + "/material.yaml"),
-        "topic article content reference mismatch");
-    require(
-        revision.contentSha256() != null && SHA_256.matcher(revision.contentSha256()).matches(),
-        "invalid content checksum");
+        "topic content reference mismatch");
   }
 
-  public void validate(TopicArticleRevision revision, MaterialFile material) {
-    require(revision != null, "missing topic article revision");
+  public void validate(TopicContentVersion version, MaterialFile material) {
+    require(version != null, "missing topic content version");
     require(material != null, "missing material resource");
     require(material.schemaVersion() == 1, "material schema version");
-    require(material.version() == revision.version(), "material version mismatch");
-    require(revision.topicSlug().equals(material.slug()), "material slug mismatch");
+    require(material.version() == version.version(), "material version mismatch");
+    require(version.topicSlug().equals(material.slug()), "material slug mismatch");
     requireText(material.title());
     requireText(material.summary());
     requireSafeMarkdownPath(material.articlePath());

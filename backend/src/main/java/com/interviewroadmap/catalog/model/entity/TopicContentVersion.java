@@ -1,6 +1,6 @@
-package com.interviewroadmap.catalog.application;
+package com.interviewroadmap.catalog.model.entity;
 
-public record TopicArticleRevision(
+public record TopicContentVersion(
     String trackSlug,
     String topicSlug,
     int version,

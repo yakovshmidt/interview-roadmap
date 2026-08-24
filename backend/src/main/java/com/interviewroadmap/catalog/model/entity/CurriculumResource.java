@@ -1,4 +1,4 @@
-package com.interviewroadmap.catalog.resources.model;
+package com.interviewroadmap.catalog.model.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;

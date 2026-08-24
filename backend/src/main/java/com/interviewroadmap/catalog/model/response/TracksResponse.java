@@ -1,4 +1,4 @@
-package com.interviewroadmap.catalog.api.model.response;
+package com.interviewroadmap.catalog.model.response;
 
 import java.util.List;
 

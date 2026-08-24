@@ -1,13 +1,13 @@
-package com.interviewroadmap.catalog.resources;
+package com.interviewroadmap.catalog.repository.classpath;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.interviewroadmap.catalog.application.TopicArticle;
-import com.interviewroadmap.catalog.application.TopicArticleRevision;
-import com.interviewroadmap.catalog.resources.validator.CurriculumResourceValidator;
+import com.interviewroadmap.catalog.model.entity.TopicArticle;
+import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -17,7 +17,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class ClasspathTopicArticleCatalogTest {
+class ClasspathTopicContentRepositoryTest {
 
   private static final String ARRAYS_CONTENT_REFERENCE =
       "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
@@ -26,10 +26,10 @@ class ClasspathTopicArticleCatalogTest {
 
   @Test
   void readsTheVersionedTopicArticleWithoutQuizAnswers() {
-    ClasspathTopicArticleCatalog catalog =
-        catalogWith(ClasspathTopicArticleCatalogTest.class.getClassLoader());
+    ClasspathTopicContentRepository repository =
+        repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
 
-    TopicArticle result = catalog.loadTopicArticle(arraysArticleRevision());
+    TopicArticle result = repository.findArticle(arraysContentVersion());
 
     assertThat(result)
         .satisfies(
@@ -54,27 +54,27 @@ class ClasspathTopicArticleCatalogTest {
   }
 
   @Test
-  void rejectsARevisionThatDoesNotMatchTheContentReference() {
-    ClasspathTopicArticleCatalog catalog =
-        catalogWith(ClasspathTopicArticleCatalogTest.class.getClassLoader());
-    TopicArticleRevision mismatchedRevision =
-        new TopicArticleRevision(
+  void rejectsAContentVersionThatDoesNotMatchTheContentReference() {
+    ClasspathTopicContentRepository repository =
+        repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
+    TopicContentVersion mismatchedVersion =
+        new TopicContentVersion(
             "algorithms", "arrays-and-lists", 2, ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);
 
-    assertThatThrownBy(() -> catalog.loadTopicArticle(mismatchedRevision))
+    assertThatThrownBy(() -> repository.findArticle(mismatchedVersion))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("topic article content reference mismatch");
+        .hasMessageContaining("topic content reference mismatch");
   }
 
   @Test
   void rejectsAResourceWhoseChecksumDoesNotMatch() {
-    ClasspathTopicArticleCatalog catalog =
-        catalogWith(ClasspathTopicArticleCatalogTest.class.getClassLoader());
-    TopicArticleRevision mismatchedRevision =
-        new TopicArticleRevision(
+    ClasspathTopicContentRepository repository =
+        repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
+    TopicContentVersion mismatchedVersion =
+        new TopicContentVersion(
             "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, "0".repeat(64));
 
-    assertThatThrownBy(() -> catalog.loadTopicArticle(mismatchedRevision))
+    assertThatThrownBy(() -> repository.findArticle(mismatchedVersion))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("content checksum mismatch");
   }
@@ -91,9 +91,10 @@ class ClasspathTopicArticleCatalogTest {
         articlePath: ../private.md
         outroPath: outro.md
         """;
-    ClasspathTopicArticleCatalog catalog = catalogWith(Map.of(ARRAYS_CONTENT_REFERENCE, manifest));
+    ClasspathTopicContentRepository repository =
+        repositoryWith(Map.of(ARRAYS_CONTENT_REFERENCE, manifest));
 
-    assertThatThrownBy(() -> catalog.loadTopicArticle(revisionFor(manifest)))
+    assertThatThrownBy(() -> repository.findArticle(versionFor(manifest)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("unsafe Markdown path");
   }
@@ -110,22 +111,23 @@ class ClasspathTopicArticleCatalogTest {
         articlePath: article.md
         outroPath: outro.md
         """;
-    ClasspathTopicArticleCatalog catalog = catalogWith(Map.of(ARRAYS_CONTENT_REFERENCE, manifest));
+    ClasspathTopicContentRepository repository =
+        repositoryWith(Map.of(ARRAYS_CONTENT_REFERENCE, manifest));
 
-    assertThatThrownBy(() -> catalog.loadTopicArticle(revisionFor(manifest)))
+    assertThatThrownBy(() -> repository.findArticle(versionFor(manifest)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(
             "Missing curriculum resource: "
                 + "curriculum/algorithms/arrays-and-lists/v1/article.md");
   }
 
-  private TopicArticleRevision arraysArticleRevision() {
-    return new TopicArticleRevision(
+  private TopicContentVersion arraysContentVersion() {
+    return new TopicContentVersion(
         "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);
   }
 
-  private TopicArticleRevision revisionFor(String manifest) {
-    return new TopicArticleRevision(
+  private TopicContentVersion versionFor(String manifest) {
+    return new TopicContentVersion(
         "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, sha256(manifest));
   }
 
@@ -139,14 +141,14 @@ class ClasspathTopicArticleCatalogTest {
     }
   }
 
-  private ClasspathTopicArticleCatalog catalogWith(Map<String, String> resources) {
-    return catalogWith(classLoader(resources));
+  private ClasspathTopicContentRepository repositoryWith(Map<String, String> resources) {
+    return repositoryWith(classLoader(resources));
   }
 
-  private ClasspathTopicArticleCatalog catalogWith(ClassLoader classLoader) {
+  private ClasspathTopicContentRepository repositoryWith(ClassLoader classLoader) {
     ClasspathCurriculumReader reader =
         new ClasspathCurriculumReader(classLoader, new ObjectMapper(new YAMLFactory()));
-    return new ClasspathTopicArticleCatalog(reader, new CurriculumResourceValidator());
+    return new ClasspathTopicContentRepository(reader, new CurriculumResourceValidator());
   }
 
   private ClassLoader classLoader(Map<String, String> resources) {

@@ -1,4 +1,4 @@
-package com.interviewroadmap.catalog.resources;
+package com.interviewroadmap.catalog.repository.classpath;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

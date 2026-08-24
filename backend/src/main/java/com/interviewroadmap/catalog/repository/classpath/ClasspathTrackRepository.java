@@ -1,26 +1,27 @@
-package com.interviewroadmap.catalog.resources;
+package com.interviewroadmap.catalog.repository.classpath;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.interviewroadmap.catalog.application.Topic;
-import com.interviewroadmap.catalog.application.Track;
-import com.interviewroadmap.catalog.application.TrackCatalog;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.Index;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.MaterialFile;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.MaterialReference;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.TrackFile;
-import com.interviewroadmap.catalog.resources.model.CurriculumResource.TrackReference;
-import com.interviewroadmap.catalog.resources.validator.CurriculumResourceValidator;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.Index;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialReference;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackFile;
+import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackReference;
+import com.interviewroadmap.catalog.model.entity.Topic;
+import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.repository.TrackRepository;
+import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.util.Comparator;
 import java.util.List;
 
-public final class ClasspathTrackCatalog implements TrackCatalog {
+public final class ClasspathTrackRepository implements TrackRepository {
 
   private static final String CURRICULUM_ROOT = "curriculum/";
 
   private final ClasspathCurriculumReader reader;
   private final CurriculumResourceValidator validator;
 
-  ClasspathTrackCatalog(ClasspathCurriculumReader reader, CurriculumResourceValidator validator) {
+  ClasspathTrackRepository(
+      ClasspathCurriculumReader reader, CurriculumResourceValidator validator) {
     this.reader = reader;
     this.validator = validator;
   }
