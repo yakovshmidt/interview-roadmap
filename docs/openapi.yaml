@@ -1,0 +1,51 @@
+openapi: 3.1.1
+info:
+  title: Interview Roadmap API
+  version: 0.1.0
+paths:
+  /api/v1/public/tracks:
+    get:
+      operationId: listTracks
+      summary: List public learning tracks and topic metadata
+      responses:
+        '200':
+          description: Public tracks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TracksResponse'
+components:
+  schemas:
+    TracksResponse:
+      type: object
+      required: [tracks]
+      properties:
+        tracks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Track'
+    Track:
+      type: object
+      required: [slug, title, topics]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topic'
+    Topic:
+      type: object
+      required: [slug, title, summary, position]
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        position:
+          type: integer
+          minimum: 1
