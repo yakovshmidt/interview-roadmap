@@ -103,7 +103,8 @@ boundaries require it.
 | API behavior | Java use cases and checked OpenAPI contract |
 | Browser API types | Generated from OpenAPI |
 | User access | PostgreSQL grants and assignments |
-| Learning content | Versioned content revisions in PostgreSQL |
+| Learning content | Versioned curriculum resources in the repository |
+| Published content catalogue | PostgreSQL revisions referencing a resource path and checksum |
 | Author drafts | Reviewed Markdown derived from the Notion export |
 | Infrastructure | Docker/Compose/Caddy files in the repository |
 | Deployed version | Immutable GHCR image digest |

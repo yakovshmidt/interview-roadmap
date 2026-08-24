@@ -1,0 +1,21 @@
+schemaVersion: 1
+id: quiz-arrays-and-lists
+title: Arrays & Lists knowledge check
+completionPolicy: MANUAL_REVIEW
+questions:
+  - id: quiz-array-access
+    type: REVEAL
+    prompt: What is the time complexity of accessing arr[k] in an array?
+    answer: O(1)
+  - id: quiz-array-insert
+    type: REVEAL
+    prompt: What is the time complexity of inserting at index i in a dynamic array?
+    answer: O(N)
+  - id: quiz-list-delete-first
+    type: REVEAL
+    prompt: What is the time complexity of deleting the first node in a linked list?
+    answer: O(1)
+  - id: quiz-memory-efficiency
+    type: REVEAL
+    prompt: "Which data structure is more memory efficient: an array or a linked list?"
+    answer: It depends on the context.
