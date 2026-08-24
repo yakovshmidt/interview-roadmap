@@ -5,15 +5,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.interviewroadmap.catalog.application.TopicArticle;
+import com.interviewroadmap.catalog.application.TopicArticleReference;
 import com.interviewroadmap.catalog.application.Track;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ClasspathTrackCatalogTest {
+
+  private static final String ARRAYS_MANIFEST_PATH =
+      "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
+  private static final String ARRAYS_MANIFEST_SHA256 =
+      "1eb189261b98d651f343be1a93a7bb9ff754a3c7a2549249605383faa809dfcf";
 
   @Test
   void readsTheAlgorithmsTrackFromClasspathResources() {
@@ -38,6 +48,125 @@ class ClasspathTrackCatalogTest {
                         assertThat(topic.position()).isEqualTo(1);
                       });
             });
+  }
+
+  @Test
+  void readsTheVersionedTopicArticleWithoutQuizAnswers() {
+    ClasspathTrackCatalog catalog =
+        new ClasspathTrackCatalog(
+            ClasspathTrackCatalogTest.class.getClassLoader(), new ObjectMapper(new YAMLFactory()));
+
+    TopicArticle result = catalog.loadTopicArticle(arraysArticleReference());
+
+    assertThat(result)
+        .satisfies(
+            article -> {
+              assertThat(article.trackSlug()).isEqualTo("algorithms");
+              assertThat(article.topicSlug()).isEqualTo("arrays-and-lists");
+              assertThat(article.version()).isEqualTo(1);
+              assertThat(article.title()).isEqualTo("Arrays & Lists");
+              assertThat(article.articleMarkdown()).contains("## Arrays", "## What is a list?");
+              assertThat(article.outroMarkdown()).contains("## Wrapping up");
+            });
+    assertThat(TopicArticle.class.getRecordComponents())
+        .extracting(java.lang.reflect.RecordComponent::getName)
+        .containsExactly(
+            "trackSlug",
+            "topicSlug",
+            "version",
+            "title",
+            "summary",
+            "articleMarkdown",
+            "outroMarkdown");
+  }
+
+  @Test
+  void rejectsAReferenceThatDoesNotMatchTheImmutableResourcePath() {
+    ClasspathTrackCatalog catalog =
+        new ClasspathTrackCatalog(
+            ClasspathTrackCatalogTest.class.getClassLoader(), new ObjectMapper(new YAMLFactory()));
+
+    TopicArticleReference mismatchedReference =
+        new TopicArticleReference(
+            "algorithms", "arrays-and-lists", 2, ARRAYS_MANIFEST_PATH, ARRAYS_MANIFEST_SHA256);
+
+    assertThatThrownBy(() -> catalog.loadTopicArticle(mismatchedReference))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("topic article resource path mismatch");
+  }
+
+  @Test
+  void rejectsAResourceWhoseManifestChecksumDoesNotMatch() {
+    ClasspathTrackCatalog catalog =
+        new ClasspathTrackCatalog(
+            ClasspathTrackCatalogTest.class.getClassLoader(), new ObjectMapper(new YAMLFactory()));
+    TopicArticleReference mismatchedReference =
+        new TopicArticleReference(
+            "algorithms", "arrays-and-lists", 1, ARRAYS_MANIFEST_PATH, "0".repeat(64));
+
+    assertThatThrownBy(() -> catalog.loadTopicArticle(mismatchedReference))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("manifest checksum mismatch");
+  }
+
+  @Test
+  void rejectsMarkdownPathsOutsideTheVersionedMaterialDirectory() {
+    String manifest =
+        """
+        schemaVersion: 1
+        version: 1
+        slug: arrays-and-lists
+        title: Arrays & Lists
+        summary: Learn the trade-offs.
+        articlePath: ../private.md
+        outroPath: outro.md
+        """;
+    ClasspathTrackCatalog catalog = catalogWith(Map.of(ARRAYS_MANIFEST_PATH, manifest));
+
+    assertThatThrownBy(() -> catalog.loadTopicArticle(referenceFor(manifest)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("unsafe Markdown path");
+  }
+
+  @Test
+  void failsClosedWhenAReferencedArticleIsMissing() {
+    String manifest =
+        """
+        schemaVersion: 1
+        version: 1
+        slug: arrays-and-lists
+        title: Arrays & Lists
+        summary: Learn the trade-offs.
+        articlePath: article.md
+        outroPath: outro.md
+        """;
+    ClasspathTrackCatalog catalog = catalogWith(Map.of(ARRAYS_MANIFEST_PATH, manifest));
+
+    assertThatThrownBy(() -> catalog.loadTopicArticle(referenceFor(manifest)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining(
+            "Missing curriculum resource: "
+                + "curriculum/algorithms/arrays-and-lists/v1/article.md");
+  }
+
+  private TopicArticleReference arraysArticleReference() {
+    return new TopicArticleReference(
+        "algorithms", "arrays-and-lists", 1, ARRAYS_MANIFEST_PATH, ARRAYS_MANIFEST_SHA256);
+  }
+
+  private TopicArticleReference referenceFor(String manifest) {
+    return new TopicArticleReference(
+        "algorithms", "arrays-and-lists", 1, ARRAYS_MANIFEST_PATH, sha256(manifest));
+  }
+
+  private String sha256(String content) {
+    try {
+      byte[] digest =
+          MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(digest);
+    } catch (NoSuchAlgorithmException exception) {
+      throw new AssertionError(exception);
+    }
   }
 
   @Test
