@@ -33,7 +33,7 @@ create table learning_module_revision (
   revision_number integer not null,
   status varchar(20) not null,
   resource_path varchar(500) not null,
-  resource_sha256 char(64) not null,
+  resource_sha256 varchar(64) not null,
   created_at timestamptz not null default current_timestamp,
   published_at timestamptz,
   constraint learning_module_revision_number_check check (revision_number > 0),

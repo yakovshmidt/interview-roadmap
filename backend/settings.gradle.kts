@@ -2,7 +2,6 @@ pluginManagement {
   plugins {
     id("org.springframework.boot").version(providers.gradleProperty("springBootVersion"))
     id("com.diffplug.spotless").version(providers.gradleProperty("spotlessVersion"))
-    id("org.jooq.jooq-codegen-gradle").version(providers.gradleProperty("jooqVersion"))
   }
 }
 

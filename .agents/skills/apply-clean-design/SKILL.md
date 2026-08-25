@@ -33,7 +33,7 @@ product policy independent from delivery mechanisms.
 ## Boundary pass
 
 - Keep product policy in services, models, validators, and repository contracts free of
-  Spring, HTTP, jOOQ, browser, and generated types. Let adapters implement contracts and
+  Spring, HTTP, JPA, browser, and generated types. Let adapters implement contracts and
   translate their data.
 - Keep feature ownership explicit; reject cycles and cross-feature repository access.
 - Test business rules without a UI, web server, or database where practical; separately

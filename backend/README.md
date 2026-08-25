@@ -31,15 +31,8 @@ Before the production/shared database baseline, use that full volume reset after
 owner-approved migration rewrite. Do not use `flyway repair` or edit Flyway schema history;
 those operations can hide a schema that no longer matches the rewritten migration chain.
 
-jOOQ classes are generated into `build/generated-src/jooq/main` from the Flyway SQL before
-Java compilation and are not committed. Data-only migrations are wrapped in
-`[jooq ignore start]` and `[jooq ignore stop]` comments so the build-time schema parser reads
-the complete migration chain without trying to execute seed data. Generate the types directly
-when inspecting schema changes:
-
-```bash
-./gradlew jooqCodegen
-```
+Flyway owns the schema. Spring Data JPA maps the checked-in entities to that schema, and Hibernate
+validates the mapping at startup without creating or changing database tables.
 
 If you already have a local PostgreSQL service using port 5432, set a different
 `POSTGRES_PORT` value in `../.env`.

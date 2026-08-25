@@ -1,0 +1,40 @@
+# ADR 0003: Use Spring Data JPA for initial persistence access
+
+## Status
+
+Accepted before the database baseline.
+
+## Context
+
+The first catalogue query is a simple exact lookup across a Track, Topic, and immutable
+Topic Content Version. The project is operated by one developer and needs an approach that is
+easy to read, debug, and extend with ordinary CRUD workflows.
+
+The earlier plan selected jOOQ. That adds generated-code and SQL-codegen maintenance before the
+product has query patterns that require it.
+
+## Decision
+
+Use Spring Data JPA with Hibernate for the initial PostgreSQL persistence adapter:
+
+- Flyway remains the only schema source of truth;
+- JPA entities map the Flyway-owned tables and stay within `model/entity` and persistence
+  adapters;
+- Hibernate runs with `ddl-auto=validate`, so it validates mappings but never creates or changes
+  schema;
+- feature services depend on small repository contracts, not JPA interfaces or entities;
+- do not mix JPA and jOOQ in the same persistence path.
+
+If real query requirements make JPA less suitable, evaluate a move to jOOQ in a dedicated ADR and
+small migration PR. That decision will state the affected queries, test strategy, and whether the
+old JPA adapter is replaced or kept at a separate bounded context.
+
+## Consequences
+
+The current catalogue lookup is expressed as a concise Spring Data JPA query while retaining the
+same service contract and immutable resource-path/checksum checks. No API, authentication,
+progress, or schema behavior changes in this decision.
+
+Because the database remains pre-baseline and disposable, the previous jOOQ build configuration
+is removed rather than kept for compatibility. Recreate any existing local database volume after
+the accompanying key/migration rewrite; do not use `flyway repair`.

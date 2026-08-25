@@ -177,7 +177,7 @@ feat(catalog): add tracks and versioned content schema
 Scope:
 
 - Initial Flyway migration
-- jOOQ generation
+- Spring Data JPA persistence mappings and repository
 - Shared and Algorithms seed records
 - Testcontainers integration tests
 
