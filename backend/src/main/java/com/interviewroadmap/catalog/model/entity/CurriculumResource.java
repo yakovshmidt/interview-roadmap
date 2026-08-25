@@ -2,6 +2,7 @@ package com.interviewroadmap.catalog.model.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public final class CurriculumResource {
 
@@ -44,7 +45,7 @@ public final class CurriculumResource {
       String provider,
       String title,
       String url,
-      String note) {}
+      @Nullable String note) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record ResourceFile(

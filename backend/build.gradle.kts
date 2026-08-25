@@ -34,6 +34,8 @@ dependencies {
   implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
   implementation("org.flywaydb:flyway-database-postgresql")
 
+  compileOnly("org.jspecify:jspecify")
+
   runtimeOnly("org.postgresql:postgresql")
 
   testImplementation(platform("org.testcontainers:testcontainers-bom:$testcontainersVersion"))
