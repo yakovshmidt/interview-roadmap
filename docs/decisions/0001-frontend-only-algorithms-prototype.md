@@ -28,8 +28,9 @@ Build a local Prototype 0 with these temporary boundaries:
 - native checklist controls with roadmap and topic progress calculated in the browser;
 - each quiz prompt reveals its authored answer and has a manual `Reviewed` checkbox;
 - device-local completion in `localStorage`; quiz answers and attempt history are not kept;
-- no authentication, Java API, PostgreSQL, roles, administration, releases, payments, or
-  deployment.
+- no authentication, production Java API, roles, administration, releases, payments, or
+  deployment. ADR 0004 permits one profile-gated local Java preview endpoint during the
+  transition; it is not an access-controlled production API.
 
 The prototype is not an access-controlled or production content system. Only material
 selected for this non-production local prototype is committed, and it must not be deployed

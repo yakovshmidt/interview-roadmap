@@ -10,10 +10,10 @@ public final class TopicContentValidator {
 
   public void validateLookup(String trackKey, String topicKey, int versionNumber) {
     if (!isKey(trackKey) || !isKey(topicKey)) {
-      throw new IllegalArgumentException("Topic content keys are invalid");
+      throw new InvalidTopicContentLookupException("Topic content keys are invalid");
     }
     if (versionNumber <= 0) {
-      throw new IllegalArgumentException("Topic content version must be positive");
+      throw new InvalidTopicContentLookupException("Topic content version must be positive");
     }
   }
 

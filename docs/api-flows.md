@@ -10,6 +10,7 @@ feature rather than written speculatively for every future endpoint.
 
 ```text
 GET  /api/v1/public/tracks
+GET  /api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}  (local profile only)
 GET  /api/v1/auth/session
 GET  /api/v1/auth/csrf
 POST /api/v1/auth/logout

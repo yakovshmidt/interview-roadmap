@@ -1,4 +1,4 @@
 @NullMarked
-package com.interviewroadmap.catalog.api.mapper;
+package com.interviewroadmap.catalog.controller;
 
 import org.jspecify.annotations.NullMarked;

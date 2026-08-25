@@ -11,7 +11,7 @@ Boot. The first command preserves an existing `../.env` file:
 test -f ../.env || cp ../.env.example ../.env
 docker compose -f ../compose.yaml up -d --wait
 set -a && source ../.env && set +a
-DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}" \
+SPRING_PROFILES_ACTIVE=local DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}" \
   DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" \
   ./gradlew bootRun
 ```
@@ -38,6 +38,17 @@ If you already have a local PostgreSQL service using port 5432, set a different
 `POSTGRES_PORT` value in `../.env`.
 
 The health endpoint is available at `http://localhost:8080/actuator/health`.
+
+With the local-only `local` profile, the reviewed Arrays & Lists content is available at:
+
+```text
+http://localhost:8080/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1
+```
+
+This route deliberately does not exist without the `local` profile. That profile binds the local
+server to `127.0.0.1`, and the route is also disabled when the `production` profile is active. Do
+not enable it in a deployed environment: it returns local self-check quiz answers and does not
+enforce access.
 
 ## Quality checks
 

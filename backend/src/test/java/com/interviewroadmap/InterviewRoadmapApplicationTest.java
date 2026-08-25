@@ -61,6 +61,24 @@ class InterviewRoadmapApplicationTest {
   }
 
   @Test
+  void doesNotExposeTheLocalContentPreviewWithoutThePreviewProfile()
+      throws IOException, InterruptedException {
+    HttpResponse<String> response =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create(
+                            "http://localhost:"
+                                + healthEndpoint.getPort()
+                                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1"))
+                    .GET()
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+    assertThat(response.statusCode()).isEqualTo(HttpStatus.NOT_FOUND.value());
+  }
+
+  @Test
   void migratesTheResourceBackedCatalogueSchema() throws IOException, NoSuchAlgorithmException {
     String seededResourcePath =
         jdbcTemplate.queryForObject(
