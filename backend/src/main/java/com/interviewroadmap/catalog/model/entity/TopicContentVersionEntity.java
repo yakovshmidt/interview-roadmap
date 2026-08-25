@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 
 @Entity
-@Table(name = "learning_module_revision")
+@Table(name = "learning_module_version")
 public class TopicContentVersionEntity {
 
   @Id private UUID id;
@@ -19,7 +19,7 @@ public class TopicContentVersionEntity {
   @JoinColumn(name = "module_id", nullable = false)
   private LearningTopicEntity topic;
 
-  @Column(name = "revision_number", nullable = false)
+  @Column(name = "version_number", nullable = false)
   private int versionNumber;
 
   @Column(name = "resource_path", nullable = false)

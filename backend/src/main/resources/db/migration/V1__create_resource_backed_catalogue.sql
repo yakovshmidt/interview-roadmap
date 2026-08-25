@@ -27,22 +27,22 @@ create table learning_module (
   constraint learning_module_track_position_unique unique (track_id, position)
 );
 
-create table learning_module_revision (
+create table learning_module_version (
   id uuid primary key default gen_random_uuid(),
   module_id uuid not null references learning_module (id),
-  revision_number integer not null,
+  version_number integer not null,
   status varchar(20) not null,
   resource_path varchar(500) not null,
   resource_sha256 varchar(64) not null,
   created_at timestamptz not null default current_timestamp,
   published_at timestamptz,
-  constraint learning_module_revision_number_check check (revision_number > 0),
-  constraint learning_module_revision_status_check check (status in ('DRAFT', 'PUBLISHED', 'ARCHIVED')),
-  constraint learning_module_revision_resource_path_check check (
+  constraint learning_module_version_number_check check (version_number > 0),
+  constraint learning_module_version_status_check check (status in ('DRAFT', 'PUBLISHED', 'ARCHIVED')),
+  constraint learning_module_version_resource_path_check check (
     resource_path ~ '^curriculum(/[a-z0-9][a-z0-9-]*)+/[a-zA-Z0-9._-]+[.]yaml$'
   ),
-  constraint learning_module_revision_resource_sha256_check check (
+  constraint learning_module_version_resource_sha256_check check (
     resource_sha256 ~ '^[0-9a-f]{64}$'
   ),
-  constraint learning_module_revision_unique unique (module_id, revision_number)
+  constraint learning_module_version_unique unique (module_id, version_number)
 );

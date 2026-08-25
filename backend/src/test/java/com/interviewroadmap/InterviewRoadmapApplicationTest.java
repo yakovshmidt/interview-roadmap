@@ -65,27 +65,27 @@ class InterviewRoadmapApplicationTest {
     String seededResourcePath =
         jdbcTemplate.queryForObject(
             """
-            select revision.resource_path
-            from learning_module_revision revision
-            join learning_module module on module.id = revision.module_id
+            select version.resource_path
+            from learning_module_version version
+            join learning_module module on module.id = version.module_id
             join learning_track track on track.id = module.track_id
             where track.key = 'algorithms'
               and module.key = 'arrays-and-lists'
-              and revision.revision_number = 1
-              and revision.status = 'DRAFT'
+              and version.version_number = 1
+              and version.status = 'DRAFT'
             """,
             String.class);
     String seededChecksum =
         jdbcTemplate.queryForObject(
             """
-            select revision.resource_sha256
-            from learning_module_revision revision
-            join learning_module module on module.id = revision.module_id
+            select version.resource_sha256
+            from learning_module_version version
+            join learning_module module on module.id = version.module_id
             join learning_track track on track.id = module.track_id
             where track.key = 'algorithms'
               and module.key = 'arrays-and-lists'
-              and revision.revision_number = 1
-              and revision.status = 'DRAFT'
+              and version.version_number = 1
+              and version.status = 'DRAFT'
             """,
             String.class);
 
@@ -118,19 +118,19 @@ class InterviewRoadmapApplicationTest {
             () ->
                 jdbcTemplate.update(
                     """
-                    insert into learning_module_revision (
-                      module_id, revision_number, status, resource_path, resource_sha256
+                    insert into learning_module_version (
+                      module_id, version_number, status, resource_path, resource_sha256
                     ) values (?, 1, 'DRAFT', 'curriculum/../application.yml', ?)
                     """,
                     moduleId,
                     "a".repeat(64)))
         .isInstanceOf(DataIntegrityViolationException.class);
 
-    UUID revisionId =
+    UUID versionId =
         jdbcTemplate.queryForObject(
             """
-            insert into learning_module_revision (
-              module_id, revision_number, status, resource_path, resource_sha256
+            insert into learning_module_version (
+              module_id, version_number, status, resource_path, resource_sha256
             ) values (?, 1, 'DRAFT', 'curriculum/algorithms/arrays-and-lists/v1/material.yaml', ?)
             returning id
             """,
@@ -138,7 +138,7 @@ class InterviewRoadmapApplicationTest {
             moduleId,
             "a".repeat(64));
 
-    assertThat(revisionId).isNotNull();
+    assertThat(versionId).isNotNull();
   }
 
   @Test

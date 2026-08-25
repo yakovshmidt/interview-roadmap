@@ -18,8 +18,8 @@ with algorithms_track as (
   from algorithms_track
   returning id
 )
-insert into learning_module_revision (
-  module_id, revision_number, status, resource_path, resource_sha256
+insert into learning_module_version (
+  module_id, version_number, status, resource_path, resource_sha256
 )
 select
   id,
