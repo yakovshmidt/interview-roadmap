@@ -70,7 +70,7 @@ class TopicContentServiceTest {
 
     assertThatThrownBy(() -> service.findContent("Algorithms", "arrays-and-lists", 1))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("slugs are invalid");
+        .hasMessageContaining("keys are invalid");
   }
 
   @Test
@@ -88,7 +88,7 @@ class TopicContentServiceTest {
 
     assertThatThrownBy(() -> service.getContent(invalidVersion))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("slugs are invalid");
+        .hasMessageContaining("keys are invalid");
   }
 
   private TopicContentVersion validVersion() {

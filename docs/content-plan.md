@@ -81,7 +81,7 @@ Every imported page goes through an explicit editorial step:
 4. Keep third-party links, such as LeetCode resources, as external URLs.
 5. Normalize headings, code blocks, callouts, tables, quizzes, and practice
    lists into supported Markdown.
-6. Assign a stable slug and content version.
+6. Assign a stable key and content version.
 7. Classify each practice problem as `REQUIRED`, `RECOMMENDED`, or `OPTIONAL`.
 8. Review the final page in desktop and mobile reading views before publication.
 

@@ -27,13 +27,13 @@ class ClasspathTrackRepositoryTest {
         .singleElement()
         .satisfies(
             track -> {
-              assertThat(track.slug()).isEqualTo("algorithms");
+              assertThat(track.key()).isEqualTo("algorithms");
               assertThat(track.title()).isEqualTo("Algorithms");
               assertThat(track.topics())
                   .singleElement()
                   .satisfies(
                       topic -> {
-                        assertThat(topic.slug()).isEqualTo("arrays-and-lists");
+                        assertThat(topic.key()).isEqualTo("arrays-and-lists");
                         assertThat(topic.title()).isEqualTo("Arrays & Lists");
                         assertThat(topic.position()).isEqualTo(1);
                       });
@@ -69,10 +69,10 @@ class ClasspathTrackRepositoryTest {
                 "curriculum/algorithms/track.yaml",
                 """
                 schemaVersion: 1
-                slug: algorithms
+                key: algorithms
                 title: Algorithms
                 materials:
-                  - slug: arrays-and-lists
+                  - key: arrays-and-lists
                     path: ../application.yaml
                     position: 1
                 """));
@@ -83,7 +83,7 @@ class ClasspathTrackRepositoryTest {
   }
 
   @Test
-  void rejectsTrackSlugThatDoesNotMatchItsIndexedDirectory() {
+  void rejectsTrackKeyThatDoesNotMatchItsIndexedDirectory() {
     ClasspathTrackRepository repository =
         repositoryWith(
             Map.of(
@@ -92,10 +92,10 @@ class ClasspathTrackRepositoryTest {
                 "curriculum/algorithms/track.yaml",
                 """
                 schemaVersion: 1
-                slug: private
+                key: private
                 title: Private track
                 materials:
-                  - slug: arrays-and-lists
+                  - key: arrays-and-lists
                     path: arrays-and-lists/v1/material.yaml
                     position: 1
                 """));
@@ -115,10 +115,10 @@ class ClasspathTrackRepositoryTest {
                 "curriculum/algorithms/track.yaml",
                 """
                 schemaVersion: 1
-                slug: algorithms
+                key: algorithms
                 title: Algorithms
                 materials:
-                  - slug: arrays-and-lists
+                  - key: arrays-and-lists
                     path: arrays-and-lists/v1/material.yaml
                     position: 1
                 """,
@@ -126,7 +126,7 @@ class ClasspathTrackRepositoryTest {
                 """
                 schemaVersion: 1
                 version: 1
-                slug: arrays-and-lists
+                key: arrays-and-lists
                 title: Arrays & Lists
                 """));
 
@@ -145,10 +145,10 @@ class ClasspathTrackRepositoryTest {
                 "curriculum/algorithms/track.yaml",
                 """
                 schemaVersion: 1
-                slug: algorithms
+                key: algorithms
                 title: Algorithms
                 materials:
-                  - slug: arrays-and-lists
+                  - key: arrays-and-lists
                     path: arrays-and-lists/v2/material.yaml
                     position: 1
                 """,
@@ -156,7 +156,7 @@ class ClasspathTrackRepositoryTest {
                 """
                 schemaVersion: 1
                 version: 1
-                slug: arrays-and-lists
+                key: arrays-and-lists
                 title: Arrays & Lists
                 summary: Learn the trade-offs.
                 """));

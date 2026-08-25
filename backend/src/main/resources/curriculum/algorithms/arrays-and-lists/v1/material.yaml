@@ -1,7 +1,7 @@
 schemaVersion: 1
 version: 1
 id: material-array-list
-slug: arrays-and-lists
+key: arrays-and-lists
 title: Arrays & Lists
 summary: Learn the trade-offs between arrays and linked lists before practising their common interview problems.
 articlePath: article.md

@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public final class CurriculumResourceValidator {
 
   private static final String CURRICULUM_ROOT = "curriculum/";
-  private static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]*");
+  private static final Pattern KEY = Pattern.compile("[a-z0-9][a-z0-9-]*");
   private static final Pattern YAML_PATH =
       Pattern.compile("[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*[.]yaml");
   private static final Pattern MARKDOWN_PATH = Pattern.compile("[a-z0-9][a-z0-9-]*[.]md");
@@ -41,9 +41,9 @@ public final class CurriculumResourceValidator {
     require(reference != null, "missing track reference");
     require(track != null, "missing track resource");
     require(track.schemaVersion() == 1, "track schema version");
-    requireSlug(track.slug());
+    requireKey(track.key());
     requireText(track.title());
-    require(reference.path().equals(track.slug() + "/track.yaml"), "track path mismatch");
+    require(reference.path().equals(track.key() + "/track.yaml"), "track path mismatch");
   }
 
   public List<MaterialReference> validatedMaterials(TrackFile track) {
@@ -55,8 +55,7 @@ public final class CurriculumResourceValidator {
         "material position");
     requireUnique(
         track.materials().stream().map(MaterialReference::position).toList(), "material position");
-    requireUnique(
-        track.materials().stream().map(MaterialReference::slug).toList(), "material slug");
+    requireUnique(track.materials().stream().map(MaterialReference::key).toList(), "material key");
     requireUnique(
         track.materials().stream().map(MaterialReference::path).toList(), "material path");
     return track.materials();
@@ -64,9 +63,9 @@ public final class CurriculumResourceValidator {
 
   public void validate(MaterialReference reference) {
     require(reference != null, "missing material reference");
-    requireSlug(reference.slug());
+    requireKey(reference.key());
     requireSafeYamlPath(reference.path());
-    require(reference.path().startsWith(reference.slug() + "/"), "material path mismatch");
+    require(reference.path().startsWith(reference.key() + "/"), "material path mismatch");
   }
 
   public void validate(MaterialReference reference, MaterialFile material) {
@@ -74,12 +73,12 @@ public final class CurriculumResourceValidator {
     require(material != null, "missing material resource");
     require(material.schemaVersion() == 1, "material schema version");
     require(material.version() > 0, "material version");
-    requireSlug(material.slug());
+    requireKey(material.key());
     requireText(material.title());
     requireText(material.summary());
-    require(reference.slug().equals(material.slug()), "material slug mismatch");
+    require(reference.key().equals(material.key()), "material key mismatch");
     require(
-        reference.path().equals(material.slug() + "/v" + material.version() + "/material.yaml"),
+        reference.path().equals(material.key() + "/v" + material.version() + "/material.yaml"),
         "material version path mismatch");
   }
 
@@ -91,9 +90,9 @@ public final class CurriculumResourceValidator {
                 .contentReference()
                 .equals(
                     CURRICULUM_ROOT
-                        + version.trackSlug()
+                        + version.trackKey()
                         + "/"
-                        + version.topicSlug()
+                        + version.topicKey()
                         + "/v"
                         + version.version()
                         + "/material.yaml"),
@@ -105,10 +104,10 @@ public final class CurriculumResourceValidator {
     require(material != null, "missing material resource");
     require(material.schemaVersion() == 1, "material schema version");
     require(material.version() == version.version(), "material version mismatch");
-    require(version.topicSlug().equals(material.slug()), "material slug mismatch");
+    require(version.topicKey().equals(material.key()), "material key mismatch");
     requireText(material.title());
     requireText(material.summary());
-    requireSlug(material.id());
+    requireKey(material.id());
     requireSafeMarkdownPath(material.articlePath());
     requireSafeYamlPath(material.quizPath());
     requireSafeMarkdownPath(material.outroPath());
@@ -140,7 +139,7 @@ public final class CurriculumResourceValidator {
   public List<QuizQuestionFile> validatedQuestions(QuizFile quiz) {
     require(quiz != null, "missing quiz resource");
     require(quiz.schemaVersion() == 1, "quiz schema version");
-    requireSlug(quiz.id());
+    requireKey(quiz.id());
     requireText(quiz.title());
     requireValue(quiz.completionPolicy(), "MANUAL_REVIEW", "quiz completion policy");
     require(quiz.questions() != null && !quiz.questions().isEmpty(), "quiz questions");
@@ -162,10 +161,10 @@ public final class CurriculumResourceValidator {
     requireUnique(ids, "content id");
   }
 
-  public void validateTrackSlugs(List<TrackFile> tracks) {
+  public void validateTrackKeys(List<TrackFile> tracks) {
     require(tracks != null, "missing tracks");
     require(tracks.stream().allMatch(Objects::nonNull), "null track resource");
-    requireUnique(tracks.stream().map(TrackFile::slug).toList(), "track slug");
+    requireUnique(tracks.stream().map(TrackFile::key).toList(), "track key");
   }
 
   private void requireSafeYamlPath(String path) {
@@ -177,7 +176,7 @@ public final class CurriculumResourceValidator {
   }
 
   private void validate(ProblemFile problem) {
-    requireSlug(problem.id());
+    requireKey(problem.id());
     requireValue(problem.type(), "PROBLEM", "problem type");
     require(problem.position() > 0, "problem position");
     requireOneOf(
@@ -192,7 +191,7 @@ public final class CurriculumResourceValidator {
   }
 
   private void validate(ResourceFile resource) {
-    requireSlug(resource.id());
+    requireKey(resource.id());
     requireValue(resource.type(), "LINK", "resource type");
     require(resource.position() > 0, "resource position");
     requireOneOf(
@@ -205,14 +204,14 @@ public final class CurriculumResourceValidator {
   }
 
   private void validate(QuizQuestionFile question) {
-    requireSlug(question.id());
+    requireKey(question.id());
     requireValue(question.type(), "REVEAL", "quiz question type");
     requireText(question.prompt());
     requireText(question.answer());
   }
 
-  private void requireSlug(String value) {
-    require(value != null && SLUG.matcher(value).matches(), "invalid slug");
+  private void requireKey(String value) {
+    require(value != null && KEY.matcher(value).matches(), "invalid key");
   }
 
   private void requireText(String value) {

@@ -22,10 +22,10 @@ public final class TopicContentService {
     this.topicContentValidator = topicContentValidator;
   }
 
-  public Optional<TopicContent> findContent(String trackSlug, String topicSlug, int versionNumber) {
-    topicContentValidator.validateLookup(trackSlug, topicSlug, versionNumber);
+  public Optional<TopicContent> findContent(String trackKey, String topicKey, int versionNumber) {
+    topicContentValidator.validateLookup(trackKey, topicKey, versionNumber);
     return topicContentVersionRepository
-        .findVersion(trackSlug, topicSlug, versionNumber)
+        .findVersion(trackKey, topicKey, versionNumber)
         .map(this::getContent);
   }
 

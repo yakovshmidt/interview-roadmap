@@ -45,11 +45,11 @@ class TrackControllerTest {
                     {
                       "tracks": [
                         {
-                          "slug": "algorithms",
+                          "key": "algorithms",
                           "title": "Algorithms",
                           "topics": [
                             {
-                              "slug": "arrays-and-lists",
+                              "key": "arrays-and-lists",
                               "title": "Arrays & Lists",
                               "summary": "Learn the trade-offs.",
                               "position": 1

@@ -26,9 +26,9 @@ components:
             $ref: '#/components/schemas/Track'
     Track:
       type: object
-      required: [slug, title, topics]
+      required: [key, title, topics]
       properties:
-        slug:
+        key:
           type: string
         title:
           type: string
@@ -38,9 +38,9 @@ components:
             $ref: '#/components/schemas/Topic'
     Topic:
       type: object
-      required: [slug, title, summary, position]
+      required: [key, title, summary, position]
       properties:
-        slug:
+        key:
           type: string
         title:
           type: string

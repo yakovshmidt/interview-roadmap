@@ -5,5 +5,5 @@ import java.util.Optional;
 
 public interface TopicContentVersionRepository {
 
-  Optional<TopicContentVersion> findVersion(String trackSlug, String topicSlug, int versionNumber);
+  Optional<TopicContentVersion> findVersion(String trackKey, String topicKey, int versionNumber);
 }

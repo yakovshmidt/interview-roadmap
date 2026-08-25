@@ -19,11 +19,11 @@ public final class JooqTopicContentVersionRepository implements TopicContentVers
 
   @Override
   public Optional<TopicContentVersion> findVersion(
-      String trackSlug, String topicSlug, int versionNumber) {
+      String trackKey, String topicKey, int versionNumber) {
     return database
         .select(
-            LEARNING_TRACK.SLUG,
-            LEARNING_MODULE.SLUG,
+            LEARNING_TRACK.KEY,
+            LEARNING_MODULE.KEY,
             LEARNING_MODULE_REVISION.REVISION_NUMBER,
             LEARNING_MODULE_REVISION.RESOURCE_PATH,
             LEARNING_MODULE_REVISION.RESOURCE_SHA256)
@@ -32,8 +32,8 @@ public final class JooqTopicContentVersionRepository implements TopicContentVers
         .on(LEARNING_MODULE.ID.eq(LEARNING_MODULE_REVISION.MODULE_ID))
         .join(LEARNING_TRACK)
         .on(LEARNING_TRACK.ID.eq(LEARNING_MODULE.TRACK_ID))
-        .where(LEARNING_TRACK.SLUG.eq(trackSlug))
-        .and(LEARNING_MODULE.SLUG.eq(topicSlug))
+        .where(LEARNING_TRACK.KEY.eq(trackKey))
+        .and(LEARNING_MODULE.KEY.eq(topicKey))
         .and(LEARNING_MODULE_REVISION.REVISION_NUMBER.eq(versionNumber))
         .fetchOptional(
             record ->

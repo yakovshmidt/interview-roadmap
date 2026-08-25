@@ -1,6 +1,6 @@
 create table learning_track (
   id uuid primary key default gen_random_uuid(),
-  slug varchar(100) not null unique,
+  key varchar(100) not null unique,
   title varchar(200) not null,
   kind varchar(20) not null,
   availability varchar(20) not null,
@@ -16,14 +16,14 @@ create table learning_track (
 create table learning_module (
   id uuid primary key default gen_random_uuid(),
   track_id uuid not null references learning_track (id),
-  slug varchar(100) not null,
+  key varchar(100) not null,
   title varchar(200) not null,
   description text not null,
   position integer not null,
   created_at timestamptz not null default current_timestamp,
   updated_at timestamptz not null default current_timestamp,
   constraint learning_module_position_check check (position > 0),
-  constraint learning_module_track_slug_unique unique (track_id, slug),
+  constraint learning_module_track_key_unique unique (track_id, key),
   constraint learning_module_track_position_unique unique (track_id, position)
 );
 

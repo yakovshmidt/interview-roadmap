@@ -15,17 +15,17 @@ public final class CurriculumResource {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record TrackFile(
-      int schemaVersion, String slug, String title, List<MaterialReference> materials) {}
+      int schemaVersion, String key, String title, List<MaterialReference> materials) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record MaterialReference(String slug, String path, int position) {}
+  public record MaterialReference(String key, String path, int position) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record MaterialFile(
       int schemaVersion,
       int version,
       String id,
-      String slug,
+      String key,
       String title,
       String summary,
       String articlePath,

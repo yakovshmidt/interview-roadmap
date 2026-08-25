@@ -26,11 +26,11 @@ class CurriculumResourcesTest {
         readYaml("curriculum/algorithms/arrays-and-lists/v1/material.yaml");
     Map<String, Object> quiz = readYaml("curriculum/algorithms/arrays-and-lists/v1/quiz.yaml");
 
-    assertThat(track).containsEntry("schemaVersion", 1).containsEntry("slug", "algorithms");
+    assertThat(track).containsEntry("schemaVersion", 1).containsEntry("key", "algorithms");
     List<Map<String, Object>> materials = maps(track.get("materials"));
     assertThat(materials).hasSize(1);
     assertThat(materials.getFirst())
-        .containsEntry("slug", "arrays-and-lists")
+        .containsEntry("key", "arrays-and-lists")
         .containsEntry("path", "arrays-and-lists/v1/material.yaml")
         .containsEntry("position", 1);
 

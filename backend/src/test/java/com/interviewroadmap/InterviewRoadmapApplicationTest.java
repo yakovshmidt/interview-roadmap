@@ -69,8 +69,8 @@ class InterviewRoadmapApplicationTest {
             from learning_module_revision revision
             join learning_module module on module.id = revision.module_id
             join learning_track track on track.id = module.track_id
-            where track.slug = 'algorithms'
-              and module.slug = 'arrays-and-lists'
+            where track.key = 'algorithms'
+              and module.key = 'arrays-and-lists'
               and revision.revision_number = 1
               and revision.status = 'DRAFT'
             """,
@@ -82,8 +82,8 @@ class InterviewRoadmapApplicationTest {
             from learning_module_revision revision
             join learning_module module on module.id = revision.module_id
             join learning_track track on track.id = module.track_id
-            where track.slug = 'algorithms'
-              and module.slug = 'arrays-and-lists'
+            where track.key = 'algorithms'
+              and module.key = 'arrays-and-lists'
               and revision.revision_number = 1
               and revision.status = 'DRAFT'
             """,
@@ -96,7 +96,7 @@ class InterviewRoadmapApplicationTest {
     UUID trackId =
         jdbcTemplate.queryForObject(
             """
-            insert into learning_track (slug, title, kind, availability, position)
+            insert into learning_track (key, title, kind, availability, position)
             values ('test-algorithms', 'Test Algorithms', 'CURRICULUM', 'ACTIVE', 1)
             returning id
             """,
@@ -106,7 +106,7 @@ class InterviewRoadmapApplicationTest {
     UUID moduleId =
         jdbcTemplate.queryForObject(
             """
-            insert into learning_module (track_id, slug, title, description, position)
+            insert into learning_module (track_id, key, title, description, position)
             values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 1)
             returning id
             """,

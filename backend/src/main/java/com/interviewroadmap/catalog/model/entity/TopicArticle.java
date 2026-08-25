@@ -1,8 +1,8 @@
 package com.interviewroadmap.catalog.model.entity;
 
 public record TopicArticle(
-    String trackSlug,
-    String topicSlug,
+    String trackKey,
+    String topicKey,
     int version,
     String title,
     String summary,

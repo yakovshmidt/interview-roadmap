@@ -32,7 +32,7 @@ public final class ClasspathTrackRepository implements TrackRepository {
     validator.validate(index);
 
     List<ReferencedTrack> tracks = index.tracks().stream().map(this::readTrack).toList();
-    validator.validateTrackSlugs(tracks.stream().map(ReferencedTrack::track).toList());
+    validator.validateTrackKeys(tracks.stream().map(ReferencedTrack::track).toList());
     return tracks.stream().map(this::toTrack).toList();
   }
 
@@ -51,7 +51,7 @@ public final class ClasspathTrackRepository implements TrackRepository {
             .map(reference -> readTopic(trackDirectory, reference))
             .toList();
 
-    return new Track(referencedTrack.track().slug(), referencedTrack.track().title(), topics);
+    return new Track(referencedTrack.track().key(), referencedTrack.track().title(), topics);
   }
 
   private Topic readTopic(String trackDirectory, MaterialReference reference) {
@@ -60,7 +60,7 @@ public final class ClasspathTrackRepository implements TrackRepository {
         reader.readYaml(
             CURRICULUM_ROOT + trackDirectory + "/" + reference.path(), new TypeReference<>() {});
     validator.validate(reference, material);
-    return new Topic(material.slug(), material.title(), material.summary(), reference.position());
+    return new Topic(material.key(), material.title(), material.summary(), reference.position());
   }
 
   private String directoryOf(String path) {
