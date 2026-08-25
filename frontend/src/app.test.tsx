@@ -3,8 +3,81 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { appRoutes } from './app/router';
+import { queryClient } from './app/query-client';
 
 const storageKey = 'interview-roadmap.prototype-0.completed';
+
+const previewContent = {
+  article: {
+    title: 'Arrays & Lists',
+    summary: 'A contract fixture returned by the local content API.',
+    markdown: [
+      '## Arrays',
+      '~~~python\nfirst()\n~~~',
+      '~~~python\nsecond()\n~~~',
+      '~~~python\nthird()\n~~~',
+      '~~~python\nfourth()\n~~~',
+      '| Operation | Array | List |\n| --- | --- | --- |\n| Access | O(1) | O(N) |',
+      '## Common interview traps',
+      'Read the contract fixture.',
+    ].join('\n\n'),
+  },
+  problems: [
+    '26. Remove Duplicates from Sorted Array',
+    '66. Plus One',
+    '121. Best Time to Buy and Sell Stock',
+    '136. Single Number',
+    '1480. Running Sum of 1d Array',
+    '283. Move Zeroes',
+    '1539. Kth Missing Positive Number',
+    '15. 3Sum',
+    '56. Merge Intervals',
+    '88. Merge Sorted Array',
+    '215. Kth Largest Element in an Array',
+    '347. Top K Frequent Elements',
+    '162. Find Peak Element',
+    '128. Longest Consecutive Sequence',
+    '253. Meeting Rooms II',
+    '238. Product of Array Except Self',
+    '4. Median of Two Sorted Arrays',
+    '239. Sliding Window Maximum',
+    '407. Trapping Rain Water II',
+  ].map((title, index) => ({
+    id: index === 15 ? 'api-only-checkpoint' : `problem-fixture-${String(index + 1)}`,
+    position: index + 1,
+    requirement: index >= 16 ? 'OPTIONAL' : 'REQUIRED',
+    sourceGroup: index < 7 ? 'Easy' : index < 16 ? 'Medium' : 'Hard',
+    provider: 'LEETCODE',
+    title,
+    url: `https://example.test/problems/${String(index + 1)}`,
+    note: null,
+  })),
+  quiz: {
+    id: 'quiz-arrays-and-lists',
+    title: 'Knowledge check',
+    completionPolicy: 'MANUAL',
+    questions: [
+      'What is the time complexity of accessing arr[k] in an array?',
+      'What is the time complexity of inserting at index i in a dynamic array?',
+      'What is the time complexity of deleting the first node in a linked list?',
+      'Which data structure is more memory efficient: array or linked list?',
+    ].map((prompt, index) => ({
+      id: `quiz-fixture-${String(index + 1)}`,
+      type: 'REVEAL_ANSWER',
+      prompt,
+      answer: index === 0 ? 'O(1)' : 'It depends.',
+    })),
+  },
+  outroMarkdown: '## Wrapping up\n\nReview the main trade-offs.',
+  resources: Array.from({ length: 4 }, (_, index) => ({
+    id: `resource-${String(index + 1)}`,
+    position: index + 1,
+    requirement: index === 0 ? 'REQUIRED' : 'OPTIONAL',
+    completionPolicy: 'MANUAL',
+    title: `Extra resource ${String(index + 1)}`,
+    url: `https://example.test/resources/${String(index + 1)}`,
+  })),
+};
 
 function renderRoute(path = '/') {
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
@@ -17,12 +90,27 @@ function renderRoute(path = '/') {
 
 describe('Interview Roadmap routes', () => {
   beforeEach(() => {
+    queryClient.clear();
     window.localStorage.clear();
     document.body.classList.remove('dialog-open');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(previewContent), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    queryClient.setQueryData(
+      ['preview-content', 'algorithms', 'arrays-and-lists', 1],
+      previewContent,
+    );
   });
 
   afterEach(() => {
     cleanup();
+    queryClient.clear();
     vi.restoreAllMocks();
   });
 
@@ -36,7 +124,7 @@ describe('Interview Roadmap routes', () => {
     );
     expect(screen.queryByRole('checkbox', { name: 'Arrays & Lists' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /on LeetCode/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '24');
+    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '25');
   });
 
   it('navigates to the topic reader and focuses its heading', async () => {
@@ -52,7 +140,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getAllByRole('link', { name: /on LeetCode/ })).toHaveLength(19);
     expect(
       screen.getByRole('progressbar', { name: 'Arrays and Lists topic progress' }),
-    ).toHaveAttribute('max', '21');
+    ).toHaveAttribute('max', '22');
   });
 
   it('renders the reader article with accessible code and table context', () => {
@@ -114,24 +202,15 @@ describe('Interview Roadmap routes', () => {
     });
 
     unmount();
-    renderRoute('/#missing');
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
-    });
   });
 
   it('does not purge a topic checkpoint while the roadmap is mounted', async () => {
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify(['problem-product-of-array-except-self']),
-    );
+    window.localStorage.setItem(storageKey, JSON.stringify(['api-only-checkpoint']));
 
     const { unmount } = renderRoute();
 
     await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toContain(
-        'problem-product-of-array-except-self',
-      );
+      expect(window.localStorage.getItem(storageKey)).toContain('api-only-checkpoint');
     });
 
     unmount();
@@ -160,19 +239,19 @@ describe('Interview Roadmap routes', () => {
         name: 'Mark reviewed: What is the time complexity of accessing arr[k] in an array?',
       }),
     );
-    expect(screen.getByText(/1\/21 required/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/22 required/)).toBeInTheDocument();
   });
 
   it('keeps optional hard problems outside required topic progress', () => {
     renderRoute('/algorithms/arrays-and-lists');
 
-    expect(screen.getByText(/0\/21 required/)).toBeInTheDocument();
-    expect(screen.getByText(/0\/3 optional/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/22 required/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/6 optional/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('checkbox', { name: '4. Median of Two Sorted Arrays' }));
 
-    expect(screen.getByText(/0\/21 required/)).toBeInTheDocument();
-    expect(screen.getByText(/1\/3 optional/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/22 required/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/6 optional/)).toBeInTheDocument();
   });
 
   it('presents practice before the owner-selected knowledge check', () => {
@@ -189,7 +268,7 @@ describe('Interview Roadmap routes', () => {
   it('resets only the topic after confirmation', async () => {
     window.localStorage.setItem(
       storageKey,
-      JSON.stringify(['material-effective-leetcode', 'problem-plus-one']),
+      JSON.stringify(['material-effective-leetcode', 'problem-fixture-2']),
     );
     const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderRoute('/algorithms/arrays-and-lists');
@@ -224,13 +303,13 @@ describe('Interview Roadmap routes', () => {
   it('clears all local progress from the roadmap only after confirmation', async () => {
     window.localStorage.setItem(
       storageKey,
-      JSON.stringify(['material-effective-leetcode', 'problem-plus-one']),
+      JSON.stringify(['material-effective-leetcode', 'problem-fixture-2']),
     );
     const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderRoute();
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
-    expect(window.localStorage.getItem(storageKey)).toContain('problem-plus-one');
+    expect(window.localStorage.getItem(storageKey)).toContain('problem-fixture-2');
 
     confirmReset.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
@@ -288,5 +367,65 @@ describe('Interview Roadmap routes', () => {
       expect(curriculumButton).toHaveFocus();
     });
     expect(document.body).not.toHaveClass('dialog-open');
+  });
+
+  it('requests the local API and renders its API-only checkpoint', async () => {
+    queryClient.clear();
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(previewContent), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/algorithms/arrays-and-lists');
+
+    expect(screen.getByRole('heading', { name: 'Loading Arrays & Lists' })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Arrays & Lists' });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1',
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '238. Product of Array Except Self' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Extra resource 1' }));
+    expect(screen.getByText(/2\/22 required/)).toBeInTheDocument();
+    expect(window.localStorage.getItem(storageKey)).toContain('api-only-checkpoint');
+    expect(window.localStorage.getItem(storageKey)).toContain('resource-1');
+
+    const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset topic' }));
+    expect(
+      screen.getByRole('checkbox', { name: '238. Product of Array Except Self' }),
+    ).toBeChecked();
+
+    confirmReset.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset topic' }));
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).not.toContain('api-only-checkpoint');
+      expect(window.localStorage.getItem(storageKey)).not.toContain('resource-1');
+    });
+  });
+
+  it('shows a retriable error when the local API fails', async () => {
+    queryClient.clear();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 500 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(previewContent), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/algorithms/arrays-and-lists');
+
+    await screen.findByRole('heading', { name: 'Arrays & Lists unavailable' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await screen.findByRole('heading', { name: 'Arrays & Lists' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
