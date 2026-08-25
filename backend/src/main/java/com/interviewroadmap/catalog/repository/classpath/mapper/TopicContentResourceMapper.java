@@ -17,15 +17,15 @@ import java.util.Comparator;
 public final class TopicContentResourceMapper {
 
   public TopicContent toTopicContent(
-      String trackSlug,
+      String trackKey,
       MaterialFile material,
       QuizFile quiz,
       String articleMarkdown,
       String outroMarkdown) {
     TopicArticle article =
         new TopicArticle(
-            trackSlug,
-            material.slug(),
+            trackKey,
+            material.key(),
             material.version(),
             material.title(),
             material.summary(),

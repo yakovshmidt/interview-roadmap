@@ -1,7 +1,7 @@
 schemaVersion: 1
-slug: algorithms
+key: algorithms
 title: Algorithms
 materials:
-  - slug: arrays-and-lists
+  - key: arrays-and-lists
     path: arrays-and-lists/v1/material.yaml
     position: 1

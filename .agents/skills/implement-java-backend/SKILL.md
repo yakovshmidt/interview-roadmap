@@ -1,6 +1,6 @@
 ---
 name: implement-java-backend
-description: Implement approved Interview Roadmap backend slices in Java, Spring Boot, PostgreSQL, Flyway, and jOOQ. Use when changing Java application code, REST contracts, database migrations, authentication, authorization, releases, progress, quizzes, notifications, or backend tests; do not use before product acceptance criteria and architectural constraints are known.
+description: Implement approved Interview Roadmap backend slices in Java, Spring Boot, PostgreSQL, Flyway, and Spring Data JPA. Use when changing Java application code, REST contracts, database migrations, authentication, authorization, releases, progress, quizzes, notifications, or backend tests; do not use before product acceptance criteria and architectural constraints are known.
 ---
 
 # Implement Java Backend
@@ -11,7 +11,8 @@ description: Implement approved Interview Roadmap backend slices in Java, Spring
 2. Inspect existing code and migrations before editing. Preserve unrelated user changes.
 3. Use `$apply-clean-design` while implementing one vertical behavior in feature-first
    packages with explicit request, domain, and persistence types.
-4. Keep Flyway as the schema source of truth and jOOQ as the only SQL access path. Before
+4. Keep Flyway as the schema source of truth and Spring Data JPA as the only persistence access
+   path. Before
    the database baseline, rewrite an initial migration only with explicit owner approval
    and verify a clean rebuild from empty. The baseline begins at the earliest of an owner
    decision, first production deployment, or first non-disposable shared database and is
@@ -31,4 +32,5 @@ description: Implement approved Interview Roadmap backend slices in Java, Spring
 
 Report changed behavior, API/schema/security impact, migrations, commands run with results, remaining risks, and the independent review skills required.
 
-Follow Google Java Style. Do not add JPA, H2, Lombok, browser JWT storage, or a new production dependency without an approved architectural reason.
+Follow Google Java Style. Do not add jOOQ alongside Spring Data JPA, H2, Lombok, browser JWT
+storage, or a new production dependency without an approved architectural reason.

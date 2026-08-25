@@ -11,6 +11,7 @@ Baseline checked on 2026-08-23:
 | --- | --- |
 | Java | Java 25 LTS, Temurin |
 | Spring Boot | 4.1.1 |
+| Spring Data JPA | managed by Spring Boot 4.1.1 |
 | Gradle | 9.7.1 wrapper, Kotlin DSL |
 | PostgreSQL | 18.6 |
 | Node.js | Node 24 LTS |
@@ -87,7 +88,8 @@ Additional rules:
 - One public top-level type per file.
 - A mutating use-case contract defines transaction scope; a Spring adapter or decorator
   applies it around the framework-free implementation.
-- jOOQ is the only SQL access approach; JPA/Hibernate is not mixed in.
+- Spring Data JPA/Hibernate is the initial persistence access approach; it is not mixed with
+  jOOQ. A later move to jOOQ requires a dedicated ADR and migration PR.
 - Before the database baseline, initial Flyway migrations may be rewritten or consolidated
   with explicit owner approval. Development and test databases are disposable during this
   phase and must rebuild from empty; schema, seeds, resource checksums, tests, and
@@ -104,7 +106,8 @@ Additional rules:
   PostgreSQL database and an upgrade from the ADR-recorded deployed migration set with
   representative data. Verify transformed data and constraints after the upgrade. Recovery
   uses a forward fix or a tested backup restore.
-- Generated jOOQ sources are never edited manually.
+- Flyway owns the schema; Hibernate is configured to validate mappings and must not generate or
+  modify the schema.
 
 ## TypeScript and React style
 

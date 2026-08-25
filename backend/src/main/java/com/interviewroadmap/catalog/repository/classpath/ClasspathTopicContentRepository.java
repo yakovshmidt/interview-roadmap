@@ -45,7 +45,7 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
     validator.validateUniqueContentIds(material, quiz);
 
     return mapper.toTopicContent(
-        version.trackSlug(),
+        version.trackKey(),
         material,
         quiz,
         reader.readText(materialDirectory + "/" + material.articlePath()),

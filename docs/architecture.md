@@ -99,7 +99,7 @@ boundaries require it.
 | Concern | Source of truth |
 | --- | --- |
 | Database schema | Flyway SQL migrations |
-| Database access types | jOOQ generated from the schema |
+| Database access types | Spring Data JPA entities and repositories mapped to the Flyway schema |
 | API behavior | Java use cases and checked OpenAPI contract |
 | Browser API types | Generated from OpenAPI |
 | User access | PostgreSQL grants and assignments |
@@ -159,7 +159,7 @@ The following are fixed for the first implementation:
 
 1. One monorepo and one modular backend application.
 2. Java sessions in PostgreSQL rather than JWT in browser storage.
-3. Flyway plus jOOQ rather than JPA/Hibernate.
+3. Flyway plus Spring Data JPA/Hibernate, with Hibernate schema validation only.
 4. Progress per assigned release item rather than global content completion.
 5. Immutable published content revisions and releases.
 6. A hidden shared track for global onboarding material.

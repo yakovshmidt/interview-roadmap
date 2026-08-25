@@ -26,7 +26,7 @@ class ClasspathTopicContentRepositoryTest {
   private static final String ARRAYS_CONTENT_REFERENCE =
       "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
   private static final String ARRAYS_CONTENT_SHA256 =
-      "b999da092f076d714f20b0f2df95151080b6c84f1cee3cf0a0bc15949b07bbcf";
+      "dce3fb7e867fbf91745927ff03166e1b82a41cbb9323d4b76a038e4ff5bab380";
 
   @Test
   void readsTheCompleteVersionedTopicContentInLearnerOrder() {
@@ -38,8 +38,8 @@ class ClasspathTopicContentRepositoryTest {
     assertThat(result.article())
         .satisfies(
             article -> {
-              assertThat(article.trackSlug()).isEqualTo("algorithms");
-              assertThat(article.topicSlug()).isEqualTo("arrays-and-lists");
+              assertThat(article.trackKey()).isEqualTo("algorithms");
+              assertThat(article.topicKey()).isEqualTo("arrays-and-lists");
               assertThat(article.version()).isEqualTo(1);
               assertThat(article.title()).isEqualTo("Arrays & Lists");
               assertThat(article.articleMarkdown()).contains("## Arrays", "## What is a list?");
@@ -133,8 +133,7 @@ class ClasspathTopicContentRepositoryTest {
         .containsExactly("article", "problems", "quiz", "outroMarkdown", "resources");
     assertThat(TopicArticle.class.getRecordComponents())
         .extracting(java.lang.reflect.RecordComponent::getName)
-        .containsExactly(
-            "trackSlug", "topicSlug", "version", "title", "summary", "articleMarkdown");
+        .containsExactly("trackKey", "topicKey", "version", "title", "summary", "articleMarkdown");
   }
 
   @Test
@@ -170,7 +169,7 @@ class ClasspathTopicContentRepositoryTest {
         schemaVersion: 1
         version: 1
         id: material-array-list
-        slug: arrays-and-lists
+        key: arrays-and-lists
         title: Arrays & Lists
         summary: Learn the trade-offs.
         articlePath: ../private.md
@@ -192,7 +191,7 @@ class ClasspathTopicContentRepositoryTest {
         schemaVersion: 1
         version: 1
         id: material-array-list
-        slug: arrays-and-lists
+        key: arrays-and-lists
         title: Arrays & Lists
         summary: Learn the trade-offs.
         articlePath: article.md

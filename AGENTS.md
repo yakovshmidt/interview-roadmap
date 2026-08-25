@@ -75,8 +75,10 @@ These rules adapt Clean Code and Clean Architecture to this modular monolith:
 - Make side effects, state transitions, authorization, time, failures, and transaction
   boundaries explicit. Do not hide behavior behind mode flags or call order.
 - Point source dependencies toward product policy. Product policy in services, models,
-  validators, and repository contracts does not import Spring, HTTP, jOOQ, browser, or
+  validators, and repository contracts does not import Spring, HTTP, JPA, browser, or
   generated types; adapters implement contracts and translate data.
+- JPA persistence entities are a narrowly scoped adapter exception: keep their table mappings in
+  `model/entity`; do not pass them through services or API responses.
 - Let feature modules own their use cases and data access. Prohibit dependency cycles,
   cross-feature repository access, and catch-all shared or admin modules.
 - Test observable behavior and important boundaries so refactoring preserves contracts.
@@ -158,11 +160,11 @@ were inspected and what remains unverified.
 
 ## Stack boundaries
 
-- Backend: Java, Spring Boot, Gradle Kotlin DSL, PostgreSQL, Flyway, and jOOQ.
+- Backend: Java, Spring Boot, Gradle Kotlin DSL, PostgreSQL, Flyway, and Spring Data JPA.
 - Frontend: React, TypeScript, Vite, React Router, and TanStack Query.
 - Production: Docker Compose on one VPS behind Caddy.
 - Content: reviewed, versioned author material imported as drafts before
   publication or assignment.
 
-Do not add JPA, H2, browser-stored JWTs, Redis, message brokers, microservices,
-or Kubernetes without an approved architecture decision.
+Do not add H2, browser-stored JWTs, Redis, message brokers, microservices, Kubernetes, or
+jOOQ alongside Spring Data JPA without an approved architecture decision.

@@ -34,9 +34,9 @@ answers.
 /auth/complete                         OAuth completion state
 /pending                               Waiting for approval
 /learn                                 Shared Start here + track choice
-/learn/:trackSlug                      One track roadmap
-/learn/:trackSlug/content/:contentSlug Article, task, or quiz reader
-/learn/:trackSlug/releases/:releaseId  Assigned week or month
+/learn/:trackKey                      One track roadmap
+/learn/:trackKey/content/:contentKey Article, task, or quiz reader
+/learn/:trackKey/releases/:releaseId  Assigned week or month
 
 /admin/requests                        Pending registrations
 /admin/users/:userId                   User access and release assignment
@@ -101,8 +101,8 @@ unbounded global `components` directory.
 ```text
 ['session']
 ['learning-hub']
-['track', trackSlug, 'roadmap']
-['content', trackSlug, contentSlug]
+['track', trackKey, 'roadmap']
+['content', trackKey, contentKey]
 ['release', releaseId]
 ['admin', 'requests']
 ['admin', 'user', userId]

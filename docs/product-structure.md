@@ -174,10 +174,10 @@ them in a release.
 /                              Public landing
 /pending                       Waiting for administrator approval
 /learn                         Shared introduction and track selection
-/learn/:trackSlug              Focused roadmap for one track
-/learn/:trackSlug/content/:contentSlug
+/learn/:trackKey              Focused roadmap for one track
+/learn/:trackKey/content/:contentKey
                                Reading, task, or quiz view
-/learn/:trackSlug/releases/:releaseId
+/learn/:trackKey/releases/:releaseId
                                One assigned week or month
 /admin/requests                Pending registrations
 /admin/users/:userId           User access and assigned releases

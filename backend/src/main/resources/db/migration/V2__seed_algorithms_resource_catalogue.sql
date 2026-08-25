@@ -1,13 +1,13 @@
 with algorithms_track as (
   insert into learning_track (
-    slug, title, kind, availability, position, visible_in_selector
+    key, title, kind, availability, position, visible_in_selector
   ) values (
     'algorithms', 'Algorithms', 'CURRICULUM', 'ACTIVE', 1, true
   )
   returning id
 ), arrays_and_lists_module as (
   insert into learning_module (
-    track_id, slug, title, description, position
+    track_id, key, title, description, position
   )
   select
     id,
@@ -18,13 +18,13 @@ with algorithms_track as (
   from algorithms_track
   returning id
 )
-insert into learning_module_revision (
-  module_id, revision_number, status, resource_path, resource_sha256
+insert into learning_module_version (
+  module_id, version_number, status, resource_path, resource_sha256
 )
 select
   id,
   1,
   'DRAFT',
   'curriculum/algorithms/arrays-and-lists/v1/material.yaml',
-  'b999da092f076d714f20b0f2df95151080b6c84f1cee3cf0a0bc15949b07bbcf'
+  'dce3fb7e867fbf91745927ff03166e1b82a41cbb9323d4b76a038e4ff5bab380'
 from arrays_and_lists_module;

@@ -45,7 +45,7 @@ access_request
 ```text
 learning_track
   id
-  slug                        unique
+  key                        unique
   title
   kind                        SHARED | CURRICULUM
   availability                ACTIVE | COMING_SOON | ARCHIVED
@@ -66,27 +66,27 @@ track_grant
 learning_module
   id
   track_id                    → learning_track
-  slug
+  key
   title
   description
   position
 
-learning_module_revision
+learning_module_version
   id
   module_id                   → learning_module
-  revision_number
+  version_number
   status                      DRAFT | PUBLISHED | ARCHIVED
   resource_path               → immutable versioned curriculum manifest
   resource_sha256
   created_at
   published_at
-  unique(module_id, revision_number)
+  unique(module_id, version_number)
 
 content_item
   id
   module_id                   → learning_module
   type                        ARTICLE | PROBLEM | QUIZ | EXTERNAL_ACTIVITY
-  stable_slug
+  stable_key
   archived_at
 
 content_revision
@@ -96,7 +96,7 @@ content_revision
   status                      DRAFT | PUBLISHED | ARCHIVED
   title
   summary
-  module_revision_id          → learning_module_revision
+  module_version_id           → learning_module_version
   resource_entry_id           → entry within the immutable resource bundle
   estimated_minutes
   created_by                  → app_user
@@ -142,7 +142,7 @@ quiz_option
 content_release
   id
   track_id                    → learning_track
-  slug
+  key
   version_number
   title
   description
@@ -151,7 +151,7 @@ content_release
   supersedes_release_id       → content_release
   created_by                  → app_user
   published_at
-  unique(track_id, slug, version_number)
+  unique(track_id, key, version_number)
 
 release_item
   id

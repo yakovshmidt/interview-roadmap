@@ -177,7 +177,7 @@ feat(catalog): add tracks and versioned content schema
 Scope:
 
 - Initial Flyway migration
-- jOOQ generation
+- Spring Data JPA persistence mappings and repository
 - Shared and Algorithms seed records
 - Testcontainers integration tests
 
@@ -263,7 +263,7 @@ feat(content): add idempotent Markdown import
 
 Scope:
 
-- Stable slugs and content hashes
+- Stable keys and content hashes
 - Draft revision import
 - Article/problem/quiz/resource decomposition
 - Import validation report

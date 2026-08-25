@@ -65,9 +65,11 @@ composition root ─→ api + service + repository adapters
 
 The Spring composition root is the outer wiring exception: it constructs services and wires
 repository adapters to their contracts. Services, repository contracts, validators, and models
-contain no Spring, HTTP, jOOQ, or generated types. Concrete repository adapters own
-storage-specific details: `Classpath*Repository` reads versioned curriculum resources now;
-future `Postgres*Repository` implementations may use jOOQ. The `shared` package remains
+contain no Spring, HTTP, JPA, or generated types. Concrete repository adapters own
+storage-specific details: `Classpath*Repository` reads immutable curriculum bundles, while
+`Jpa*Repository` resolves their version metadata from PostgreSQL. JPA persistence entities are
+the explicit exception: they live in `model/entity`, contain only table mapping, and do not leave
+the persistence adapter. The `shared` package remains
 deliberately small. Architecture tests will enforce these directions as the module grows.
 
 ## Persistence
@@ -79,8 +81,10 @@ deliberately small. Architecture tests will enforce these directions as the modu
   owner decision, first production deployment, or first non-disposable shared database and
   is recorded in an ADR. From that point, migrations are append-only and existing checksums
   never change.
-- jOOQ generates type-safe database access from that schema.
-- jOOQ generated records never leave the persistence layer.
+- Spring Data JPA and Hibernate map persistence entities to that schema; Hibernate validates the
+  mapping but never creates or alters production tables (`ddl-auto=validate`).
+- JPA persistence entities and Spring Data repositories never leave the persistence adapter.
+- JPA and jOOQ are not mixed. Moving to jOOQ later requires a dedicated ADR and migration PR.
 - API DTOs and domain types are written explicitly.
 - A mutating use-case contract defines the transaction scope; a Spring adapter or
   decorator applies it around the framework-free implementation.
@@ -175,7 +179,7 @@ Testcontainers starts a real PostgreSQL database for:
 - Flyway migration from an empty database
 - After the database baseline, Flyway upgrade from the last ADR-recorded deployed migration
   set with representative rows, followed by data and constraint validation
-- jOOQ commands and queries
+- Spring Data JPA mappings and repository queries
 - Uniqueness and check constraints
 - Idempotent completion and quiz submission
 - Scheduled availability

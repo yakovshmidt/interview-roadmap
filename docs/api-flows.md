@@ -22,7 +22,7 @@ GET  /login/oauth2/code/google
 
 ```text
 GET  /api/v1/learn/hub
-GET  /api/v1/learn/tracks/{trackSlug}
+GET  /api/v1/learn/tracks/{trackKey}
 GET  /api/v1/learn/items/{assignmentItemId}
 PUT  /api/v1/learn/items/{assignmentItemId}/completion
 POST /api/v1/learn/items/{assignmentItemId}/quiz-attempts

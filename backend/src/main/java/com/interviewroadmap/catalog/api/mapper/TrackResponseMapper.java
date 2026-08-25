@@ -17,10 +17,10 @@ public class TrackResponseMapper {
 
   private TrackResponse toResponse(Track track) {
     return new TrackResponse(
-        track.slug(), track.title(), track.topics().stream().map(this::toResponse).toList());
+        track.key(), track.title(), track.topics().stream().map(this::toResponse).toList());
   }
 
   private TopicResponse toResponse(Topic topic) {
-    return new TopicResponse(topic.slug(), topic.title(), topic.summary(), topic.position());
+    return new TopicResponse(topic.key(), topic.title(), topic.summary(), topic.position());
   }
 }

@@ -31,6 +31,9 @@ Before the production/shared database baseline, use that full volume reset after
 owner-approved migration rewrite. Do not use `flyway repair` or edit Flyway schema history;
 those operations can hide a schema that no longer matches the rewritten migration chain.
 
+Flyway owns the schema. Spring Data JPA maps the checked-in entities to that schema, and Hibernate
+validates the mapping at startup without creating or changing database tables.
+
 If you already have a local PostgreSQL service using port 5432, set a different
 `POSTGRES_PORT` value in `../.env`.
 
