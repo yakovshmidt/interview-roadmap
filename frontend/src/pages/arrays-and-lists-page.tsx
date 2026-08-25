@@ -3,42 +3,68 @@ import { Link } from 'react-router';
 
 import { KnowledgeCheck } from '../components/knowledge-check';
 import { PracticeItem } from '../components/practice-item';
+import { ResourceItem } from '../components/resource-item';
 import { SiteHeader } from '../components/site-header';
-import {
-  arraysAndListsArticleId,
-  arraysAndListsCheckpointIds,
-  arraysAndListsExtraResources,
-  arraysAndListsKnowledgeChecks,
-  arraysAndListsOptionalCheckpointIds,
-  arraysAndListsPracticeProblems,
-  arraysAndListsRequiredCheckpointIds,
-} from '../content/arrays-and-lists';
-import arraysAndListsMarkdown from '../content/arrays-and-lists.md?raw';
-import arraysAndListsOutroMarkdown from '../content/arrays-and-lists-outro.md?raw';
-import { allCheckpointIds } from '../content/algorithms';
+import type { PracticeProblem } from '../content/arrays-and-lists';
 import { MarkdownArticle } from '../features/content/markdown-article';
+import { useArraysAndListsContent } from '../features/content/topic-content-preview';
 import { CurriculumNavigation } from '../features/curriculum/curriculum-navigation';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
+import {
+  arraysAndListsArticleId,
+  getTopicCheckpointSets,
+} from '../features/progress/topic-checkpoints';
 import { useLocalProgress } from '../features/progress/use-local-progress';
 
 const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
+
+function toPracticeProblem(problem: {
+  readonly id: string;
+  readonly position: number;
+  readonly requirement: 'REQUIRED' | 'RECOMMENDED' | 'OPTIONAL';
+  readonly sourceGroup: 'Easy' | 'Medium' | 'Hard';
+  readonly provider: string;
+  readonly title: string;
+  readonly url: string;
+  readonly note: string | null;
+}): PracticeProblem {
+  return {
+    id: problem.id,
+    title: problem.title,
+    sourceGroup: problem.sourceGroup,
+    requirement:
+      problem.requirement === 'REQUIRED'
+        ? 'Required'
+        : problem.requirement === 'RECOMMENDED'
+          ? 'Recommended'
+          : 'Optional',
+    url: problem.url,
+    ...(problem.note === null ? {} : { note: problem.note }),
+  };
+}
 
 export function ArraysAndListsPage() {
   useDocumentTitle('Arrays & Lists | Interview Roadmap');
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const curriculumButtonRef = useRef<HTMLButtonElement>(null);
+  const pageHeadingRef = useRef<HTMLHeadingElement>(null);
   const pendingFocusTargetRef = useRef<string | null>(null);
   const [isCurriculumOpen, setCurriculumOpen] = useState(false);
-  const { completedIds, setCompleted, clearCompleted } = useLocalProgress(allCheckpointIds);
+  const contentQuery = useArraysAndListsContent();
+  const topicCheckpoints =
+    contentQuery.data === undefined
+      ? { all: [], required: [], optional: [] }
+      : getTopicCheckpointSets(contentQuery.data);
+  const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
 
-  const requiredCompletedCount = countCompleted(completedIds, arraysAndListsRequiredCheckpointIds);
-  const optionalCompletedCount = countCompleted(completedIds, arraysAndListsOptionalCheckpointIds);
-  const topicCompletedCount = countCompleted(completedIds, arraysAndListsCheckpointIds);
+  const requiredCompletedCount = countCompleted(completedIds, topicCheckpoints.required);
+  const optionalCompletedCount = countCompleted(completedIds, topicCheckpoints.optional);
+  const topicCompletedCount = countCompleted(completedIds, topicCheckpoints.all);
   const topicProgressPercent = calculateProgressPercent(
     requiredCompletedCount,
-    arraysAndListsRequiredCheckpointIds.length,
+    topicCheckpoints.required.length,
   );
 
   useEffect(() => {
@@ -103,9 +129,49 @@ export function ArraysAndListsPage() {
     const confirmed = window.confirm('Reset Arrays & Lists progress on this device?');
 
     if (confirmed) {
-      clearCompleted(arraysAndListsCheckpointIds);
+      clearCompleted(topicCheckpoints.all);
     }
   };
+
+  useEffect(() => {
+    if (contentQuery.data !== undefined) {
+      window.requestAnimationFrame(() => {
+        pageHeadingRef.current?.focus();
+      });
+    }
+  }, [contentQuery.data]);
+
+  if (contentQuery.isPending) {
+    return (
+      <main className="content-state" aria-busy="true">
+        <h1 tabIndex={-1}>Loading Arrays &amp; Lists</h1>
+        <p>Loading lesson content…</p>
+      </main>
+    );
+  }
+
+  if (contentQuery.isError) {
+    return (
+      <main className="content-state" role="alert">
+        <h1 tabIndex={-1}>Arrays &amp; Lists unavailable</h1>
+        <p>
+          Lesson content could not be loaded. Start the local backend with the local profile, then
+          try again.
+        </p>
+        <button type="button" onClick={() => void contentQuery.refetch()}>
+          Try again
+        </button>
+      </main>
+    );
+  }
+
+  const content = contentQuery.data;
+  const practiceProblems = content.problems.map(toPracticeProblem);
+  const knowledgeChecks = content.quiz.questions.map((question) => ({
+    id: question.id,
+    question: question.prompt,
+    answer: question.answer,
+  }));
 
   return (
     <>
@@ -139,11 +205,10 @@ export function ArraysAndListsPage() {
 
           <header className="article-header">
             <p className="article-kicker">Core data structures</p>
-            <h1 tabIndex={-1}>Arrays &amp; Lists</h1>
-            <p className="article-summary">
-              Learn how arrays and linked lists store data, where their operations differ, and how
-              to choose between them in an interview.
-            </p>
+            <h1 ref={pageHeadingRef} tabIndex={-1}>
+              {content.article.title}
+            </h1>
+            <p className="article-summary">{content.article.summary}</p>
 
             <section className="topic-progress" aria-labelledby="topic-progress-title">
               <div className="topic-progress-copy">
@@ -152,12 +217,11 @@ export function ArraysAndListsPage() {
                   <p className="topic-progress-status" aria-live="polite">
                     <strong>{topicProgressPercent}% complete</strong>
                     <span aria-hidden="true"> · </span>
-                    {requiredCompletedCount}/{arraysAndListsRequiredCheckpointIds.length} required
-                    {arraysAndListsOptionalCheckpointIds.length > 0 ? (
+                    {requiredCompletedCount}/{topicCheckpoints.required.length} required
+                    {topicCheckpoints.optional.length > 0 ? (
                       <>
                         <span aria-hidden="true"> · </span>
-                        {optionalCompletedCount}/{arraysAndListsOptionalCheckpointIds.length}{' '}
-                        optional
+                        {optionalCompletedCount}/{topicCheckpoints.optional.length} optional
                       </>
                     ) : null}
                   </p>
@@ -173,7 +237,7 @@ export function ArraysAndListsPage() {
               </div>
               <progress
                 value={requiredCompletedCount}
-                max={arraysAndListsRequiredCheckpointIds.length}
+                max={topicCheckpoints.required.length}
                 aria-label="Arrays and Lists topic progress"
               >
                 {topicProgressPercent}%
@@ -183,7 +247,7 @@ export function ArraysAndListsPage() {
 
           <article className="prose">
             <MarkdownArticle
-              markdown={arraysAndListsMarkdown}
+              markdown={content.article.markdown}
               tableLabel="Array and linked list operation comparison"
             />
           </article>
@@ -219,7 +283,7 @@ export function ArraysAndListsPage() {
             </header>
 
             {practiceSourceGroups.map((sourceGroup) => {
-              const groupProblems = arraysAndListsPracticeProblems.filter(
+              const groupProblems = practiceProblems.filter(
                 (problem) => problem.sourceGroup === sourceGroup,
               );
 
@@ -260,7 +324,7 @@ export function ArraysAndListsPage() {
               <p>Think first, reveal the authored answer, then mark the question reviewed.</p>
             </header>
             <div className="topic-knowledge-list">
-              {arraysAndListsKnowledgeChecks.map((item) => (
+              {knowledgeChecks.map((item) => (
                 <KnowledgeCheck
                   key={item.id}
                   item={item}
@@ -272,10 +336,10 @@ export function ArraysAndListsPage() {
           </section>
 
           <article className="prose prose-outro">
-            <MarkdownArticle markdown={arraysAndListsOutroMarkdown} />
+            <MarkdownArticle markdown={content.outroMarkdown} />
           </article>
 
-          {arraysAndListsExtraResources.length > 0 ? (
+          {content.resources.length > 0 ? (
             <section className="topic-section extra-resources" aria-labelledby="resources-title">
               <header className="topic-section-heading">
                 <p>Continue learning</p>
@@ -283,14 +347,14 @@ export function ArraysAndListsPage() {
                   Extra materials
                 </h2>
               </header>
-              <ul>
-                {arraysAndListsExtraResources.map((resource) => (
-                  <li key={resource.url}>
-                    <a href={resource.url} target="_blank" rel="noreferrer">
-                      {resource.title} <span aria-hidden="true">↗</span>
-                      <span className="visually-hidden"> (opens in a new tab)</span>
-                    </a>
-                  </li>
+              <ul className="topic-checklist" aria-label="Extra materials">
+                {content.resources.map((resource) => (
+                  <ResourceItem
+                    key={resource.id}
+                    resource={resource}
+                    checked={completedIds.has(resource.id)}
+                    onCheckedChange={setCompleted}
+                  />
                 ))}
               </ul>
             </section>

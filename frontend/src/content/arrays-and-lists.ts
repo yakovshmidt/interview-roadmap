@@ -4,7 +4,7 @@ export type PracticeProblem = {
   readonly id: string;
   readonly title: string;
   readonly sourceGroup: 'Easy' | 'Medium' | 'Hard';
-  readonly requirement: 'Required' | 'Optional';
+  readonly requirement: 'Required' | 'Recommended' | 'Optional';
   readonly url: string;
   readonly note?: string;
 };

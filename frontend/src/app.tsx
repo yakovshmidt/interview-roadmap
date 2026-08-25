@@ -1,24 +1,53 @@
 import { ChecklistItem } from './components/checklist-item';
 import { SiteHeader } from './components/site-header';
-import { arraysAndListsRequiredCheckpointIds } from './content/arrays-and-lists';
+import { foundationCheckpointIds, learningMaterials, upcomingTopics } from './content/algorithms';
 import {
-  allCheckpointIds,
-  learningMaterials,
-  roadmapCheckpointIds,
-  upcomingTopics,
-} from './content/algorithms';
+  type TopicContentPreview,
+  useArraysAndListsContent,
+} from './features/content/topic-content-preview';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from './features/progress/progress';
+import { getTopicCheckpointSets } from './features/progress/topic-checkpoints';
 import { useLocalProgress } from './features/progress/use-local-progress';
 
 export function App() {
   useDocumentTitle('Interview Roadmap');
 
-  const { completedIds, setCompleted, clearCompleted } = useLocalProgress(allCheckpointIds);
+  const contentQuery = useArraysAndListsContent();
+
+  if (contentQuery.isPending) {
+    return (
+      <main className="content-state" aria-busy="true">
+        Loading roadmap…
+      </main>
+    );
+  }
+
+  if (contentQuery.isError) {
+    return (
+      <main className="content-state" role="alert">
+        <h1>Roadmap unavailable</h1>
+        <p>Start the local backend with the local profile, then try again.</p>
+        <button type="button" onClick={() => void contentQuery.refetch()}>
+          Try again
+        </button>
+      </main>
+    );
+  }
+
+  return <Roadmap content={contentQuery.data} />;
+}
+
+function Roadmap({ content }: { readonly content: TopicContentPreview }) {
+  const topicCheckpoints = getTopicCheckpointSets(content);
+  const roadmapCheckpointIds = [...foundationCheckpointIds, ...topicCheckpoints.required];
+  const allCheckpointIds = [...foundationCheckpointIds, ...topicCheckpoints.all];
+
+  const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
   const completedCount = countCompleted(completedIds, roadmapCheckpointIds);
   const allCompletedCount = countCompleted(completedIds, allCheckpointIds);
   const progressPercent = calculateProgressPercent(completedCount, roadmapCheckpointIds.length);
-  const isArraysAndListsComplete = arraysAndListsRequiredCheckpointIds.every((checkpointId) =>
+  const isArraysAndListsComplete = topicCheckpoints.required.every((checkpointId) =>
     completedIds.has(checkpointId),
   );
 

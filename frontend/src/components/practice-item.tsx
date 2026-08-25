@@ -23,7 +23,7 @@ export function PracticeItem({ problem, checked, onCheckedChange }: PracticeItem
           <span className="practice-title">{problem.title}</span>
           <span className="difficulty">
             {problem.sourceGroup}
-            {problem.requirement === 'Optional' ? ' · Optional' : ''}
+            {problem.requirement === 'Required' ? '' : ` · ${problem.requirement}`}
           </span>
           {problem.note === undefined ? null : (
             <span className="practice-note">{problem.note}</span>

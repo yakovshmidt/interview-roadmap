@@ -1,8 +1,3 @@
-import {
-  arraysAndListsCheckpointIds,
-  arraysAndListsRequiredCheckpointIds,
-} from './arrays-and-lists';
-
 export type LearningMaterial = {
   readonly id: string;
   readonly title: string;
@@ -47,15 +42,6 @@ export const upcomingTopics: readonly string[] = [
   'Strings',
 ];
 
-const foundationCheckpointIds = learningMaterials
+export const foundationCheckpointIds = learningMaterials
   .filter(({ path }) => path === undefined)
   .map(({ id }) => id);
-
-export const roadmapCheckpointIds: readonly string[] = [
-  ...foundationCheckpointIds,
-  ...arraysAndListsRequiredCheckpointIds,
-];
-
-export const allCheckpointIds: readonly string[] = [
-  ...new Set([...roadmapCheckpointIds, ...arraysAndListsCheckpointIds]),
-];
