@@ -14,7 +14,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TracksResponse'
+  /api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}:
+    get:
+      operationId: getTopicContentPreview
+      summary: Read one local topic-content preview
+      description: Available only with the local Spring preview profile and not with production. Never enable this endpoint in production.
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+        - $ref: '#/components/parameters/VersionNumber'
+      responses:
+        '200':
+          description: Local preview content, including reveal-answer quiz data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopicContentPreviewResponse'
+        '404':
+          description: No matching content version, or the preview profile is inactive
+        '400':
+          description: Invalid track key, topic key, or version number
 components:
+  parameters:
+    TrackKey:
+      name: trackKey
+      in: path
+      required: true
+      schema:
+        type: string
+    TopicKey:
+      name: topicKey
+      in: path
+      required: true
+      schema:
+        type: string
+    VersionNumber:
+      name: versionNumber
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
   schemas:
     TracksResponse:
       type: object
@@ -49,3 +89,99 @@ components:
         position:
           type: integer
           minimum: 1
+    TopicContentPreviewResponse:
+      type: object
+      required: [article, problems, quiz, outroMarkdown, resources]
+      properties:
+        article:
+          $ref: '#/components/schemas/TopicArticlePreview'
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopicProblemPreview'
+        quiz:
+          $ref: '#/components/schemas/TopicQuizPreview'
+        outroMarkdown:
+          type: string
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopicResourcePreview'
+    TopicArticlePreview:
+      type: object
+      required: [title, summary, markdown]
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        markdown:
+          type: string
+    TopicProblemPreview:
+      type: object
+      required: [id, position, requirement, sourceGroup, provider, title, url]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        requirement:
+          type: string
+          enum: [REQUIRED, RECOMMENDED, OPTIONAL]
+        sourceGroup:
+          type: string
+        provider:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+        note:
+          type: [string, 'null']
+    TopicQuizPreview:
+      type: object
+      required: [id, title, completionPolicy, questions]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        completionPolicy:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopicQuizQuestionPreview'
+    TopicQuizQuestionPreview:
+      type: object
+      required: [id, type, prompt, answer]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        prompt:
+          type: string
+        answer:
+          type: string
+    TopicResourcePreview:
+      type: object
+      required: [id, position, requirement, completionPolicy, title, url]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        requirement:
+          type: string
+          enum: [REQUIRED, RECOMMENDED, OPTIONAL]
+        completionPolicy:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
