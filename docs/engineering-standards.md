@@ -78,6 +78,10 @@ Additional rules:
 - Constructor injection only; field injection is forbidden.
 - Lombok is not used initially; generated behavior stays explicit.
 - Records are preferred for immutable DTOs and small value objects.
+- Java production packages use JSpecify `@NullMarked` through `package-info.java`.
+  References are non-null by default; a value that may be absent uses explicit
+  `@Nullable` on the type usage. Spring's older `org.springframework.lang` nullness
+  annotations are not used because Spring Framework 7 deprecates them in favor of JSpecify.
 - `Optional` is limited to return values, not fields or parameters.
 - `Instant` and UTC are used at boundaries and in persistence.
 - One public top-level type per file.

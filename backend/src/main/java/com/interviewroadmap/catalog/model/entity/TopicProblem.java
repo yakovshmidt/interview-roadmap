@@ -1,5 +1,7 @@
 package com.interviewroadmap.catalog.model.entity;
 
+import org.jspecify.annotations.Nullable;
+
 public record TopicProblem(
     String id,
     int position,
@@ -8,4 +10,4 @@ public record TopicProblem(
     String provider,
     String title,
     String url,
-    String note) {}
+    @Nullable String note) {}
