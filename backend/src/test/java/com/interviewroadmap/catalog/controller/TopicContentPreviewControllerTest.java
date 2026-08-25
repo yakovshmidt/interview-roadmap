@@ -1,10 +1,10 @@
-package com.interviewroadmap.catalog.api;
+package com.interviewroadmap.catalog.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.interviewroadmap.catalog.api.mapper.TopicContentPreviewResponseMapper;
+import com.interviewroadmap.catalog.mapper.TopicContentPreviewResponseMapper;
 import com.interviewroadmap.catalog.model.entity.ContentRequirement;
 import com.interviewroadmap.catalog.model.entity.TopicArticle;
 import com.interviewroadmap.catalog.model.entity.TopicContent;

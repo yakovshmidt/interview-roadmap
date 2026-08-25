@@ -1,6 +1,6 @@
-package com.interviewroadmap.catalog.api;
+package com.interviewroadmap.catalog.controller;
 
-import com.interviewroadmap.catalog.api.mapper.TopicContentPreviewResponseMapper;
+import com.interviewroadmap.catalog.mapper.TopicContentPreviewResponseMapper;
 import com.interviewroadmap.catalog.model.response.TopicContentPreviewResponse;
 import com.interviewroadmap.catalog.service.TopicContentService;
 import com.interviewroadmap.catalog.validator.InvalidTopicContentLookupException;
@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-@Profile("preview & !production")
+@Profile("local & !production")
 @RestController
 @RequestMapping("/api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}")
 public class TopicContentPreviewController {

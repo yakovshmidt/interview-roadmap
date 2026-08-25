@@ -1,6 +1,6 @@
-package com.interviewroadmap.catalog.api;
+package com.interviewroadmap.catalog.controller;
 
-import com.interviewroadmap.catalog.api.mapper.TrackResponseMapper;
+import com.interviewroadmap.catalog.mapper.TrackResponseMapper;
 import com.interviewroadmap.catalog.model.response.TracksResponse;
 import com.interviewroadmap.catalog.service.TrackService;
 import org.springframework.web.bind.annotation.GetMapping;

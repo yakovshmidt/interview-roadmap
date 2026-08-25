@@ -18,7 +18,7 @@ paths:
     get:
       operationId: getTopicContentPreview
       summary: Read one local topic-content preview
-      description: Available only with the local Spring preview profile and not with production. Never enable this endpoint in production.
+      description: Available only with the local Spring profile and not with production. Never enable this endpoint in production.
       parameters:
         - $ref: '#/components/parameters/TrackKey'
         - $ref: '#/components/parameters/TopicKey'
@@ -31,7 +31,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TopicContentPreviewResponse'
         '404':
-          description: No matching content version, or the preview profile is inactive
+          description: No matching content version, or the local profile is inactive
         '400':
           description: Invalid track key, topic key, or version number
 components:

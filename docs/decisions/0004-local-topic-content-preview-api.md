@@ -16,7 +16,7 @@ violate the paid-content and quiz-answer boundaries.
 
 ## Decision
 
-Provide this endpoint only when the Spring `preview` profile is active:
+Provide this endpoint only when the Spring `local` profile is active:
 
 ```text
 GET /api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}
@@ -25,8 +25,8 @@ GET /api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}
 It returns the article, ordered problems, reveal-answer quiz, outro, and resources for the exact
 validated content version. An unknown version returns `404`.
 
-The controller bean is profile-gated. It exists only for `preview & !production`, and the preview
-profile binds the local server to `127.0.0.1`. Without `preview`, or with `production` also active,
+The controller bean is profile-gated. It exists only for `local & !production`, and the local
+profile binds the local server to `127.0.0.1`. Without `local`, or with `production` also active,
 the route is unavailable. The endpoint is for local review and frontend integration only; never
 enable the profile in a deployed environment.
 

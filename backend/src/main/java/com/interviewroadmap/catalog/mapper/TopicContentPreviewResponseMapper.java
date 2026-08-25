@@ -1,4 +1,4 @@
-package com.interviewroadmap.catalog.api.mapper;
+package com.interviewroadmap.catalog.mapper;
 
 import com.interviewroadmap.catalog.model.entity.TopicArticle;
 import com.interviewroadmap.catalog.model.entity.TopicContent;

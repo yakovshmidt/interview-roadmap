@@ -18,7 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @Testcontainers
-@ActiveProfiles("preview")
+@ActiveProfiles("local")
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class TopicContentPreviewApplicationTest {
 

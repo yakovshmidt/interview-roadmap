@@ -23,7 +23,7 @@ backend/
     │   ├── java/com/interviewroadmap/
     │   │   ├── InterviewRoadmapApplication.java
     │   │   ├── shared/
-    │   │   │   ├── api/
+│   │   │   ├── controller/
     │   │   │   ├── security/
     │   │   │   ├── persistence/
     │   │   │   └── time/
@@ -44,7 +44,8 @@ backend/
 Each feature may contain:
 
 ```text
-api/          HTTP controllers and API mappers
+controller/   HTTP controllers
+mapper/       HTTP response mappers
 config/       Spring-only composition root
 service/      framework-free use cases and business orchestration
 repository/   storage contracts and concrete adapters such as classpath or PostgreSQL
@@ -58,7 +59,7 @@ model/
 Source dependencies point toward product policy:
 
 ```text
-api ───────────────→ service ───────→ repository contracts ─→ model
+controller ────────→ service ───────→ repository contracts ─→ model
 repository adapters ────────────────→ repository contracts ─→ model
 composition root ─→ api + service + repository adapters
 ```
