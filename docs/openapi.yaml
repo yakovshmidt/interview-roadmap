@@ -100,9 +100,11 @@ components:
           items:
             $ref: '#/components/schemas/TopicProblemPreview'
         quiz:
-          $ref: '#/components/schemas/TopicQuizPreview'
+          oneOf:
+            - $ref: '#/components/schemas/TopicQuizPreview'
+            - type: 'null'
         outroMarkdown:
-          type: string
+          type: [string, 'null']
         resources:
           type: array
           items:

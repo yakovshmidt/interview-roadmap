@@ -13,15 +13,16 @@ import com.interviewroadmap.catalog.model.entity.TopicQuiz;
 import com.interviewroadmap.catalog.model.entity.TopicQuizQuestion;
 import com.interviewroadmap.catalog.model.entity.TopicResource;
 import java.util.Comparator;
+import org.jspecify.annotations.Nullable;
 
 public final class TopicContentResourceMapper {
 
   public TopicContent toTopicContent(
       String trackKey,
       MaterialFile material,
-      QuizFile quiz,
+      @Nullable QuizFile quiz,
       String articleMarkdown,
-      String outroMarkdown) {
+      @Nullable String outroMarkdown) {
     TopicArticle article =
         new TopicArticle(
             trackKey,
@@ -36,11 +37,13 @@ public final class TopicContentResourceMapper {
             .sorted(Comparator.comparingInt(ProblemFile::position))
             .map(this::toProblem)
             .toList(),
-        new TopicQuiz(
-            quiz.id(),
-            quiz.title(),
-            quiz.completionPolicy(),
-            quiz.questions().stream().map(this::toQuestion).toList()),
+        quiz == null
+            ? null
+            : new TopicQuiz(
+                quiz.id(),
+                quiz.title(),
+                quiz.completionPolicy(),
+                quiz.questions().stream().map(this::toQuestion).toList()),
         outroMarkdown,
         material.resources().stream()
             .sorted(Comparator.comparingInt(ResourceFile::position))

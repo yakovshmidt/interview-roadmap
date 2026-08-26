@@ -167,7 +167,7 @@ export function ArraysAndListsPage() {
 
   const content = contentQuery.data;
   const practiceProblems = content.problems.map(toPracticeProblem);
-  const knowledgeChecks = content.quiz.questions.map((question) => ({
+  const knowledgeChecks = (content.quiz?.questions ?? []).map((question) => ({
     id: question.id,
     question: question.prompt,
     answer: question.answer,
@@ -311,33 +311,37 @@ export function ArraysAndListsPage() {
             })}
           </section>
 
-          <section
-            className="topic-section"
-            id="knowledge-check"
-            aria-labelledby="knowledge-check-title"
-          >
-            <header className="topic-section-heading">
-              <p>Self-check</p>
-              <h2 id="knowledge-check-title" tabIndex={-1}>
-                Knowledge check
-              </h2>
-              <p>Think first, reveal the authored answer, then mark the question reviewed.</p>
-            </header>
-            <div className="topic-knowledge-list">
-              {knowledgeChecks.map((item) => (
-                <KnowledgeCheck
-                  key={item.id}
-                  item={item}
-                  checked={completedIds.has(item.id)}
-                  onCheckedChange={setCompleted}
-                />
-              ))}
-            </div>
-          </section>
+          {knowledgeChecks.length > 0 ? (
+            <section
+              className="topic-section"
+              id="knowledge-check"
+              aria-labelledby="knowledge-check-title"
+            >
+              <header className="topic-section-heading">
+                <p>Self-check</p>
+                <h2 id="knowledge-check-title" tabIndex={-1}>
+                  Knowledge check
+                </h2>
+                <p>Think first, reveal the authored answer, then mark the question reviewed.</p>
+              </header>
+              <div className="topic-knowledge-list">
+                {knowledgeChecks.map((item) => (
+                  <KnowledgeCheck
+                    key={item.id}
+                    item={item}
+                    checked={completedIds.has(item.id)}
+                    onCheckedChange={setCompleted}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
 
-          <article className="prose prose-outro">
-            <MarkdownArticle markdown={content.outroMarkdown} />
-          </article>
+          {content.outroMarkdown === null ? null : (
+            <article className="prose prose-outro">
+              <MarkdownArticle markdown={content.outroMarkdown} />
+            </article>
+          )}
 
           {content.resources.length > 0 ? (
             <section className="topic-section extra-resources" aria-labelledby="resources-title">

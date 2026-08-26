@@ -235,6 +235,37 @@ class ClasspathTopicContentRepositoryTest {
                 + "curriculum/algorithms/arrays-and-lists/v1/article.md");
   }
 
+  @Test
+  void readsAReadingOnlyMaterialWithoutQuizOrOutro() {
+    String manifest =
+        """
+        schemaVersion: 1
+        version: 1
+        id: material-array-list
+        key: arrays-and-lists
+        title: Arrays & Lists
+        summary: Learn the trade-offs.
+        articlePath: article.md
+        items: []
+        resources: []
+        """;
+    ClasspathTopicContentRepository repository =
+        repositoryWith(
+            Map.of(
+                ARRAYS_CONTENT_REFERENCE,
+                manifest,
+                "curriculum/algorithms/arrays-and-lists/v1/article.md",
+                "## Article\n\nRead this material."));
+
+    TopicContent result = repository.findContent(versionFor(manifest));
+
+    assertThat(result.article().articleMarkdown()).isEqualTo("## Article\n\nRead this material.");
+    assertThat(result.problems()).isEmpty();
+    assertThat(result.quiz()).isNull();
+    assertThat(result.outroMarkdown()).isNull();
+    assertThat(result.resources()).isEmpty();
+  }
+
   private TopicContentVersion arraysContentVersion() {
     return new TopicContentVersion(
         "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);

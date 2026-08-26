@@ -8,6 +8,7 @@ import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
 import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
+import org.jspecify.annotations.Nullable;
 
 public final class ClasspathTopicContentRepository implements TopicContentRepository {
 
@@ -36,9 +37,11 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
         reader.readYaml(manifestBytes, version.contentReference(), new TypeReference<>() {});
     validator.validate(version, material);
     String materialDirectory = directoryOf(version.contentReference());
-    QuizFile quiz =
-        reader.readYaml(
-            materialDirectory + "/" + material.quizPath(), new TypeReference<QuizFile>() {});
+    @Nullable QuizFile quiz =
+        material.quizPath() == null
+            ? null
+            : reader.readYaml(
+                materialDirectory + "/" + material.quizPath(), new TypeReference<QuizFile>() {});
     validator.validatedProblems(material);
     validator.validatedResources(material);
     validator.validatedQuestions(quiz);
@@ -49,7 +52,9 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
         material,
         quiz,
         reader.readText(materialDirectory + "/" + material.articlePath()),
-        reader.readText(materialDirectory + "/" + material.outroPath()));
+        material.outroPath() == null
+            ? null
+            : reader.readText(materialDirectory + "/" + material.outroPath()));
   }
 
   private String directoryOf(String path) {

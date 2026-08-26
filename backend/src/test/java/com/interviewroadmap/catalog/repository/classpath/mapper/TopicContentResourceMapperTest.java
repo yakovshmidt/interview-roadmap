@@ -63,6 +63,39 @@ class TopicContentResourceMapperTest {
                 null));
   }
 
+  @Test
+  void mapsAReadingOnlyArticle() {
+    MaterialFile material =
+        new MaterialFile(
+            1,
+            1,
+            "material-leetcode",
+            "leetcode-problem-solving",
+            "How to solve LeetCode problems effectively",
+            "A repeatable problem-solving process.",
+            "article.md",
+            null,
+            null,
+            List.of(),
+            List.of());
+
+    TopicContent result = mapper.toTopicContent("algorithms", material, null, "Article body", null);
+
+    assertThat(result.article())
+        .isEqualTo(
+            new TopicArticle(
+                "algorithms",
+                "leetcode-problem-solving",
+                1,
+                "How to solve LeetCode problems effectively",
+                "A repeatable problem-solving process.",
+                "Article body"));
+    assertThat(result.problems()).isEmpty();
+    assertThat(result.quiz()).isNull();
+    assertThat(result.outroMarkdown()).isNull();
+    assertThat(result.resources()).isEmpty();
+  }
+
   private ProblemFile problem(
       String id, int position, String requirement, String sourceGroup, String title, String note) {
     return new ProblemFile(

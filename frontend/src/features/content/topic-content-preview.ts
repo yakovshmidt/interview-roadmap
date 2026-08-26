@@ -28,8 +28,8 @@ export type TopicContentPreview = {
       readonly prompt: string;
       readonly answer: string;
     }[];
-  };
-  readonly outroMarkdown: string;
+  } | null;
+  readonly outroMarkdown: string | null;
   readonly resources: readonly {
     readonly id: string;
     readonly position: number;

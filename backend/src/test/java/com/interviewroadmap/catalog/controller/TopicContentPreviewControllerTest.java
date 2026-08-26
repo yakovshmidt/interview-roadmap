@@ -120,6 +120,62 @@ class TopicContentPreviewControllerTest {
   }
 
   @Test
+  void returnsNullSectionsForAReadingOnlyMaterial() throws Exception {
+    TopicContentVersionRepository versionRepository =
+        (trackKey, topicKey, versionNumber) ->
+            Optional.of(
+                new com.interviewroadmap.catalog.model.entity.TopicContentVersion(
+                    trackKey,
+                    topicKey,
+                    versionNumber,
+                    "curriculum/algorithms/leetcode-problem-solving/v1/material.yaml",
+                    "a".repeat(64)));
+    TopicContentRepository contentRepository =
+        version ->
+            new TopicContent(
+                new TopicArticle(
+                    "algorithms",
+                    "leetcode-problem-solving",
+                    1,
+                    "How to solve LeetCode problems effectively",
+                    "A repeatable problem-solving process.",
+                    "# Article"),
+                List.of(),
+                null,
+                null,
+                List.of());
+    MockMvc mockMvc =
+        MockMvcBuilders.standaloneSetup(
+                new TopicContentPreviewController(
+                    new TopicContentService(
+                        contentRepository, versionRepository, new TopicContentValidator()),
+                    new TopicContentPreviewResponseMapper()))
+            .build();
+
+    mockMvc
+        .perform(
+            get("/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving/versions/1"))
+        .andExpect(status().isOk())
+        .andExpect(
+            content()
+                .json(
+                    """
+                    {
+                      "article": {
+                        "title": "How to solve LeetCode problems effectively",
+                        "summary": "A repeatable problem-solving process.",
+                        "markdown": "# Article"
+                      },
+                      "problems": [],
+                      "quiz": null,
+                      "outroMarkdown": null,
+                      "resources": []
+                    }
+                    """,
+                    JsonCompareMode.STRICT));
+  }
+
+  @Test
   void returnsBadRequestForInvalidPathVariables() throws Exception {
     TopicContentVersionRepository versionRepository =
         (trackKey, topicKey, versionNumber) -> Optional.empty();
