@@ -80,6 +80,32 @@ class InterviewRoadmapApplicationTest {
 
   @Test
   void migratesTheResourceBackedCatalogueSchema() throws IOException, NoSuchAlgorithmException {
+    String foundationResourcePath =
+        jdbcTemplate.queryForObject(
+            """
+            select version.resource_path
+            from learning_module_version version
+            join learning_module module on module.id = version.module_id
+            join learning_track track on track.id = module.track_id
+            where track.key = 'algorithms'
+              and module.key = 'leetcode-problem-solving'
+              and version.version_number = 1
+              and version.status = 'DRAFT'
+            """,
+            String.class);
+    String foundationChecksum =
+        jdbcTemplate.queryForObject(
+            """
+            select version.resource_sha256
+            from learning_module_version version
+            join learning_module module on module.id = version.module_id
+            join learning_track track on track.id = module.track_id
+            where track.key = 'algorithms'
+              and module.key = 'leetcode-problem-solving'
+              and version.version_number = 1
+              and version.status = 'DRAFT'
+            """,
+            String.class);
     String seededResourcePath =
         jdbcTemplate.queryForObject(
             """
@@ -93,6 +119,10 @@ class InterviewRoadmapApplicationTest {
               and version.status = 'DRAFT'
             """,
             String.class);
+
+    assertThat(foundationResourcePath)
+        .isEqualTo("curriculum/algorithms/leetcode-problem-solving/v1/material.yaml");
+    assertThat(foundationChecksum).isEqualTo(sha256ClassPathResource(foundationResourcePath));
     String seededChecksum =
         jdbcTemplate.queryForObject(
             """
@@ -161,6 +191,16 @@ class InterviewRoadmapApplicationTest {
 
   @Test
   void loadsTheSeededTopicContentByExactVersion() {
+    assertThat(topicContentService.findContent("algorithms", "leetcode-problem-solving", 1))
+        .hasValueSatisfying(
+            content -> {
+              assertThat(content.article().title())
+                  .isEqualTo("How to Solve LeetCode Problems Effectively");
+              assertThat(content.problems()).isEmpty();
+              assertThat(content.quiz()).isNull();
+              assertThat(content.outroMarkdown()).isNull();
+              assertThat(content.resources()).isEmpty();
+            });
     assertThat(topicContentService.findContent("algorithms", "arrays-and-lists", 1))
         .hasValueSatisfying(
             content -> {
