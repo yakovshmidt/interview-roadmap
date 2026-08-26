@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 public final class CurriculumResourceValidator {
 
@@ -109,16 +110,18 @@ public final class CurriculumResourceValidator {
     requireText(material.summary());
     requireKey(material.id());
     requireSafeMarkdownPath(material.articlePath());
-    requireSafeYamlPath(material.quizPath());
-    requireSafeMarkdownPath(material.outroPath());
-    require(!material.articlePath().equals(material.outroPath()), "duplicate article path");
-    require(!material.quizPath().equals(material.articlePath()), "duplicate quiz path");
-    require(!material.quizPath().equals(material.outroPath()), "duplicate quiz path");
+    if (material.quizPath() != null) {
+      requireSafeYamlPath(material.quizPath());
+    }
+    if (material.outroPath() != null) {
+      requireSafeMarkdownPath(material.outroPath());
+      require(!material.articlePath().equals(material.outroPath()), "duplicate article path");
+    }
   }
 
   public List<ProblemFile> validatedProblems(MaterialFile material) {
     require(material != null, "missing material resource");
-    require(material.items() != null && !material.items().isEmpty(), "material problems");
+    require(material.items() != null, "material problems");
     require(material.items().stream().allMatch(Objects::nonNull), "null material problem");
     material.items().forEach(this::validate);
     requireOrdered(material.items().stream().map(ProblemFile::position).toList(), "problem");
@@ -136,7 +139,10 @@ public final class CurriculumResourceValidator {
     return material.resources();
   }
 
-  public List<QuizQuestionFile> validatedQuestions(QuizFile quiz) {
+  public List<QuizQuestionFile> validatedQuestions(@Nullable QuizFile quiz) {
+    if (quiz == null) {
+      return List.of();
+    }
     require(quiz != null, "missing quiz resource");
     require(quiz.schemaVersion() == 1, "quiz schema version");
     requireKey(quiz.id());
@@ -149,13 +155,18 @@ public final class CurriculumResourceValidator {
     return quiz.questions();
   }
 
-  public void validateUniqueContentIds(MaterialFile material, QuizFile quiz) {
+  public void validateUniqueContentIds(MaterialFile material, @Nullable QuizFile quiz) {
     List<String> ids =
         java.util.stream.Stream.of(
                 material.items().stream().map(ProblemFile::id),
                 material.resources().stream().map(ResourceFile::id),
-                java.util.stream.Stream.of(material.id(), quiz.id()),
-                quiz.questions().stream().map(QuizQuestionFile::id))
+                java.util.stream.Stream.of(material.id()),
+                quiz == null
+                    ? java.util.stream.Stream.<String>empty()
+                    : java.util.stream.Stream.of(quiz.id()),
+                quiz == null
+                    ? java.util.stream.Stream.<String>empty()
+                    : quiz.questions().stream().map(QuizQuestionFile::id))
             .flatMap(stream -> stream)
             .toList();
     requireUnique(ids, "content id");

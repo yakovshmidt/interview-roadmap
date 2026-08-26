@@ -30,8 +30,8 @@ public final class CurriculumResource {
       String title,
       String summary,
       String articlePath,
-      String quizPath,
-      String outroPath,
+      @Nullable String quizPath,
+      @Nullable String outroPath,
       List<ProblemFile> items,
       List<ResourceFile> resources) {}
 

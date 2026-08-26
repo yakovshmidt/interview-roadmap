@@ -16,7 +16,7 @@ export function getTopicCheckpointSets(content: TopicContentPreview): TopicCheck
   const optionalProblemIds = content.problems
     .filter((problem) => problem.requirement === 'OPTIONAL')
     .map((problem) => problem.id);
-  const quizIds = content.quiz.questions.map((question) => question.id);
+  const quizIds = (content.quiz?.questions ?? []).map((question) => question.id);
   const manualResources = content.resources.filter(
     (resource) => resource.completionPolicy === 'MANUAL',
   );

@@ -21,7 +21,7 @@ public class TopicContentPreviewResponseMapper {
     return new TopicContentPreviewResponse(
         toResponse(content.article()),
         content.problems().stream().map(this::toResponse).toList(),
-        toResponse(content.quiz()),
+        content.quiz() == null ? null : toResponse(content.quiz()),
         content.outroMarkdown(),
         content.resources().stream().map(this::toResponse).toList());
   }
