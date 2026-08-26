@@ -20,19 +20,37 @@ class CurriculumResourcesTest {
   private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
 
   @Test
-  void includesTheReviewedArraysAndListsCurriculum() throws IOException {
+  void includesTheReviewedAlgorithmsCurriculum() throws IOException {
     Map<String, Object> track = readYaml("curriculum/algorithms/track.yaml");
+    Map<String, Object> foundation =
+        readYaml("curriculum/algorithms/leetcode-problem-solving/v1/material.yaml");
     Map<String, Object> material =
         readYaml("curriculum/algorithms/arrays-and-lists/v1/material.yaml");
     Map<String, Object> quiz = readYaml("curriculum/algorithms/arrays-and-lists/v1/quiz.yaml");
 
     assertThat(track).containsEntry("schemaVersion", 1).containsEntry("key", "algorithms");
     List<Map<String, Object>> materials = maps(track.get("materials"));
-    assertThat(materials).hasSize(1);
+    assertThat(materials).hasSize(2);
     assertThat(materials.getFirst())
+        .containsEntry("key", "leetcode-problem-solving")
+        .containsEntry("path", "leetcode-problem-solving/v1/material.yaml")
+        .containsEntry("position", 1);
+    assertThat(materials.get(1))
         .containsEntry("key", "arrays-and-lists")
         .containsEntry("path", "arrays-and-lists/v1/material.yaml")
-        .containsEntry("position", 1);
+        .containsEntry("position", 2);
+
+    assertThat(foundation)
+        .containsEntry("schemaVersion", 1)
+        .containsEntry("version", 1)
+        .containsEntry("id", "material-leetcode-problem-solving")
+        .containsEntry("key", "leetcode-problem-solving")
+        .containsEntry("articlePath", "article.md");
+    assertThat(maps(foundation.get("items"))).isEmpty();
+    assertThat(maps(foundation.get("resources"))).isEmpty();
+    assertThat(foundation).doesNotContainKeys("quizPath", "outroPath");
+    assertThat(readText("curriculum/algorithms/leetcode-problem-solving/v1/article.md"))
+        .contains("## Problem-solving framework", "### Log mistakes", "## Wrapping up");
 
     assertThat(material)
         .containsEntry("schemaVersion", 1)

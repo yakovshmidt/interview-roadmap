@@ -1,0 +1,9 @@
+schemaVersion: 1
+version: 1
+id: material-leetcode-problem-solving
+key: leetcode-problem-solving
+title: How to Solve LeetCode Problems Effectively
+summary: Use a repeatable framework to understand, plan, code, debug, and review coding interview problems.
+articlePath: article.md
+items: []
+resources: []

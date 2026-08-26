@@ -30,13 +30,14 @@ class ClasspathTrackRepositoryTest {
               assertThat(track.key()).isEqualTo("algorithms");
               assertThat(track.title()).isEqualTo("Algorithms");
               assertThat(track.topics())
-                  .singleElement()
-                  .satisfies(
-                      topic -> {
-                        assertThat(topic.key()).isEqualTo("arrays-and-lists");
-                        assertThat(topic.title()).isEqualTo("Arrays & Lists");
-                        assertThat(topic.position()).isEqualTo(1);
-                      });
+                  .extracting(
+                      topic -> topic.key(), topic -> topic.title(), topic -> topic.position())
+                  .containsExactly(
+                      org.assertj.core.groups.Tuple.tuple(
+                          "leetcode-problem-solving",
+                          "How to Solve LeetCode Problems Effectively",
+                          1),
+                      org.assertj.core.groups.Tuple.tuple("arrays-and-lists", "Arrays & Lists", 2));
             });
   }
 

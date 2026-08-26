@@ -2,6 +2,9 @@ schemaVersion: 1
 key: algorithms
 title: Algorithms
 materials:
+  - key: leetcode-problem-solving
+    path: leetcode-problem-solving/v1/material.yaml
+    position: 1
   - key: arrays-and-lists
     path: arrays-and-lists/v1/material.yaml
-    position: 1
+    position: 2
