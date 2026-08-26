@@ -1,21 +1,17 @@
 import { ChecklistItem } from './components/checklist-item';
 import { SiteHeader } from './components/site-header';
-import { foundationCheckpointIds, learningMaterials, upcomingTopics } from './content/algorithms';
-import {
-  type TopicContentPreview,
-  useArraysAndListsContent,
-} from './features/content/topic-content-preview';
+import { foundationCheckpointIds, learningMaterials } from './content/algorithms';
+import { type PublicTrack, usePublicTracks } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from './features/progress/progress';
-import { getTopicCheckpointSets } from './features/progress/topic-checkpoints';
 import { useLocalProgress } from './features/progress/use-local-progress';
 
 export function App() {
   useDocumentTitle('Interview Roadmap');
 
-  const contentQuery = useArraysAndListsContent();
+  const tracksQuery = usePublicTracks();
 
-  if (contentQuery.isPending) {
+  if (tracksQuery.isPending) {
     return (
       <main className="content-state" aria-busy="true">
         Loading roadmap…
@@ -23,39 +19,44 @@ export function App() {
     );
   }
 
-  if (contentQuery.isError) {
+  if (tracksQuery.isError) {
     return (
       <main className="content-state" role="alert">
         <h1>Roadmap unavailable</h1>
-        <p>Start the local backend with the local profile, then try again.</p>
-        <button type="button" onClick={() => void contentQuery.refetch()}>
+        <p>Start the local backend, then try again.</p>
+        <button type="button" onClick={() => void tracksQuery.refetch()}>
           Try again
         </button>
       </main>
     );
   }
 
-  return <Roadmap content={contentQuery.data} />;
+  const algorithmsTrack = tracksQuery.data.find((track) => track.key === 'algorithms');
+  if (algorithmsTrack === undefined) {
+    return (
+      <main className="content-state" role="alert">
+        <h1>Roadmap unavailable</h1>
+        <p>The local catalogue does not include Algorithms.</p>
+      </main>
+    );
+  }
+
+  return <Roadmap track={algorithmsTrack} />;
 }
 
-function Roadmap({ content }: { readonly content: TopicContentPreview }) {
-  const topicCheckpoints = getTopicCheckpointSets(content);
-  const roadmapCheckpointIds = [...foundationCheckpointIds, ...topicCheckpoints.required];
-  const allCheckpointIds = [...foundationCheckpointIds, ...topicCheckpoints.all];
+function Roadmap({ track }: { readonly track: PublicTrack }) {
+  const roadmapCheckpointIds = foundationCheckpointIds;
 
   const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
   const completedCount = countCompleted(completedIds, roadmapCheckpointIds);
-  const allCompletedCount = countCompleted(completedIds, allCheckpointIds);
   const progressPercent = calculateProgressPercent(completedCount, roadmapCheckpointIds.length);
-  const isArraysAndListsComplete = topicCheckpoints.required.every((checkpointId) =>
-    completedIds.has(checkpointId),
-  );
+  const topics = [...track.topics].sort((left, right) => left.position - right.position);
 
   const resetProgress = () => {
-    const confirmed = window.confirm('Reset every completed item on this device?');
+    const confirmed = window.confirm('Reset Start here progress on this device?');
 
     if (confirmed) {
-      clearCompleted(allCheckpointIds);
+      clearCompleted(foundationCheckpointIds);
     }
   };
 
@@ -68,7 +69,9 @@ function Roadmap({ content }: { readonly content: TopicContentPreview }) {
           <h1 id="page-title" tabIndex={-1}>
             Interview <span>Roadmap</span>
           </h1>
-          <p className="hero-copy">A focused algorithms interview preparation path</p>
+          <p className="hero-copy">
+            A focused {track.title.toLowerCase()} interview preparation path
+          </p>
 
           <div className="progress-summary">
             <span id="path-progress-label" aria-live="polite">
@@ -76,14 +79,14 @@ function Roadmap({ content }: { readonly content: TopicContentPreview }) {
             </span>
             <span aria-hidden="true">•</span>
             <span>
-              {completedCount}/{roadmapCheckpointIds.length} checkpoints done
+              {completedCount}/{roadmapCheckpointIds.length} Start here checkpoints done
             </span>
           </div>
           <progress
             className="visually-hidden"
             value={completedCount}
             max={roadmapCheckpointIds.length}
-            aria-label="Path progress"
+            aria-label="Start here progress"
           >
             {progressPercent}%
           </progress>
@@ -91,13 +94,18 @@ function Roadmap({ content }: { readonly content: TopicContentPreview }) {
             className="reset-button"
             type="button"
             onClick={resetProgress}
-            disabled={allCompletedCount === 0}
+            disabled={completedCount === 0}
           >
-            Reset progress
+            Reset Start here progress
           </button>
         </section>
 
-        <section className="roadmap" id="algorithms" aria-label="Algorithms roadmap" tabIndex={-1}>
+        <section
+          className="roadmap"
+          id="algorithms"
+          aria-label={`${track.title} roadmap`}
+          tabIndex={-1}
+        >
           <section className="roadmap-group is-primary" aria-labelledby="foundations-title">
             <div className="group-heading">
               <h2 id="foundations-title">Start here</h2>
@@ -108,29 +116,40 @@ function Roadmap({ content }: { readonly content: TopicContentPreview }) {
                 <ChecklistItem
                   key={material.id}
                   {...material}
-                  checked={
-                    material.path === undefined
-                      ? completedIds.has(material.id)
-                      : isArraysAndListsComplete
-                  }
+                  checked={completedIds.has(material.id)}
                   onCheckedChange={setCompleted}
                 />
               ))}
             </ul>
           </section>
 
-          <section className="roadmap-group upcoming" aria-labelledby="upcoming-title">
+          <section className="roadmap-group upcoming" aria-labelledby="topics-title">
             <div className="group-heading">
-              <h2 id="upcoming-title">Coming next</h2>
-              <p>One topic per reviewable change</p>
+              <h2 id="topics-title">{track.title}</h2>
+              <p>Topics available in the local catalogue</p>
             </div>
             <ul className="timeline-list topic-list">
-              {upcomingTopics.map((topic) => (
-                <li className="timeline-item upcoming-item" key={topic}>
-                  <span className="timeline-placeholder" aria-hidden="true" />
-                  <span>{topic}</span>
-                </li>
-              ))}
+              {topics.map((topic) =>
+                topic.key === 'arrays-and-lists' ? (
+                  <ChecklistItem
+                    key={topic.key}
+                    id={`topic-${topic.key}`}
+                    title={topic.title}
+                    description={topic.summary}
+                    path={`/algorithms/${topic.key}`}
+                    checked={false}
+                    onCheckedChange={setCompleted}
+                  />
+                ) : (
+                  <li className="timeline-item upcoming-item" key={topic.key}>
+                    <span className="timeline-placeholder" aria-hidden="true" />
+                    <span>
+                      {topic.title}
+                      <small>{topic.summary} · Reader coming soon</small>
+                    </span>
+                  </li>
+                ),
+              )}
             </ul>
           </section>
         </section>

@@ -21,12 +21,6 @@ export const learningMaterials: readonly LearningMaterial[] = [
     title: 'Space Complexity',
     description: 'Account for auxiliary memory and the data held by an algorithm.',
   },
-  {
-    id: 'material-array-list',
-    title: 'Arrays & Lists',
-    description: 'Open the topic to read, practise, and review the knowledge check.',
-    path: '/algorithms/arrays-and-lists',
-  },
 ];
 
 export const upcomingTopics: readonly string[] = [
@@ -42,6 +36,4 @@ export const upcomingTopics: readonly string[] = [
   'Strings',
 ];
 
-export const foundationCheckpointIds = learningMaterials
-  .filter(({ path }) => path === undefined)
-  .map(({ id }) => id);
+export const foundationCheckpointIds = learningMaterials.map(({ id }) => id);

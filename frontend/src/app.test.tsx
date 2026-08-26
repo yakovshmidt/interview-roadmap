@@ -79,6 +79,36 @@ const previewContent = {
   })),
 };
 
+const publicTracks = {
+  tracks: [
+    {
+      key: 'algorithms',
+      title: 'Algorithms',
+      topics: [
+        {
+          key: 'maps',
+          title: 'Maps from API',
+          summary: 'A second topic returned by the public catalogue.',
+          position: 2,
+        },
+        {
+          key: 'arrays-and-lists',
+          title: 'Arrays & Lists from API',
+          summary: 'A topic summary returned by the public catalogue.',
+          position: 1,
+        },
+      ],
+    },
+  ],
+};
+
+function jsonResponse(body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 function renderRoute(path = '/') {
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
 
@@ -95,17 +125,17 @@ describe('Interview Roadmap routes', () => {
     document.body.classList.remove('dialog-open');
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify(previewContent), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
+      vi.fn((input: string) =>
+        Promise.resolve(
+          jsonResponse(input === '/api/v1/public/tracks' ? publicTracks : previewContent),
+        ),
       ),
     );
     queryClient.setQueryData(
       ['preview-content', 'algorithms', 'arrays-and-lists', 1],
       previewContent,
     );
+    queryClient.setQueryData(['public-tracks'], publicTracks.tracks);
   });
 
   afterEach(() => {
@@ -122,9 +152,21 @@ describe('Interview Roadmap routes', () => {
       'href',
       '/algorithms/arrays-and-lists',
     );
+    expect(
+      screen.getByText('A topic summary returned by the public catalogue.'),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'Arrays & Lists' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /on LeetCode/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Path progress' })).toHaveAttribute('max', '25');
+    expect(screen.getByRole('progressbar', { name: 'Start here progress' })).toHaveAttribute(
+      'max',
+      '3',
+    );
+    expect(screen.getByText('Maps from API')).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole('link', { name: /Arrays & Lists from API/ })
+        .compareDocumentPosition(screen.getByText('Maps from API')),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('navigates to the topic reader and focuses its heading', async () => {
@@ -308,16 +350,16 @@ describe('Interview Roadmap routes', () => {
     const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderRoute();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Start here progress' }));
     expect(window.localStorage.getItem(storageKey)).toContain('problem-fixture-2');
 
     confirmReset.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Reset progress' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Start here progress' }));
 
     await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toBe('[]');
+      expect(window.localStorage.getItem(storageKey)).toBe('["problem-fixture-2"]');
     });
-    expect(screen.getByRole('button', { name: 'Reset progress' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reset Start here progress' })).toBeDisabled();
   });
 
   it('opens the curriculum dialog with unique labels and focuses a selected section', async () => {
@@ -405,6 +447,57 @@ describe('Interview Roadmap routes', () => {
       expect(window.localStorage.getItem(storageKey)).not.toContain('api-only-checkpoint');
       expect(window.localStorage.getItem(storageKey)).not.toContain('resource-1');
     });
+  });
+
+  it('loads the roadmap topic metadata from the public tracks API', async () => {
+    queryClient.clear();
+    const fetchMock = vi.fn((input: string) =>
+      Promise.resolve(
+        jsonResponse(input === '/api/v1/public/tracks' ? publicTracks : previewContent),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute();
+
+    expect(screen.getByText('Loading roadmap…')).toBeInTheDocument();
+    await screen.findByText('A topic summary returned by the public catalogue.');
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/public/tracks');
+  });
+
+  it('retries the public tracks API after a failed roadmap request', async () => {
+    queryClient.clear();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 503 }))
+      .mockResolvedValueOnce(jsonResponse(publicTracks));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute();
+
+    await screen.findByRole('heading', { name: 'Roadmap unavailable' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await screen.findByText('A topic summary returned by the public catalogue.');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/public/tracks');
+  });
+
+  it('treats a malformed public tracks response as a retriable roadmap error', async () => {
+    queryClient.clear();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ tracks: null }))
+      .mockResolvedValueOnce(jsonResponse(publicTracks));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute();
+
+    await screen.findByRole('heading', { name: 'Roadmap unavailable' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await screen.findByText('A topic summary returned by the public catalogue.');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('shows a retriable error when the local API fails', async () => {
