@@ -112,7 +112,7 @@ const publicTracks = {
           position: 1,
         },
         {
-          key: 'maps',
+          key: 'map',
           title: 'Maps from API',
           summary: 'A second topic returned by the public catalogue.',
           position: 3,
@@ -417,6 +417,16 @@ describe('Interview Roadmap routes', () => {
     });
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic not completed/,
+    );
+  });
+
+  it('shows a reviewed reading-only topic as complete on the roadmap', () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['material-map']));
+
+    renderRoute();
+
+    expect(screen.getByRole('link', { name: /Maps from API/ })).toHaveAccessibleName(
+      /Topic completed/,
     );
   });
 

@@ -1,11 +1,4 @@
 
----
-
-> ***This document is the company's private property; please don’t share it with anyone 🫂***
->
-
----
-
 # Understanding Time Complexity
 
 Time complexity is a way to measure how the runtime of an algorithm changes as the size of its input grows. It’s one of the most important tools for predicting and comparing algorithm performance before running any code.
@@ -76,7 +69,7 @@ Typical in divide-and-conquer algorithms like **binary search**.
 
 Each step halves the problem size.
 
-📚 [Binary Search — Deep Dive](https://www.notion.so/Searching-1a4511342c8681b5a992edc97fc4fdec?pvs=21)
+Binary search is covered later in the roadmap.
 
 ---
 
@@ -104,7 +97,7 @@ def print_all(arr):
 
 Common in efficient sorting algorithms like **merge sort** or **quicksort** (average case).
 
-📚 [Sorting Algorithms Overview](https://www.notion.so/Sorting-1a4511342c86813dbfb5fa9ecbbca937?pvs=21)
+Sorting algorithms are covered later in the roadmap.
 
 ---
 

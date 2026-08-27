@@ -142,7 +142,9 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
                     title={topic.title}
                     description={topic.summary}
                     path={`/algorithms/${topic.key}`}
-                    checked={false}
+                    checked={
+                      topic.key !== 'arrays-and-lists' && completedIds.has(`material-${topic.key}`)
+                    }
                     onCheckedChange={setCompleted}
                   />
                 ) : (

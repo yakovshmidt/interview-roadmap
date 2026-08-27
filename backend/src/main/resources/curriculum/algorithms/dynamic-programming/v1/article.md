@@ -74,7 +74,7 @@ Typical problems:
 
 - [**Longest Common Subsequence**](https://leetcode.com/problems/longest-common-subsequence/)
 - [**Edit Distance**](https://leetcode.com/problems/edit-distance/description/)
-- [**0/1 Knapsack (LeetCode variant: Partition Equal Subset Sum)**](https://leetcode.com/problems/edit-distance/description/)
+- [**0/1 Knapsack (LeetCode variant: Partition Equal Subset Sum)**](https://leetcode.com/problems/partition-equal-subset-sum/)
 - [**Palindromic Substrings**](https://leetcode.com/problems/palindromic-substrings/)
 
 ---
@@ -134,7 +134,7 @@ dp[mask][i] = best value ending at i with visited set mask
 **Typical problems:**
 
 - [**Partition to K Equal Sum Subsets**](https://leetcode.com/problems/partition-to-k-equal-sum-subsets/)
-- [**Minimum Number of Increments on Subarrays to Form a Target Array](https://leetcode.com/problems/minimum-cost-to-make-array-equal/) *(subset transitions, closest to bitmask DP)***
+- [**Minimum Number of Increments on Subarrays to Form a Target Array**](https://leetcode.com/problems/minimum-number-of-increments-on-subarrays-to-form-a-target-array/) *(subset transitions, closest to bitmask DP)*
 
 **Why interviews ask this:**
 
