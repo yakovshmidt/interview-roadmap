@@ -30,15 +30,50 @@ class CurriculumResourcesTest {
 
     assertThat(track).containsEntry("schemaVersion", 1).containsEntry("key", "algorithms");
     List<Map<String, Object>> materials = maps(track.get("materials"));
-    assertThat(materials).hasSize(2);
+    assertThat(materials).hasSize(15);
     assertThat(materials.getFirst())
         .containsEntry("key", "leetcode-problem-solving")
         .containsEntry("path", "leetcode-problem-solving/v1/material.yaml")
         .containsEntry("position", 1);
-    assertThat(materials.get(1))
-        .containsEntry("key", "arrays-and-lists")
-        .containsEntry("path", "arrays-and-lists/v1/material.yaml")
-        .containsEntry("position", 2);
+    assertThat(materials)
+        .extracting(materialReference -> materialReference.get("key"))
+        .contains(
+            "strings",
+            "time-complexity",
+            "space-complexity",
+            "coding-mocks",
+            "stack-and-queue",
+            "map")
+        .contains(
+            "heap-priority-queue",
+            "trees",
+            "graphs",
+            "tries",
+            "backtracking",
+            "greedy",
+            "dynamic-programming");
+    List<String> placeholderKeys =
+        List.of(
+            "strings",
+            "time-complexity",
+            "space-complexity",
+            "coding-mocks",
+            "stack-and-queue",
+            "map",
+            "heap-priority-queue",
+            "trees",
+            "graphs",
+            "tries",
+            "backtracking",
+            "greedy",
+            "dynamic-programming");
+    for (String key : placeholderKeys) {
+      Map<String, Object> placeholder =
+          readYaml("curriculum/algorithms/" + key + "/v1/material.yaml");
+      assertThat(placeholder).containsEntry("key", key).containsEntry("articlePath", "article.md");
+      assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
+          .contains("## Coming soon");
+    }
 
     assertThat(foundation)
         .containsEntry("schemaVersion", 1)

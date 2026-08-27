@@ -30,14 +30,23 @@ class ClasspathTrackRepositoryTest {
               assertThat(track.key()).isEqualTo("algorithms");
               assertThat(track.title()).isEqualTo("Algorithms");
               assertThat(track.topics())
-                  .extracting(
-                      topic -> topic.key(), topic -> topic.title(), topic -> topic.position())
+                  .extracting(topic -> topic.key(), topic -> topic.position())
                   .containsExactly(
-                      org.assertj.core.groups.Tuple.tuple(
-                          "leetcode-problem-solving",
-                          "How to Solve LeetCode Problems Effectively",
-                          1),
-                      org.assertj.core.groups.Tuple.tuple("arrays-and-lists", "Arrays & Lists", 2));
+                      org.assertj.core.groups.Tuple.tuple("leetcode-problem-solving", 1),
+                      org.assertj.core.groups.Tuple.tuple("time-complexity", 2),
+                      org.assertj.core.groups.Tuple.tuple("space-complexity", 3),
+                      org.assertj.core.groups.Tuple.tuple("coding-mocks", 4),
+                      org.assertj.core.groups.Tuple.tuple("arrays-and-lists", 5),
+                      org.assertj.core.groups.Tuple.tuple("map", 6),
+                      org.assertj.core.groups.Tuple.tuple("stack-and-queue", 7),
+                      org.assertj.core.groups.Tuple.tuple("heap-priority-queue", 8),
+                      org.assertj.core.groups.Tuple.tuple("trees", 9),
+                      org.assertj.core.groups.Tuple.tuple("graphs", 10),
+                      org.assertj.core.groups.Tuple.tuple("tries", 11),
+                      org.assertj.core.groups.Tuple.tuple("strings", 12),
+                      org.assertj.core.groups.Tuple.tuple("backtracking", 13),
+                      org.assertj.core.groups.Tuple.tuple("greedy", 14),
+                      org.assertj.core.groups.Tuple.tuple("dynamic-programming", 15));
             });
   }
 
