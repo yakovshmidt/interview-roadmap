@@ -3,7 +3,7 @@ version: 1
 id: material-space-complexity
 key: space-complexity
 title: Space Complexity
-summary: Coming soon.
+summary: Measure an algorithm's memory usage and reason about auxiliary space and time-space trade-offs.
 articlePath: article.md
 items: []
 resources: []

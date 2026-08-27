@@ -112,7 +112,7 @@ const publicTracks = {
           position: 1,
         },
         {
-          key: 'maps',
+          key: 'map',
           title: 'Maps from API',
           summary: 'A second topic returned by the public catalogue.',
           position: 3,
@@ -299,9 +299,16 @@ describe('Interview Roadmap routes', () => {
     expect(document.title).toBe('Page not found | Interview Roadmap');
 
     unmountMissing();
+    queryClient.setQueryData(['preview-content', 'algorithms', 'time-complexity', 1], {
+      ...foundationPreviewContent,
+      article: {
+        ...foundationPreviewContent.article,
+        title: 'Time Complexity and Big O Notation',
+      },
+    });
     renderRoute('/algorithms/time-complexity');
     expect(
-      screen.getByRole('heading', { name: 'This roadmap page does not exist.' }),
+      screen.getByRole('heading', { name: 'Time Complexity and Big O Notation' }),
     ).toBeInTheDocument();
   });
 
@@ -410,6 +417,16 @@ describe('Interview Roadmap routes', () => {
     });
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic not completed/,
+    );
+  });
+
+  it('shows a reviewed reading-only topic as complete on the roadmap', () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['material-map']));
+
+    renderRoute();
+
+    expect(screen.getByRole('link', { name: /Maps from API/ })).toHaveAccessibleName(
+      /Topic completed/,
     );
   });
 

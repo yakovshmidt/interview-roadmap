@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,66 +81,27 @@ class InterviewRoadmapApplicationTest {
 
   @Test
   void migratesTheResourceBackedCatalogueSchema() throws IOException, NoSuchAlgorithmException {
-    String foundationResourcePath =
-        jdbcTemplate.queryForObject(
+    List<SeededResource> seededResources =
+        jdbcTemplate.query(
             """
-            select version.resource_path
+            select version.resource_path, version.resource_sha256
             from learning_module_version version
             join learning_module module on module.id = version.module_id
             join learning_track track on track.id = module.track_id
             where track.key = 'algorithms'
-              and module.key = 'leetcode-problem-solving'
               and version.version_number = 1
               and version.status = 'DRAFT'
+            order by module.position
             """,
-            String.class);
-    String foundationChecksum =
-        jdbcTemplate.queryForObject(
-            """
-            select version.resource_sha256
-            from learning_module_version version
-            join learning_module module on module.id = version.module_id
-            join learning_track track on track.id = module.track_id
-            where track.key = 'algorithms'
-              and module.key = 'leetcode-problem-solving'
-              and version.version_number = 1
-              and version.status = 'DRAFT'
-            """,
-            String.class);
-    String seededResourcePath =
-        jdbcTemplate.queryForObject(
-            """
-            select version.resource_path
-            from learning_module_version version
-            join learning_module module on module.id = version.module_id
-            join learning_track track on track.id = module.track_id
-            where track.key = 'algorithms'
-              and module.key = 'arrays-and-lists'
-              and version.version_number = 1
-              and version.status = 'DRAFT'
-            """,
-            String.class);
+            (resultSet, rowNumber) ->
+                new SeededResource(
+                    resultSet.getString("resource_path"), resultSet.getString("resource_sha256")));
 
-    assertThat(foundationResourcePath)
-        .isEqualTo("curriculum/algorithms/leetcode-problem-solving/v1/material.yaml");
-    assertThat(foundationChecksum).isEqualTo(sha256ClassPathResource(foundationResourcePath));
-    String seededChecksum =
-        jdbcTemplate.queryForObject(
-            """
-            select version.resource_sha256
-            from learning_module_version version
-            join learning_module module on module.id = version.module_id
-            join learning_track track on track.id = module.track_id
-            where track.key = 'algorithms'
-              and module.key = 'arrays-and-lists'
-              and version.version_number = 1
-              and version.status = 'DRAFT'
-            """,
-            String.class);
-
-    assertThat(seededResourcePath)
-        .isEqualTo("curriculum/algorithms/arrays-and-lists/v1/material.yaml");
-    assertThat(seededChecksum).isEqualTo(sha256ClassPathResource(seededResourcePath));
+    assertThat(seededResources).hasSize(15);
+    for (SeededResource seededResource : seededResources) {
+      assertThat(seededResource.checksum())
+          .isEqualTo(sha256ClassPathResource(seededResource.path()));
+    }
 
     UUID trackId =
         jdbcTemplate.queryForObject(
@@ -220,4 +182,6 @@ class InterviewRoadmapApplicationTest {
           .formatHex(MessageDigest.getInstance("SHA-256").digest(stream.readAllBytes()));
     }
   }
+
+  private record SeededResource(String path, String checksum) {}
 }

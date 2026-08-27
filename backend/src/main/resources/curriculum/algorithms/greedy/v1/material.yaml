@@ -3,7 +3,7 @@ version: 1
 id: material-greedy
 key: greedy
 title: Greedy
-summary: Coming soon.
+summary: Recognize when locally optimal choices produce a globally optimal solution.
 articlePath: article.md
 items: []
 resources: []

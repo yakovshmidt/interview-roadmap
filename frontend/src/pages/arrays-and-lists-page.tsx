@@ -372,10 +372,13 @@ export function ArraysAndListsPage() {
                 Algorithms roadmap
               </span>
             </Link>
-            <span className="next-topic">
-              <small>Next topic</small>
-              Stack and Queue · coming soon
-            </span>
+            <Link to="/algorithms/map">
+              <span>
+                <small>Next topic</small>
+                Map
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
           </nav>
         </main>
       </div>

@@ -3,7 +3,7 @@ version: 1
 id: material-graphs
 key: graphs
 title: Graphs
-summary: Coming soon.
+summary: Represent and traverse graphs, find shortest paths, order dependencies, and detect cycles.
 articlePath: article.md
 items: []
 resources: []

@@ -3,7 +3,7 @@ version: 1
 id: material-map
 key: map
 title: Map
-summary: Coming soon.
+summary: Understand map implementations, their complexity, and the interview patterns built on key-value lookup.
 articlePath: article.md
 items: []
 resources: []

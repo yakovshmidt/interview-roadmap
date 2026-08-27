@@ -1,10 +1,6 @@
 import { ChecklistItem } from './components/checklist-item';
 import { SiteHeader } from './components/site-header';
-import {
-  foundationCheckpointIds,
-  learningMaterials,
-  readingOnlyMaterials,
-} from './content/algorithms';
+import { foundationCheckpointIds, hasTopicReader, learningMaterials } from './content/algorithms';
 import { type PublicTrack, usePublicTracks } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from './features/progress/progress';
@@ -57,9 +53,7 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
   const topics = [...track.topics]
     .filter(
       (topic) =>
-        !readingOnlyMaterials.some(
-          (material) => material.trackKey === track.key && material.topicKey === topic.key,
-        ),
+        !learningMaterials.some((material) => material.path === `/algorithms/${topic.key}`),
     )
     .sort((left, right) => left.position - right.position);
 
@@ -141,22 +135,26 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
             </div>
             <ul className="timeline-list topic-list">
               {topics.map((topic) =>
-                topic.key === 'arrays-and-lists' ? (
+                hasTopicReader(topic.key) ? (
                   <ChecklistItem
                     key={topic.key}
                     id={`topic-${topic.key}`}
                     title={topic.title}
                     description={topic.summary}
                     path={`/algorithms/${topic.key}`}
-                    checked={false}
+                    checked={
+                      topic.key !== 'arrays-and-lists' && completedIds.has(`material-${topic.key}`)
+                    }
                     onCheckedChange={setCompleted}
                   />
                 ) : (
                   <li className="timeline-item upcoming-item" key={topic.key}>
                     <span className="timeline-placeholder" aria-hidden="true" />
-                    <span>
-                      {topic.title}
-                      <small>{topic.summary} · Reader coming soon</small>
+                    <span className="upcoming-copy">
+                      <span className="item-title">{topic.title}</span>
+                      <small className="item-description">
+                        {topic.summary} · Reader coming soon
+                      </small>
                     </span>
                   </li>
                 ),
