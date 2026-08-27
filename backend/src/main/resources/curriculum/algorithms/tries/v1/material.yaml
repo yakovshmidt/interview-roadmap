@@ -1,0 +1,9 @@
+schemaVersion: 1
+version: 1
+id: material-tries
+key: tries
+title: Tries (Prefix Trees)
+summary: Coming soon.
+articlePath: article.md
+items: []
+resources: []

@@ -1,0 +1,9 @@
+schemaVersion: 1
+version: 1
+id: material-map
+key: map
+title: Map
+summary: Coming soon.
+articlePath: article.md
+items: []
+resources: []

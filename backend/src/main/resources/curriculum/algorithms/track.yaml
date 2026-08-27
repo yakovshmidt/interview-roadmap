@@ -7,4 +7,43 @@ materials:
     position: 1
   - key: arrays-and-lists
     path: arrays-and-lists/v1/material.yaml
+    position: 5
+  - key: time-complexity
+    path: time-complexity/v1/material.yaml
     position: 2
+  - key: space-complexity
+    path: space-complexity/v1/material.yaml
+    position: 3
+  - key: coding-mocks
+    path: coding-mocks/v1/material.yaml
+    position: 4
+  - key: stack-and-queue
+    path: stack-and-queue/v1/material.yaml
+    position: 7
+  - key: map
+    path: map/v1/material.yaml
+    position: 6
+  - key: heap-priority-queue
+    path: heap-priority-queue/v1/material.yaml
+    position: 8
+  - key: trees
+    path: trees/v1/material.yaml
+    position: 9
+  - key: graphs
+    path: graphs/v1/material.yaml
+    position: 10
+  - key: tries
+    path: tries/v1/material.yaml
+    position: 11
+  - key: strings
+    path: strings/v1/material.yaml
+    position: 12
+  - key: backtracking
+    path: backtracking/v1/material.yaml
+    position: 13
+  - key: greedy
+    path: greedy/v1/material.yaml
+    position: 14
+  - key: dynamic-programming
+    path: dynamic-programming/v1/material.yaml
+    position: 15

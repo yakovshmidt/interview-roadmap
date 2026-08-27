@@ -1,0 +1,9 @@
+schemaVersion: 1
+version: 1
+id: material-strings
+key: strings
+title: Strings
+summary: This topic is planned and will be added when its learning material is ready.
+articlePath: article.md
+items: []
+resources: []
