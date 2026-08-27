@@ -22,6 +22,22 @@ docs/      Product and architecture documentation
 The first version is intentionally structured as a modular monolith: one Java
 backend, one PostgreSQL database, and one independently built frontend.
 
+## Run locally with Docker
+
+```bash
+test -f .env || cp .env.example .env
+docker compose up --build --wait
+```
+
+Open `http://127.0.0.1:5173`. The backend health endpoint is available at
+`http://127.0.0.1:8080/actuator/health`.
+
+If a default port is already in use, change `POSTGRES_PORT`, `BACKEND_PORT`, or
+`FRONTEND_PORT` in `.env` before starting the stack, and substitute the configured
+frontend or backend port in the URLs above.
+
+Stop the stack with `docker compose down`. PostgreSQL data remains in the named volume.
+
 ## Planning documents
 
 - [Architecture overview](docs/architecture.md)

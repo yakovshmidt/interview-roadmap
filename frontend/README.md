@@ -8,7 +8,8 @@ still stored only in this browser.
 
 Requirements: Node.js 22.13 or newer.
 
-Start the backend first, following its [local run instructions](../backend/README.md). Then run:
+To run the complete stack with one command, follow the root README. For Vite development, start
+the backend first using its [local run instructions](../backend/README.md), then run:
 
 ```bash
 cd frontend
