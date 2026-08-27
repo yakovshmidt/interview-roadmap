@@ -3,7 +3,7 @@ version: 1
 id: material-trees
 key: trees
 title: Trees
-summary: Coming soon.
+summary: Explore tree structure, DFS and BFS traversals, binary search trees, and their complexity.
 articlePath: article.md
 items: []
 resources: []

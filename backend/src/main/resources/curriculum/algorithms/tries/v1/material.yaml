@@ -3,7 +3,7 @@ version: 1
 id: material-tries
 key: tries
 title: Tries (Prefix Trees)
-summary: Coming soon.
+summary: Build prefix trees for efficient word insertion, lookup, deletion, and prefix search.
 articlePath: article.md
 items: []
 resources: []

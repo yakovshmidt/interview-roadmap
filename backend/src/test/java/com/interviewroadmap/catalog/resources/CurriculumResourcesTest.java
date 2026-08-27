@@ -52,9 +52,8 @@ class CurriculumResourcesTest {
             "backtracking",
             "greedy",
             "dynamic-programming");
-    List<String> placeholderKeys =
+    List<String> importedArticleKeys =
         List.of(
-            "strings",
             "time-complexity",
             "space-complexity",
             "coding-mocks",
@@ -67,13 +66,17 @@ class CurriculumResourcesTest {
             "backtracking",
             "greedy",
             "dynamic-programming");
-    for (String key : placeholderKeys) {
-      Map<String, Object> placeholder =
+    for (String key : importedArticleKeys) {
+      Map<String, Object> importedMaterial =
           readYaml("curriculum/algorithms/" + key + "/v1/material.yaml");
-      assertThat(placeholder).containsEntry("key", key).containsEntry("articlePath", "article.md");
+      assertThat(importedMaterial)
+          .containsEntry("key", key)
+          .containsEntry("articlePath", "article.md");
       assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
-          .contains("## Coming soon");
+          .doesNotContain("Coming soon")
+          .hasSizeGreaterThan(500);
     }
+    assertThat(readText("curriculum/algorithms/strings/v1/article.md")).contains("## Coming soon");
 
     assertThat(foundation)
         .containsEntry("schemaVersion", 1)

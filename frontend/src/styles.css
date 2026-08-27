@@ -502,6 +502,11 @@ input[type='checkbox']:focus-visible {
   font-size: 0.94rem;
 }
 
+.upcoming-copy {
+  min-width: 0;
+  padding: 9px 8px 9px 0;
+}
+
 .timeline-placeholder {
   position: relative;
   z-index: 1;

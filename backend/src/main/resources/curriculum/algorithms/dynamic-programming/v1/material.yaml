@@ -3,7 +3,7 @@ version: 1
 id: material-dynamic-programming
 key: dynamic-programming
 title: Dynamic Programming (optional)
-summary: Coming soon.
+summary: Solve overlapping subproblems once and reuse their results across common dynamic-programming patterns.
 articlePath: article.md
 items: []
 resources: []

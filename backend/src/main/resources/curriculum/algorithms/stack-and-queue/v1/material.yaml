@@ -3,7 +3,7 @@ version: 1
 id: material-stack-and-queue
 key: stack-and-queue
 title: Stack and Queue
-summary: Coming soon.
+summary: Learn stacks, queues, deques, and the monotonic structures used in common interview patterns.
 articlePath: article.md
 items: []
 resources: []

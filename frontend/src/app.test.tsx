@@ -299,9 +299,16 @@ describe('Interview Roadmap routes', () => {
     expect(document.title).toBe('Page not found | Interview Roadmap');
 
     unmountMissing();
+    queryClient.setQueryData(['preview-content', 'algorithms', 'time-complexity', 1], {
+      ...foundationPreviewContent,
+      article: {
+        ...foundationPreviewContent.article,
+        title: 'Time Complexity and Big O Notation',
+      },
+    });
     renderRoute('/algorithms/time-complexity');
     expect(
-      screen.getByRole('heading', { name: 'This roadmap page does not exist.' }),
+      screen.getByRole('heading', { name: 'Time Complexity and Big O Notation' }),
     ).toBeInTheDocument();
   });
 

@@ -3,7 +3,7 @@ version: 1
 id: material-time-complexity
 key: time-complexity
 title: Time Complexity and Big O Notation
-summary: Coming soon.
+summary: Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.
 articlePath: article.md
 items: []
 resources: []

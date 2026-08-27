@@ -3,7 +3,7 @@ version: 1
 id: material-backtracking
 key: backtracking
 title: Backtracking
-summary: Coming soon.
+summary: Explore choices systematically with choose, explore, unchoose, and early pruning.
 articlePath: article.md
 items: []
 resources: []
