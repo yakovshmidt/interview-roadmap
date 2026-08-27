@@ -79,6 +79,26 @@ const previewContent = {
   })),
 };
 
+const foundationPreviewContent = {
+  article: {
+    title: 'How to Solve LeetCode Problems Effectively',
+    summary: 'A repeatable problem-solving process.',
+    markdown: [
+      '## Before you start',
+      'Start with a deliberate process.',
+      '## Problem-solving framework',
+      '### Read constraints (5 minutes)',
+      'Understand the inputs and outputs.',
+      '## Wrapping up',
+      'Train for speed, accuracy, and clarity.',
+    ].join('\n\n'),
+  },
+  problems: [],
+  quiz: null,
+  outroMarkdown: null,
+  resources: [],
+};
+
 const publicTracks = {
   tracks: [
     {
@@ -86,16 +106,22 @@ const publicTracks = {
       title: 'Algorithms',
       topics: [
         {
+          key: 'leetcode-problem-solving',
+          title: 'How to Solve LeetCode Problems Effectively',
+          summary: 'A foundation article returned by the public catalogue.',
+          position: 1,
+        },
+        {
           key: 'maps',
           title: 'Maps from API',
           summary: 'A second topic returned by the public catalogue.',
-          position: 2,
+          position: 3,
         },
         {
           key: 'arrays-and-lists',
           title: 'Arrays & Lists from API',
           summary: 'A topic summary returned by the public catalogue.',
-          position: 1,
+          position: 2,
         },
       ],
     },
@@ -127,13 +153,24 @@ describe('Interview Roadmap routes', () => {
       'fetch',
       vi.fn((input: string) =>
         Promise.resolve(
-          jsonResponse(input === '/api/v1/public/tracks' ? publicTracks : previewContent),
+          jsonResponse(
+            input === '/api/v1/public/tracks'
+              ? publicTracks
+              : input ===
+                  '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving/versions/1'
+                ? foundationPreviewContent
+                : previewContent,
+          ),
         ),
       ),
     );
     queryClient.setQueryData(
       ['preview-content', 'algorithms', 'arrays-and-lists', 1],
       previewContent,
+    );
+    queryClient.setQueryData(
+      ['preview-content', 'algorithms', 'leetcode-problem-solving', 1],
+      foundationPreviewContent,
     );
     queryClient.setQueryData(['public-tracks'], publicTracks.tracks);
   });
@@ -185,6 +222,32 @@ describe('Interview Roadmap routes', () => {
     ).toHaveAttribute('max', '22');
   });
 
+  it('opens the reading-only foundation article and persists its review check', async () => {
+    const { router } = renderRoute();
+
+    fireEvent.click(
+      screen.getByRole('link', { name: /How to Solve LeetCode Problems Effectively/ }),
+    );
+
+    const heading = await screen.findByRole('heading', {
+      name: 'How to Solve LeetCode Problems Effectively',
+    });
+    expect(router.state.location.pathname).toBe('/algorithms/leetcode-problem-solving');
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(screen.getByText(/0\/1 article reviewed/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Knowledge check' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Solve the selected problems' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Article reviewed' }));
+
+    expect(screen.getByText(/1\/1 article reviewed/)).toBeInTheDocument();
+    expect(window.localStorage.getItem(storageKey)).toContain('material-leetcode-problem-solving');
+  });
+
   it('renders the reader article with accessible code and table context', () => {
     renderRoute('/algorithms/arrays-and-lists');
 
@@ -225,15 +288,21 @@ describe('Interview Roadmap routes', () => {
   });
 
   it('supports direct topic and not-found routes', () => {
-    const { unmount } = renderRoute('/algorithms/arrays-and-lists');
+    const { unmount: unmountArrays } = renderRoute('/algorithms/arrays-and-lists');
     expect(screen.getByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
 
-    unmount();
-    renderRoute('/missing');
+    unmountArrays();
+    const { unmount: unmountMissing } = renderRoute('/missing');
     expect(
       screen.getByRole('heading', { name: 'This roadmap page does not exist.' }),
     ).toBeInTheDocument();
     expect(document.title).toBe('Page not found | Interview Roadmap');
+
+    unmountMissing();
+    renderRoute('/algorithms/time-complexity');
+    expect(
+      screen.getByRole('heading', { name: 'This roadmap page does not exist.' }),
+    ).toBeInTheDocument();
   });
 
   it('falls back to the page heading for malformed or unknown fragments', async () => {
@@ -310,7 +379,7 @@ describe('Interview Roadmap routes', () => {
   it('resets only the topic after confirmation', async () => {
     window.localStorage.setItem(
       storageKey,
-      JSON.stringify(['material-effective-leetcode', 'problem-fixture-2']),
+      JSON.stringify(['material-leetcode-problem-solving', 'problem-fixture-2']),
     );
     const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderRoute('/algorithms/arrays-and-lists');
@@ -323,7 +392,9 @@ describe('Interview Roadmap routes', () => {
 
     expect(screen.getByRole('checkbox', { name: /66. Plus One/ })).not.toBeChecked();
     await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toContain('material-effective-leetcode');
+      expect(window.localStorage.getItem(storageKey)).toContain(
+        'material-leetcode-problem-solving',
+      );
       expect(window.localStorage.getItem(storageKey)).not.toContain('problem-plus-one');
     });
   });
@@ -345,7 +416,7 @@ describe('Interview Roadmap routes', () => {
   it('clears all local progress from the roadmap only after confirmation', async () => {
     window.localStorage.setItem(
       storageKey,
-      JSON.stringify(['material-effective-leetcode', 'problem-fixture-2']),
+      JSON.stringify(['material-leetcode-problem-solving', 'problem-fixture-2']),
     );
     const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderRoute();
@@ -453,7 +524,14 @@ describe('Interview Roadmap routes', () => {
     queryClient.clear();
     const fetchMock = vi.fn((input: string) =>
       Promise.resolve(
-        jsonResponse(input === '/api/v1/public/tracks' ? publicTracks : previewContent),
+        jsonResponse(
+          input === '/api/v1/public/tracks'
+            ? publicTracks
+            : input ===
+                '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving/versions/1'
+              ? foundationPreviewContent
+              : previewContent,
+        ),
       ),
     );
     vi.stubGlobal('fetch', fetchMock);

@@ -40,11 +40,14 @@ export type TopicContentPreview = {
   }[];
 };
 
-const topicContentPreviewPath =
-  '/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1';
-
-async function fetchTopicContentPreview(): Promise<TopicContentPreview> {
-  const response = await fetch(topicContentPreviewPath);
+async function fetchTopicContentPreview(
+  trackKey: string,
+  topicKey: string,
+  version: number,
+): Promise<TopicContentPreview> {
+  const response = await fetch(
+    `/api/v1/preview/tracks/${trackKey}/topics/${topicKey}/versions/${String(version)}`,
+  );
 
   if (!response.ok) {
     throw new Error(`Content request failed with ${String(response.status)}`);
@@ -53,9 +56,13 @@ async function fetchTopicContentPreview(): Promise<TopicContentPreview> {
   return (await response.json()) as TopicContentPreview;
 }
 
-export function useArraysAndListsContent() {
+export function useTopicContentPreview(trackKey: string, topicKey: string, version: number) {
   return useQuery({
-    queryKey: ['preview-content', 'algorithms', 'arrays-and-lists', 1],
-    queryFn: fetchTopicContentPreview,
+    queryKey: ['preview-content', trackKey, topicKey, version],
+    queryFn: () => fetchTopicContentPreview(trackKey, topicKey, version),
   });
+}
+
+export function useArraysAndListsContent() {
+  return useTopicContentPreview('algorithms', 'arrays-and-lists', 1);
 }

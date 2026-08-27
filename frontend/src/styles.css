@@ -552,6 +552,12 @@ footer p {
   padding: 48px 0 88px;
 }
 
+.reading-only-page {
+  width: min(100% - 40px, 720px);
+  margin: 0 auto;
+  padding: 42px 0 80px;
+}
+
 .reader-sidebar {
   min-width: 0;
   border-right: 1px solid var(--line);
