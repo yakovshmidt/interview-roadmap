@@ -4,12 +4,13 @@ Java 25 and Spring Boot backend for Interview Roadmap.
 
 ## Run locally
 
-Create the local-only database values on first setup, start PostgreSQL, then run Spring
-Boot. The first command preserves an existing `../.env` file:
+To run PostgreSQL, backend, and frontend together, follow the root README. For IDE development,
+start only PostgreSQL and then run Spring Boot. The first command preserves an existing `../.env`
+file:
 
 ```bash
 test -f ../.env || cp ../.env.example ../.env
-docker compose -f ../compose.yaml up -d --wait
+docker compose -f ../compose.yaml up -d --wait postgres
 set -a && source ../.env && set +a
 SPRING_PROFILES_ACTIVE=local DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT}/${POSTGRES_DB}" \
   DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" \

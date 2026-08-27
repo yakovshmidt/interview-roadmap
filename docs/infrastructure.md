@@ -5,7 +5,7 @@
 The project starts with three environment shapes:
 
 ```text
-Local       Docker Compose for PostgreSQL; apps run from IDE/Vite
+Local       Docker Compose for PostgreSQL, Spring Boot, and Vite; IDE runs remain available
 CI          Ephemeral PostgreSQL through Testcontainers; no shared environment
 Production  Docker Compose on one VPS behind Caddy
 ```
@@ -26,9 +26,9 @@ Browser
 └── PostgreSQL                   Docker network / explicit localhost dev port
 ```
 
-The local Compose file initially starts PostgreSQL only. Application containers
-are added later for production parity and smoke testing; normal development
-remains fast from IntelliJ and Vite.
+The local Compose file starts PostgreSQL, Spring Boot, and Vite with one command. Host ports bind
+only to loopback. Developers can still start only PostgreSQL and run the applications from IntelliJ
+and Vite for a faster edit cycle.
 
 ## Production topology
 
