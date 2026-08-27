@@ -5,12 +5,36 @@ export type LearningMaterial = {
   readonly path?: string;
 };
 
-export const learningMaterials: readonly LearningMaterial[] = [
+export type ReadingOnlyMaterial = LearningMaterial & {
+  readonly trackKey: string;
+  readonly topicKey: string;
+  readonly version: number;
+  readonly section: string;
+  readonly next: {
+    readonly title: string;
+    readonly path: string;
+  };
+};
+
+export const readingOnlyMaterials: readonly ReadingOnlyMaterial[] = [
   {
-    id: 'material-effective-leetcode',
+    id: 'material-leetcode-problem-solving',
     title: 'How to Solve LeetCode Problems Effectively',
     description: 'A repeatable way to understand, plan, implement, and review a solution.',
+    path: '/algorithms/leetcode-problem-solving',
+    trackKey: 'algorithms',
+    topicKey: 'leetcode-problem-solving',
+    version: 1,
+    section: 'Interview foundations',
+    next: {
+      title: 'Arrays & Lists',
+      path: '/algorithms/arrays-and-lists',
+    },
   },
+];
+
+export const learningMaterials: readonly LearningMaterial[] = [
+  ...readingOnlyMaterials,
   {
     id: 'material-time-complexity',
     title: 'Time Complexity and Big O Notation',

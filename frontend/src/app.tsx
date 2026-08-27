@@ -1,6 +1,10 @@
 import { ChecklistItem } from './components/checklist-item';
 import { SiteHeader } from './components/site-header';
-import { foundationCheckpointIds, learningMaterials } from './content/algorithms';
+import {
+  foundationCheckpointIds,
+  learningMaterials,
+  readingOnlyMaterials,
+} from './content/algorithms';
 import { type PublicTrack, usePublicTracks } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from './features/progress/progress';
@@ -50,7 +54,14 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
   const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
   const completedCount = countCompleted(completedIds, roadmapCheckpointIds);
   const progressPercent = calculateProgressPercent(completedCount, roadmapCheckpointIds.length);
-  const topics = [...track.topics].sort((left, right) => left.position - right.position);
+  const topics = [...track.topics]
+    .filter(
+      (topic) =>
+        !readingOnlyMaterials.some(
+          (material) => material.trackKey === track.key && material.topicKey === topic.key,
+        ),
+    )
+    .sort((left, right) => left.position - right.position);
 
   const resetProgress = () => {
     const confirmed = window.confirm('Reset Start here progress on this device?');
