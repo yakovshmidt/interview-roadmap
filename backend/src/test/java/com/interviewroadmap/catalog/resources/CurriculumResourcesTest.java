@@ -8,6 +8,9 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +55,13 @@ class CurriculumResourcesTest {
             "backtracking",
             "greedy",
             "dynamic-programming");
+    String catalogueSeed = readText("db/migration/V2__seed_algorithms_resource_catalogue.sql");
+    for (Map<String, Object> materialReference : materials) {
+      String materialPath = "curriculum/algorithms/" + materialReference.get("path");
+      String expectedSeedEntry =
+          "'" + materialPath + "',\n      '" + sha256(readText(materialPath)) + "'";
+      assertThat(catalogueSeed).contains(expectedSeedEntry);
+    }
     List<String> importedArticleKeys =
         List.of(
             "time-complexity",
@@ -66,6 +76,16 @@ class CurriculumResourcesTest {
             "backtracking",
             "greedy",
             "dynamic-programming");
+    Map<String, Integer> structuredProblemCounts =
+        Map.of(
+            "backtracking", 7,
+            "graphs", 12,
+            "greedy", 9,
+            "heap-priority-queue", 13,
+            "map", 13,
+            "stack-and-queue", 29,
+            "trees", 13,
+            "tries", 7);
     for (String key : importedArticleKeys) {
       Map<String, Object> importedMaterial =
           readYaml("curriculum/algorithms/" + key + "/v1/material.yaml");
@@ -75,6 +95,23 @@ class CurriculumResourcesTest {
       assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
           .doesNotContain("Coming soon")
           .hasSizeGreaterThan(500);
+
+      Integer expectedProblemCount = structuredProblemCounts.get(key);
+      if (expectedProblemCount != null) {
+        List<Map<String, Object>> structuredProblems = maps(importedMaterial.get("items"));
+        assertThat(structuredProblems).hasSize(expectedProblemCount);
+        assertThat(structuredProblems)
+            .extracting(problem -> problem.get("position"))
+            .containsExactlyElementsOf(range(1, expectedProblemCount));
+        assertThat(structuredProblems)
+            .extracting(problem -> problem.get("type"))
+            .containsOnly("PROBLEM");
+        assertThat(structuredProblems)
+            .extracting(problem -> problem.get("requirement"))
+            .allMatch(Set.of("REQUIRED", "OPTIONAL")::contains);
+        assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
+            .doesNotContain("Practice Problems");
+      }
     }
     assertThat(readText("curriculum/algorithms/strings/v1/article.md")).contains("## Coming soon");
 
@@ -153,6 +190,16 @@ class CurriculumResourcesTest {
 
   private List<Integer> range(int first, int last) {
     return IntStream.rangeClosed(first, last).boxed().toList();
+  }
+
+  private String sha256(String content) {
+    try {
+      byte[] digest =
+          MessageDigest.getInstance("SHA-256").digest(content.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(digest);
+    } catch (NoSuchAlgorithmException exception) {
+      throw new AssertionError(exception);
+    }
   }
 
   private ClassPathResource resource(String path) {

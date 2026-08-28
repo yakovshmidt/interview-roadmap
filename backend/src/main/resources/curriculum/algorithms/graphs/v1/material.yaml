@@ -5,5 +5,101 @@ key: graphs
 title: Graphs
 summary: Represent and traverse graphs, find shortest paths, order dependencies, and detect cycles.
 articlePath: article.md
-items: []
+items:
+  - id: problem-find-if-path-exists-in-graph
+    type: PROBLEM
+    position: 1
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "1971. Find if Path Exists in Graph"
+    url: https://leetcode.com/problems/find-if-path-exists-in-graph
+  - id: problem-find-center-of-star-graph
+    type: PROBLEM
+    position: 2
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "1791. Find Center of Star Graph"
+    url: https://leetcode.com/problems/find-center-of-star-graph
+  - id: problem-find-the-town-judge
+    type: PROBLEM
+    position: 3
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "997. Find the Town Judge"
+    url: https://leetcode.com/problems/find-the-town-judge
+  - id: problem-course-schedule
+    type: PROBLEM
+    position: 4
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "207. Course Schedule"
+    url: https://leetcode.com/problems/course-schedule
+  - id: problem-course-schedule-ii
+    type: PROBLEM
+    position: 5
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "210. Course Schedule II"
+    url: https://leetcode.com/problems/course-schedule-ii/
+  - id: problem-find-the-celebrity
+    type: PROBLEM
+    position: 6
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "277. Find the Celebrity"
+    url: https://leetcode.com/problems/find-the-celebrity
+  - id: problem-evaluate-division
+    type: PROBLEM
+    position: 7
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "399. Evaluate Division"
+    url: https://leetcode.com/problems/evaluate-division
+  - id: problem-number-of-provinces
+    type: PROBLEM
+    position: 8
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "547. Number of Provinces"
+    url: https://leetcode.com/problems/number-of-provinces
+  - id: problem-clone-graph
+    type: PROBLEM
+    position: 9
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "133. Clone Graph"
+    url: https://leetcode.com/problems/clone-graph
+  - id: problem-detonate-the-maximum-bombs
+    type: PROBLEM
+    position: 10
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "2101. Detonate the Maximum Bombs"
+    url: https://leetcode.com/problems/detonate-the-maximum-bombs
+  - id: problem-cheapest-flights-within-k-stops
+    type: PROBLEM
+    position: 11
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "787. Cheapest Flights Within K Stops"
+    url: https://leetcode.com/problems/cheapest-flights-within-k-stops
+  - id: problem-is-graph-bipartite
+    type: PROBLEM
+    position: 12
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "785. Is Graph Bipartite?"
+    url: https://leetcode.com/problems/is-graph-bipartite
 resources: []

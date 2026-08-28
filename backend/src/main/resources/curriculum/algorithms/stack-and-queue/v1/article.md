@@ -213,43 +213,6 @@ This ordering allows us to efficiently track **minimum or maximum values** over 
 - Overall complexity → **O(N)** for an array of length `N`.
 - The `while` loop inside the iteration does not increase complexity because every element is processed at most twice.
 
-# 🎯 Practice Problems
-
-### 🎾 Easy
-
-1. [20. Valid Parentheses](https://leetcode.com/problems/valid-parentheses/)
-2. [225. Implement Stack using Queues](https://leetcode.com/problems/implement-stack-using-queues/)
-3. [232. Implement Queue using Stacks](https://leetcode.com/problems/implement-queue-using-stacks/description/)
-4. [346. Moving Average from Data Stream](https://leetcode.com/problems/moving-average-from-data-stream/description/)
-5. [1047. Remove All Adjacent Duplicates In String](https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/description/)
-6. [844. Backspace String Compare](https://leetcode.com/problems/backspace-string-compare/description/)
-7. [144. Binary Tree Preorder Traversal](https://leetcode.com/problems/binary-tree-preorder-traversal/description/)
-8. [145. Binary Tree Postorder Traversal](https://leetcode.com/problems/binary-tree-postorder-traversal/description/)
-9. [589. N-ary Tree Preorder Traversal](https://leetcode.com/problems/n-ary-tree-preorder-traversal/description/)
-10. [590. N-ary Tree Postorder Traversal](https://leetcode.com/problems/n-ary-tree-postorder-traversal/description/)
-
-### 🏀 Medium
-
-1. [155. Min Stack](https://leetcode.com/problems/min-stack/description/)
-2. [739. Daily Temperatures](https://leetcode.com/problems/daily-temperatures/)
-3. [496. Next Greater Element I](https://leetcode.com/problems/next-greater-element-i/description/)
-4. [503. Next Greater Element II](https://leetcode.com/problems/next-greater-element-ii/description/)
-5. [150. Evaluate Reverse Polish Notation](https://leetcode.com/problems/evaluate-reverse-polish-notation/)
-6. [1381. Design a Stack With Increment Operation](https://leetcode.com/problems/design-a-stack-with-increment-operation/description/)
-7. [341. Flatten Nested List Iterator](https://leetcode.com/problems/flatten-nested-list-iterator/description/)
-8. [622. Design Circular Queue](https://leetcode.com/problems/design-circular-queue/)
-9. [641. Design Circular Deque](https://leetcode.com/problems/design-circular-deque/description/)
-10. [114. Flatten Binary Tree to Linked List](https://leetcode.com/problems/flatten-binary-tree-to-linked-list/description/)
-11. [944. Validate Stack Sequences](https://leetcode.com/problems/validate-stack-sequences/)
-12. [1111. Maximum Nesting Depth of Two Valid Parentheses Strings](https://leetcode.com/problems/maximum-nesting-depth-of-two-valid-parentheses-strings/description/)
-13. [1541. Minimum Insertions to Balance a Parentheses String](https://leetcode.com/problems/minimum-insertions-to-balance-a-parentheses-string/)
-14. [1441. Build an Array With Stack Operations](https://leetcode.com/problems/build-an-array-with-stack-operations/)
-15. [1019. Next Greater Node In Linked List](https://leetcode.com/problems/next-greater-node-in-linked-list/)
-16. [856. Score of Parentheses](https://leetcode.com/problems/score-of-parentheses/)
-17. [1190. Reverse Substrings Between Each Pair of Parentheses](https://leetcode.com/problems/reverse-substrings-between-each-pair-of-parentheses/)
-18. [1670. Design Front Middle Back Queue](https://leetcode.com/problems/design-front-middle-back-queue/)
-19. [281. Zigzag Iterator](https://leetcode.com/problems/zigzag-iterator/)
-
 # Wrapping Up
 
 Stacks and queues may look simple, but they appear everywhere in interview problems.

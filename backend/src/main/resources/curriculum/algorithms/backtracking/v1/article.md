@@ -252,25 +252,6 @@ void generateSubsets(List<Integer> nums, List<Integer> path, int index, List<Lis
 - Backtracking **explicitly undoes choices** to explore alternative paths.
 - Recursion without backtracking often **doesn’t explore multiple paths**; it solves a **single solution**.
 
-## Practice Problems
-
-### 🐉 Easy
-
-### 🦧 Medium
-
-1. [78. Subsets](https://leetcode.com/problems/subsets/)
-2. [46. Permutations](https://leetcode.com/problems/permutations/)
-3. [39. Combination Sum](https://leetcode.com/problems/combination-sum/)
-4. [79. Word Search](https://leetcode.com/problems/word-search/description/)
-
-### 🐲 Hard
-
-1. [37. Sudoku Solver](https://leetcode.com/problems/sudoku-solver/)
-2. [51. N-Queens](https://leetcode.com/problems/n-queens/)
-3. [212. Word Search II](https://leetcode.com/problems/word-search-ii/)
-
----
-
 # 🎯 Wrapping Up
 
 Backtracking is about **structured exploration, choice, recursion, and undoing decisions**:
