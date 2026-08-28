@@ -450,7 +450,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByRole('button', { name: 'Reset Start here progress' })).toBeDisabled();
   });
 
-  it('opens the curriculum dialog with unique labels and focuses a selected section', async () => {
+  it('opens the curriculum dialog with unique labels and no duplicate page outline', () => {
     renderRoute('/algorithms/arrays-and-lists');
 
     const curriculumButton = screen.getByRole('button', { name: 'Curriculum' });
@@ -461,21 +461,18 @@ describe('Interview Roadmap routes', () => {
     expect(document.body).toHaveClass('dialog-open');
     expect(document.querySelectorAll('#sidebar-curriculum-foundations-title')).toHaveLength(1);
     expect(document.querySelectorAll('#dialog-curriculum-foundations-title')).toHaveLength(1);
-
-    fireEvent.click(within(dialog).getByRole('link', { name: 'Practice' }));
-
-    await waitFor(() => {
-      expect(dialog).not.toBeVisible();
-      expect(screen.getByRole('heading', { name: 'Solve the selected problems' })).toHaveFocus();
-    });
-    expect(document.body).not.toHaveClass('dialog-open');
+    expect(
+      within(dialog).queryByRole('navigation', { name: 'On this page' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('moves focus from the desktop outline to the selected section', async () => {
+  it('moves focus from the article outline to the selected section', async () => {
     renderRoute('/algorithms/arrays-and-lists');
 
-    const sidebar = screen.getByRole('complementary');
-    fireEvent.click(within(sidebar).getByRole('link', { name: 'Practice' }));
+    const articleOutline = screen.getByRole('navigation', { name: 'On this page' });
+    fireEvent.click(
+      within(articleOutline).getByRole('link', { name: 'Solve the selected problems' }),
+    );
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Solve the selected problems' })).toHaveFocus();

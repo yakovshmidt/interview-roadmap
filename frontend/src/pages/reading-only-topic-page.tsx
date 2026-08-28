@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router';
 
 import { SiteHeader } from '../components/site-header';
 import { readingOnlyMaterials } from '../content/algorithms';
+import { ArticleTableOfContents } from '../features/content/article-table-of-contents';
 import { MarkdownArticle } from '../features/content/markdown-article';
+import { extractMarkdownHeadings } from '../features/content/markdown-headings';
 import { useTopicContentPreview } from '../features/content/topic-content-preview';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent } from '../features/progress/progress';
@@ -68,6 +70,7 @@ function ReadingOnlyTopic({
   }
 
   const content = contentQuery.data;
+  const articleHeadings = extractMarkdownHeadings(content.article.markdown);
   const resetProgress = () => {
     if (window.confirm('Reset this article progress on this device?')) {
       clearCompleted([material.id]);
@@ -124,8 +127,10 @@ function ReadingOnlyTopic({
           </section>
         </header>
 
+        <ArticleTableOfContents headings={articleHeadings} />
+
         <article className="prose">
-          <MarkdownArticle markdown={content.article.markdown} />
+          <MarkdownArticle markdown={content.article.markdown} headings={articleHeadings} />
         </article>
 
         <section className="theory-completion" aria-labelledby="article-completion-title">
