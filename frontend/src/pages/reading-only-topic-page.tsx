@@ -1,16 +1,28 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 
+import { PracticeItem } from '../components/practice-item';
+import { ResourceItem } from '../components/resource-item';
 import { SiteHeader } from '../components/site-header';
 import { readingOnlyMaterials } from '../content/algorithms';
 import { ArticleTableOfContents } from '../features/content/article-table-of-contents';
 import { MarkdownArticle } from '../features/content/markdown-article';
-import { extractMarkdownHeadings } from '../features/content/markdown-headings';
+import {
+  type ArticleHeading,
+  extractMarkdownHeadings,
+} from '../features/content/markdown-headings';
 import { useTopicContentPreview } from '../features/content/topic-content-preview';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
-import { calculateProgressPercent } from '../features/progress/progress';
+import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
+import {
+  getScopedTopicCheckpointId,
+  getTopicCompletionCheckpointId,
+  getTopicCheckpointSets,
+} from '../features/progress/topic-checkpoints';
 import { useLocalProgress } from '../features/progress/use-local-progress';
 import { NotFoundPage } from './not-found-page';
+
+const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
 
 export function ReadingOnlyTopicPage() {
   const { topicKey } = useParams();
@@ -37,8 +49,22 @@ function ReadingOnlyTopic({
     material.version,
   );
   const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
-  const completedCount = completedIds.has(material.id) ? 1 : 0;
-  const progressPercent = calculateProgressPercent(completedCount, 1);
+  const toItemCheckpointId = (itemId: string) => getScopedTopicCheckpointId(material.id, itemId);
+  const topicCheckpoints =
+    contentQuery.data === undefined
+      ? { all: [], required: [], optional: [] }
+      : getTopicCheckpointSets(contentQuery.data, material.id, toItemCheckpointId);
+  const requiredCompletedCount = countCompleted(completedIds, topicCheckpoints.required);
+  const optionalCompletedCount = countCompleted(completedIds, topicCheckpoints.optional);
+  const topicCompletedCount = countCompleted(completedIds, topicCheckpoints.all);
+  const topicCompletionCheckpointId = getTopicCompletionCheckpointId(material.id);
+  const isTopicComplete =
+    topicCheckpoints.required.length > 0 &&
+    requiredCompletedCount === topicCheckpoints.required.length;
+  const progressPercent = calculateProgressPercent(
+    requiredCompletedCount,
+    topicCheckpoints.required.length,
+  );
 
   useEffect(() => {
     if (contentQuery.data !== undefined) {
@@ -47,6 +73,12 @@ function ReadingOnlyTopic({
       });
     }
   }, [contentQuery.data]);
+
+  useEffect(() => {
+    if (contentQuery.data !== undefined) {
+      setCompleted(topicCompletionCheckpointId, isTopicComplete);
+    }
+  }, [contentQuery.data, isTopicComplete, setCompleted, topicCompletionCheckpointId]);
 
   if (contentQuery.isPending) {
     return (
@@ -71,9 +103,23 @@ function ReadingOnlyTopic({
 
   const content = contentQuery.data;
   const articleHeadings = extractMarkdownHeadings(content.article.markdown);
+  const hasStructuredChecklists = content.problems.length > 0 || content.resources.length > 0;
+  const tableOfContentsHeadings: ArticleHeading[] = [
+    ...articleHeadings,
+    ...(content.problems.length > 0
+      ? [{ id: 'practice-title', label: 'Solve the selected problems', level: 2 }]
+      : []),
+    ...(content.resources.length > 0
+      ? [{ id: 'resources-title', label: 'Extra materials', level: 2 }]
+      : []),
+  ];
   const resetProgress = () => {
-    if (window.confirm('Reset this article progress on this device?')) {
-      clearCompleted([material.id]);
+    const prompt = hasStructuredChecklists
+      ? `Reset ${content.article.title} progress on this device?`
+      : 'Reset this article progress on this device?';
+
+    if (window.confirm(prompt)) {
+      clearCompleted([...topicCheckpoints.all, topicCompletionCheckpointId]);
     }
   };
 
@@ -101,33 +147,50 @@ function ReadingOnlyTopic({
           <section className="topic-progress" aria-labelledby="topic-progress-title">
             <div className="topic-progress-copy">
               <div>
-                <p id="topic-progress-title">Article progress</p>
+                <p id="topic-progress-title">
+                  {hasStructuredChecklists ? 'Topic progress' : 'Article progress'}
+                </p>
                 <p className="topic-progress-status" aria-live="polite">
                   <strong>{progressPercent}% complete</strong>
                   <span aria-hidden="true"> · </span>
-                  {completedCount}/1 article reviewed
+                  {hasStructuredChecklists ? (
+                    <>
+                      {requiredCompletedCount}/{topicCheckpoints.required.length} required
+                      {topicCheckpoints.optional.length > 0 ? (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          {optionalCompletedCount}/{topicCheckpoints.optional.length} optional
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>{requiredCompletedCount}/1 article reviewed</>
+                  )}
                 </p>
               </div>
               <button
                 className="reset-button topic-reset"
                 type="button"
-                disabled={completedCount === 0}
+                aria-label={
+                  hasStructuredChecklists ? 'Reset topic progress' : 'Reset article progress'
+                }
+                disabled={topicCompletedCount === 0}
                 onClick={resetProgress}
               >
-                Reset article
+                {hasStructuredChecklists ? 'Reset topic' : 'Reset article'}
               </button>
             </div>
             <progress
-              value={completedCount}
-              max={1}
-              aria-label={`${material.title} article progress`}
+              value={requiredCompletedCount}
+              max={topicCheckpoints.required.length}
+              aria-label={`${material.title} ${hasStructuredChecklists ? 'topic' : 'article'} progress`}
             >
               {progressPercent}%
             </progress>
           </section>
         </header>
 
-        <ArticleTableOfContents headings={articleHeadings} />
+        <ArticleTableOfContents headings={tableOfContentsHeadings} />
 
         <article className="prose">
           <MarkdownArticle markdown={content.article.markdown} headings={articleHeadings} />
@@ -150,6 +213,74 @@ function ReadingOnlyTopic({
             </span>
           </label>
         </section>
+
+        {content.problems.length > 0 ? (
+          <section className="topic-section" id="practice" aria-labelledby="practice-title">
+            <header className="topic-section-heading">
+              <p>Practice</p>
+              <h2 id="practice-title" tabIndex={-1}>
+                Solve the selected problems
+              </h2>
+              <p>
+                Opening LeetCode does not mark a problem complete. Check it only after you have
+                solved and reviewed your approach.
+              </p>
+            </header>
+
+            {practiceSourceGroups.map((sourceGroup) => {
+              const groupProblems = content.problems.filter(
+                (problem) => problem.sourceGroup === sourceGroup,
+              );
+
+              if (groupProblems.length === 0) {
+                return null;
+              }
+
+              const groupId = `practice-${sourceGroup.toLowerCase()}`;
+
+              return (
+                <section className="practice-group" aria-labelledby={groupId} key={sourceGroup}>
+                  <h3 id={groupId}>{sourceGroup}</h3>
+                  <ul className="topic-checklist" aria-label={`${sourceGroup} practice problems`}>
+                    {groupProblems.map((problem) => (
+                      <PracticeItem
+                        key={problem.id}
+                        problem={problem}
+                        checked={completedIds.has(toItemCheckpointId(problem.id))}
+                        onCheckedChange={(_itemId, checked) => {
+                          setCompleted(toItemCheckpointId(problem.id), checked);
+                        }}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </section>
+        ) : null}
+
+        {content.resources.length > 0 ? (
+          <section className="topic-section extra-resources" aria-labelledby="resources-title">
+            <header className="topic-section-heading">
+              <p>Continue learning</p>
+              <h2 id="resources-title" tabIndex={-1}>
+                Extra materials
+              </h2>
+            </header>
+            <ul className="topic-checklist" aria-label="Extra materials">
+              {content.resources.map((resource) => (
+                <ResourceItem
+                  key={resource.id}
+                  resource={resource}
+                  checked={completedIds.has(toItemCheckpointId(resource.id))}
+                  onCheckedChange={(_itemId, checked) => {
+                    setCompleted(toItemCheckpointId(resource.id), checked);
+                  }}
+                />
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <nav className="article-navigation" aria-label="Lesson navigation">
           <Link to="/#algorithms">

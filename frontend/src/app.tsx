@@ -4,6 +4,7 @@ import { foundationCheckpointIds, hasTopicReader, learningMaterials } from './co
 import { type PublicTrack, usePublicTracks } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from './features/progress/progress';
+import { getTopicCompletionCheckpointId } from './features/progress/topic-checkpoints';
 import { useLocalProgress } from './features/progress/use-local-progress';
 
 export function App() {
@@ -143,7 +144,8 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
                     description={topic.summary}
                     path={`/algorithms/${topic.key}`}
                     checked={
-                      topic.key !== 'arrays-and-lists' && completedIds.has(`material-${topic.key}`)
+                      topic.key !== 'arrays-and-lists' &&
+                      completedIds.has(getTopicCompletionCheckpointId(`material-${topic.key}`))
                     }
                     onCheckedChange={setCompleted}
                   />

@@ -5,7 +5,6 @@ import { KnowledgeCheck } from '../components/knowledge-check';
 import { PracticeItem } from '../components/practice-item';
 import { ResourceItem } from '../components/resource-item';
 import { SiteHeader } from '../components/site-header';
-import type { PracticeProblem } from '../content/arrays-and-lists';
 import { ArticleTableOfContents } from '../features/content/article-table-of-contents';
 import { MarkdownArticle } from '../features/content/markdown-article';
 import {
@@ -24,31 +23,6 @@ import { useLocalProgress } from '../features/progress/use-local-progress';
 
 const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
 
-function toPracticeProblem(problem: {
-  readonly id: string;
-  readonly position: number;
-  readonly requirement: 'REQUIRED' | 'RECOMMENDED' | 'OPTIONAL';
-  readonly sourceGroup: 'Easy' | 'Medium' | 'Hard';
-  readonly provider: string;
-  readonly title: string;
-  readonly url: string;
-  readonly note: string | null;
-}): PracticeProblem {
-  return {
-    id: problem.id,
-    title: problem.title,
-    sourceGroup: problem.sourceGroup,
-    requirement:
-      problem.requirement === 'REQUIRED'
-        ? 'Required'
-        : problem.requirement === 'RECOMMENDED'
-          ? 'Recommended'
-          : 'Optional',
-    url: problem.url,
-    ...(problem.note === null ? {} : { note: problem.note }),
-  };
-}
-
 export function ArraysAndListsPage() {
   useDocumentTitle('Arrays & Lists | Interview Roadmap');
 
@@ -60,7 +34,7 @@ export function ArraysAndListsPage() {
   const topicCheckpoints =
     contentQuery.data === undefined
       ? { all: [], required: [], optional: [] }
-      : getTopicCheckpointSets(contentQuery.data);
+      : getTopicCheckpointSets(contentQuery.data, arraysAndListsArticleId);
   const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
 
   const requiredCompletedCount = countCompleted(completedIds, topicCheckpoints.required);
@@ -149,7 +123,7 @@ export function ArraysAndListsPage() {
   }
 
   const content = contentQuery.data;
-  const practiceProblems = content.problems.map(toPracticeProblem);
+  const practiceProblems = content.problems;
   const knowledgeChecks = (content.quiz?.questions ?? []).map((question) => ({
     id: question.id,
     question: question.prompt,

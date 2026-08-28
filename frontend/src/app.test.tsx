@@ -99,6 +99,48 @@ const foundationPreviewContent = {
   resources: [],
 };
 
+const structuredTopicPreviewContent = {
+  article: {
+    title: 'Map',
+    summary: 'Use key-value lookup in interview problems.',
+    markdown: '## Map operations\n\nRead the map article.',
+  },
+  problems: [
+    {
+      id: 'problem-two-sum',
+      position: 1,
+      requirement: 'REQUIRED',
+      sourceGroup: 'Easy',
+      provider: 'LEETCODE',
+      title: '1. Two Sum',
+      url: 'https://leetcode.com/problems/two-sum/',
+      note: null,
+    },
+    {
+      id: 'problem-lfu-cache',
+      position: 2,
+      requirement: 'OPTIONAL',
+      sourceGroup: 'Hard',
+      provider: 'LEETCODE',
+      title: '460. LFU Cache',
+      url: 'https://leetcode.com/problems/lfu-cache/',
+      note: null,
+    },
+  ],
+  quiz: null,
+  outroMarkdown: null,
+  resources: [
+    {
+      id: 'resource-map-guide',
+      position: 1,
+      requirement: 'OPTIONAL',
+      completionPolicy: 'MANUAL',
+      title: 'Map guide',
+      url: 'https://example.test/map-guide',
+    },
+  ],
+};
+
 const publicTracks = {
   tracks: [
     {
@@ -171,6 +213,10 @@ describe('Interview Roadmap routes', () => {
     queryClient.setQueryData(
       ['preview-content', 'algorithms', 'leetcode-problem-solving', 1],
       foundationPreviewContent,
+    );
+    queryClient.setQueryData(
+      ['preview-content', 'algorithms', 'map', 1],
+      structuredTopicPreviewContent,
     );
     queryClient.setQueryData(['public-tracks'], publicTracks.tracks);
   });
@@ -246,6 +292,41 @@ describe('Interview Roadmap routes', () => {
 
     expect(screen.getByText(/1\/1 article reviewed/)).toBeInTheDocument();
     expect(window.localStorage.getItem(storageKey)).toContain('material-leetcode-problem-solving');
+  });
+
+  it('renders structured checklists on a regular topic page', async () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['problem-two-sum']));
+    renderRoute('/algorithms/map');
+
+    expect(
+      screen.getByRole('heading', { name: 'Solve the selected problems' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '1. Two Sum' })).not.toBeChecked();
+    expect(screen.getByText('Hard · Optional')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Extra materials' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Map guide' })).not.toBeChecked();
+    expect(screen.getByText(/0\/2 required/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/2 optional/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: '1. Two Sum' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Map guide' }));
+
+    expect(screen.getByText(/1\/2 required/)).toBeInTheDocument();
+    expect(screen.getByText(/1\/2 optional/)).toBeInTheDocument();
+    expect(window.localStorage.getItem(storageKey)).toContain('material-map:problem-two-sum');
+    expect(window.localStorage.getItem(storageKey)).toContain('material-map:resource-map-guide');
+    expect(window.localStorage.getItem(storageKey)).not.toContain('material-map:complete');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Article reviewed' }));
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).toContain('material-map:complete');
+    });
+
+    const outline = screen.getByRole('navigation', { name: 'On this page' });
+    fireEvent.click(within(outline).getByRole('link', { name: 'Extra materials' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Extra materials' })).toHaveFocus();
+    });
   });
 
   it('renders the reader article with accessible code and table context', () => {
@@ -420,13 +501,23 @@ describe('Interview Roadmap routes', () => {
     );
   });
 
-  it('shows a reviewed reading-only topic as complete on the roadmap', () => {
-    window.localStorage.setItem(storageKey, JSON.stringify(['material-map']));
+  it('shows a fully completed regular topic as complete on the roadmap', () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['material-map:complete']));
 
     renderRoute();
 
     expect(screen.getByRole('link', { name: /Maps from API/ })).toHaveAccessibleName(
       /Topic completed/,
+    );
+  });
+
+  it('does not complete a structured roadmap topic after only its article is reviewed', () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['material-map']));
+
+    renderRoute();
+
+    expect(screen.getByRole('link', { name: /Maps from API/ })).toHaveAccessibleName(
+      /Topic not completed/,
     );
   });
 
