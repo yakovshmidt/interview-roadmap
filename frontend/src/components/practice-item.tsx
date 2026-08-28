@@ -1,4 +1,6 @@
-import type { PracticeProblem } from '../content/arrays-and-lists';
+import type { TopicContentPreview } from '../features/content/topic-content-preview';
+
+type PracticeProblem = TopicContentPreview['problems'][number];
 
 type PracticeItemProps = {
   readonly problem: PracticeProblem;
@@ -7,6 +9,11 @@ type PracticeItemProps = {
 };
 
 export function PracticeItem({ problem, checked, onCheckedChange }: PracticeItemProps) {
+  const requirementLabel =
+    problem.requirement === 'REQUIRED'
+      ? ''
+      : ` · ${problem.requirement === 'RECOMMENDED' ? 'Recommended' : 'Optional'}`;
+
   return (
     <li className={checked ? 'practice-item is-complete' : 'practice-item'}>
       <label className="practice-control" htmlFor={problem.id}>
@@ -23,11 +30,9 @@ export function PracticeItem({ problem, checked, onCheckedChange }: PracticeItem
           <span className="practice-title">{problem.title}</span>
           <span className="difficulty">
             {problem.sourceGroup}
-            {problem.requirement === 'Required' ? '' : ` · ${problem.requirement}`}
+            {requirementLabel}
           </span>
-          {problem.note === undefined ? null : (
-            <span className="practice-note">{problem.note}</span>
-          )}
+          {problem.note === null ? null : <span className="practice-note">{problem.note}</span>}
         </span>
       </label>
       <a
