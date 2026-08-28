@@ -3,7 +3,7 @@
 
 **Space complexity** measures the total amount of memory an algorithm needs to run, relative to the size of its input. While **time complexity** tells you *how fast* an algorithm is, space complexity tells you *how much memory* it consumes. Both are critical when evaluating an algorithm’s efficiency, especially in environments with limited resources.
 
-We usually express space complexity in **Big O notation** (e.g., $O(1)$, $O(N)$, $O(N^2)$), which captures how memory requirements grow as the input grows.
+We usually express space complexity in **Big O notation** (e.g., `O(1)`, `O(N)`, `O(N^2)`), which captures how memory requirements grow as the input grows.
 
 # Time vs. Space - The Trade-off
 

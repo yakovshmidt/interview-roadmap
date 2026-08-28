@@ -56,7 +56,7 @@ Now imagine your city is a **grid map**, where each row and column represents a 
     - Checking if an edge exists between any two nodes is **instant**.
     - Conceptually simple for dense graphs.
 - **Cons:**
-    - Uses $O(V²)$ memory, even if the graph has very few edges.
+    - Uses `O(V²)` memory, even if the graph has very few edges.
 
 Java Example:
 

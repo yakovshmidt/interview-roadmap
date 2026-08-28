@@ -32,7 +32,7 @@ Stacks can be implemented in a couple of ways:
 
 ## Time Complexity
 
-All operations are **$O(1)$**, since we only ever touch the top.
+All operations are **`O(1)`**, since we only ever touch the top.
 
 ## Implementation
 
@@ -70,7 +70,7 @@ This is a **Queue**: a linear data structure that follows **First In, First Out 
 
 ## Time Complexity
 
-All operations are **$O(1)$**.
+All operations are **`O(1)`**.
 
 ## Implementation
 
@@ -114,7 +114,7 @@ dq.popleft()       # Remove front
 
 ## Time Complexity
 
-All operations are **$O(1)$**.
+All operations are **`O(1)`**.
 
 # ⚖️ Comparing Stack / Queue / Deque
 
@@ -155,7 +155,7 @@ Don’t hesitate to implement the Min Stack on [LeetCode](https://leetcode.com/p
 
 ### Time Complexity
 
-For all operations, including retrieving the minimum element, the time complexity is $O(1)$.
+For all operations, including retrieving the minimum element, the time complexity is `O(1)`.
 
 ## Monotonic Stack
 
