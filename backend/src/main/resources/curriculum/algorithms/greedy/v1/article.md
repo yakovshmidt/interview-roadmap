@@ -149,28 +149,6 @@ System.out.println("Max value: " + total);
 
 ---
 
-## 5. Practice Problems
-
-### 🐉 Easy
-
-1. [1221. Split a String in Balanced Strings](https://leetcode.com/problems/split-a-string-in-balanced-strings)
-2. [455. Assign Cookies](https://leetcode.com/problems/assign-cookies)
-3. [860. Lemonade Change](https://leetcode.com/problems/lemonade-change)
-4. [1005. Maximize Sum Of Array After K Negations](https://leetcode.com/problems/maximize-sum-of-array-after-k-negations)
-
-### 🦧 Medium
-
-1. [406. Queue Reconstruction by Height](https://leetcode.com/problems/queue-reconstruction-by-height)
-2. [435. Non-overlapping Intervals](https://leetcode.com/problems/non-overlapping-intervals)
-3. [376. Wiggle Subsequence](https://leetcode.com/problems/wiggle-subsequence)
-4. [1029. Two City Scheduling](https://leetcode.com/problems/two-city-scheduling)
-
-### 🐲 Hard
-
-1. [630. Course Schedule III](https://leetcode.com/problems/course-schedule-iii)
-
----
-
 ## 🎯 Wrapping Up
 
 Greedy algorithms are **instant decision-makers**. They do not explore all possibilities; they **take the best step at each moment**, saving time and space.

@@ -5,5 +5,77 @@ key: greedy
 title: Greedy
 summary: Recognize when locally optimal choices produce a globally optimal solution.
 articlePath: article.md
-items: []
+items:
+  - id: problem-split-a-string-in-balanced-strings
+    type: PROBLEM
+    position: 1
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "1221. Split a String in Balanced Strings"
+    url: https://leetcode.com/problems/split-a-string-in-balanced-strings
+  - id: problem-assign-cookies
+    type: PROBLEM
+    position: 2
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "455. Assign Cookies"
+    url: https://leetcode.com/problems/assign-cookies
+  - id: problem-lemonade-change
+    type: PROBLEM
+    position: 3
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "860. Lemonade Change"
+    url: https://leetcode.com/problems/lemonade-change
+  - id: problem-maximize-sum-of-array-after-k-negations
+    type: PROBLEM
+    position: 4
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "1005. Maximize Sum Of Array After K Negations"
+    url: https://leetcode.com/problems/maximize-sum-of-array-after-k-negations
+  - id: problem-queue-reconstruction-by-height
+    type: PROBLEM
+    position: 5
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "406. Queue Reconstruction by Height"
+    url: https://leetcode.com/problems/queue-reconstruction-by-height
+  - id: problem-non-overlapping-intervals
+    type: PROBLEM
+    position: 6
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "435. Non-overlapping Intervals"
+    url: https://leetcode.com/problems/non-overlapping-intervals
+  - id: problem-wiggle-subsequence
+    type: PROBLEM
+    position: 7
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "376. Wiggle Subsequence"
+    url: https://leetcode.com/problems/wiggle-subsequence
+  - id: problem-two-city-scheduling
+    type: PROBLEM
+    position: 8
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "1029. Two City Scheduling"
+    url: https://leetcode.com/problems/two-city-scheduling
+  - id: problem-course-schedule-iii
+    type: PROBLEM
+    position: 9
+    requirement: OPTIONAL
+    sourceGroup: Hard
+    provider: LEETCODE
+    title: "630. Course Schedule III"
+    url: https://leetcode.com/problems/course-schedule-iii
 resources: []

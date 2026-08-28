@@ -124,34 +124,6 @@ public class PhoneBookExample {
 
 ---
 
-# 🎯 Practice Problems
-
-### 🎾 Easy
-
-1. [1. Two Sum](https://leetcode.com/problems/two-sum/description/)
-2. [242. Valid Anagram](https://leetcode.com/problems/valid-anagram/description/)
-3. [217. Contains Duplicate](https://leetcode.com/problems/contains-duplicate/description/)
-4. [387. First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/description/)
-5. [202. Happy Number](https://leetcode.com/problems/happy-number/description/)
-
-### 🏀 Medium
-
-1. [3. Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/description/)
-2. [49. Group Anagrams](https://leetcode.com/problems/group-anagrams/description/)
-3. [560. Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/description/)
-4. [128. Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/description/)
-5. [981. Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/description/)
-6. [138. Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/)
-7. [146. LRU Cache](https://leetcode.com/problems/lru-cache/description/)
-
-### 🧶 Hard
-
-❗Please solve hard questions **only if your time allows** - they are optional.
-
-1. [460. LFU Cache](https://leetcode.com/problems/lfu-cache/description/)
-
----
-
 ## 🔁 Revisit Earlier Problems With Maps
 
 ❗Please revisit earlier problems **only if your time allows** - they are optional.

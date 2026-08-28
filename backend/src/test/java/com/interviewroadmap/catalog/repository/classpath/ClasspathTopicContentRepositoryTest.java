@@ -13,6 +13,7 @@ import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
 import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,6 +21,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 
 class ClasspathTopicContentRepositoryTest {
 
@@ -134,6 +136,43 @@ class ClasspathTopicContentRepositoryTest {
     assertThat(TopicArticle.class.getRecordComponents())
         .extracting(java.lang.reflect.RecordComponent::getName)
         .containsExactly("trackKey", "topicKey", "version", "title", "summary", "articleMarkdown");
+  }
+
+  @Test
+  void readsEveryStructuredPracticeListThroughTheChecksumBoundary() throws IOException {
+    Map<String, Integer> expectedProblemCounts =
+        Map.of(
+            "backtracking", 7,
+            "graphs", 12,
+            "greedy", 9,
+            "heap-priority-queue", 13,
+            "map", 13,
+            "stack-and-queue", 29,
+            "trees", 13,
+            "tries", 7);
+    ClasspathTopicContentRepository repository =
+        repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
+
+    for (Map.Entry<String, Integer> expected : expectedProblemCounts.entrySet()) {
+      String topicKey = expected.getKey();
+      String contentReference = "curriculum/algorithms/" + topicKey + "/v1/material.yaml";
+      String manifest =
+          new ClassPathResource(contentReference).getContentAsString(StandardCharsets.UTF_8);
+      TopicContent result =
+          repository.findContent(
+              new TopicContentVersion(
+                  "algorithms", topicKey, 1, contentReference, sha256(manifest)));
+
+      assertThat(result.problems())
+          .hasSize(expected.getValue())
+          .isSortedAccordingTo(java.util.Comparator.comparingInt(problem -> problem.position()));
+      assertThat(result.problems())
+          .allSatisfy(
+              problem -> {
+                assertThat(problem.provider()).isEqualTo("LEETCODE");
+                assertThat(problem.url()).startsWith("https://leetcode.com/problems/");
+              });
+    }
   }
 
   @Test

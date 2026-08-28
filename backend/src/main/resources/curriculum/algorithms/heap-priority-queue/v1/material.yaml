@@ -5,5 +5,109 @@ key: heap-priority-queue
 title: Heap (Priority Queue)
 summary: Use min-heaps and max-heaps to maintain priority and retrieve extreme values efficiently.
 articlePath: article.md
-items: []
+items:
+  - id: problem-find-subsequence-of-length-k-with-the-largest-sum
+    type: PROBLEM
+    position: 1
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "2099. Find Subsequence of Length K With the Largest Sum"
+    url: https://leetcode.com/problems/find-subsequence-of-length-k-with-the-largest-sum
+  - id: problem-last-stone-weight
+    type: PROBLEM
+    position: 2
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "1046. Last Stone Weight"
+    url: https://leetcode.com/problems/last-stone-weight
+  - id: problem-minimum-pair-removal-to-sort-array-i
+    type: PROBLEM
+    position: 3
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "3507. Minimum Pair Removal to Sort Array I"
+    url: https://leetcode.com/problems/minimum-pair-removal-to-sort-array-i
+  - id: problem-kth-largest-element-in-a-stream
+    type: PROBLEM
+    position: 4
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "703. Kth Largest Element in a Stream"
+    url: https://leetcode.com/problems/kth-largest-element-in-a-stream/
+  - id: problem-make-array-zero-by-subtracting-equal-amounts
+    type: PROBLEM
+    position: 5
+    requirement: REQUIRED
+    sourceGroup: Easy
+    provider: LEETCODE
+    title: "2357. Make Array Zero by Subtracting Equal Amounts"
+    url: https://leetcode.com/problems/make-array-zero-by-subtracting-equal-amounts
+  - id: problem-meeting-rooms-ii
+    type: PROBLEM
+    position: 6
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "253. Meeting Rooms II"
+    url: https://leetcode.com/problems/meeting-rooms-ii/
+  - id: problem-reorganize-string
+    type: PROBLEM
+    position: 7
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "767. Reorganize String"
+    url: https://leetcode.com/problems/reorganize-string
+  - id: problem-maximum-number-of-events-that-can-be-attended
+    type: PROBLEM
+    position: 8
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "1353. Maximum Number of Events That Can Be Attended"
+    url: https://leetcode.com/problems/maximum-number-of-events-that-can-be-attended/
+  - id: problem-top-k-frequent-words
+    type: PROBLEM
+    position: 9
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "692. Top K Frequent Words"
+    url: https://leetcode.com/problems/top-k-frequent-words
+  - id: problem-find-k-closest-elements
+    type: PROBLEM
+    position: 10
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "658. Find K Closest Elements"
+    url: https://leetcode.com/problems/find-k-closest-elements
+  - id: problem-longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
+    type: PROBLEM
+    position: 11
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "1438. Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit"
+    url: https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit
+  - id: problem-k-closest-points-to-origin
+    type: PROBLEM
+    position: 12
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "973. K Closest Points to Origin"
+    url: https://leetcode.com/problems/k-closest-points-to-origin
+  - id: problem-car-pooling
+    type: PROBLEM
+    position: 13
+    requirement: REQUIRED
+    sourceGroup: Medium
+    provider: LEETCODE
+    title: "1094. Car Pooling"
+    url: https://leetcode.com/problems/car-pooling/
 resources: []

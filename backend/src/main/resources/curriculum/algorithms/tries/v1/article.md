@@ -160,26 +160,6 @@ Where **L = length of the word**, **N = number of words**, and **ALPHABET_SIZ
 
 ---
 
-## Practice Problems
-
-### 🐉 Easy
-
-1. [208. Implement Trie (Prefix Tree)](https://leetcode.com/problems/implement-trie-prefix-tree/)
-2. [211. Design Add and Search Words Data Structure](https://leetcode.com/problems/design-add-and-search-words-data-structure/)
-
-### 🦧 Medium
-
-1. [720. Longest Word in Dictionary](https://leetcode.com/problems/longest-word-in-dictionary/)
-2. [677. Map Sum Pairs](https://leetcode.com/problems/map-sum-pairs/)
-3. [820. Short Encoding of Words](https://leetcode.com/problems/short-encoding-of-words/)
-4. [1268. Search Suggestions System](https://leetcode.com/problems/search-suggestions-system/)
-
-### 🐲 Hard
-
-1. [472. Concatenated Words](https://leetcode.com/problems/concatenated-words/)
-
----
-
 # 🎯 Wrapping Up
 
 Tries are **prefix-aware trees**:

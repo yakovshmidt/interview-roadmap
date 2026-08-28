@@ -208,29 +208,6 @@ Trees organize **hierarchies and relationships**, making insertions, deletions, 
 
 ---
 
-## Practice Problems
-
-### 🐉 Easy
-
-1. [270. Closest Binary Search Tree Value](https://leetcode.com/problems/closest-binary-search-tree-value)
-2. [543. Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree)
-3. [938. Range Sum of BST](https://leetcode.com/problems/range-sum-of-bst)
-4. [101. Symmetric Tree](https://leetcode.com/problems/symmetric-tree)
-5. [100. Same Tree](https://leetcode.com/problems/same-tree)
-
-### 🦧 Medium
-
-1. [314. Binary Tree Vertical Order Traversal](https://leetcode.com/problems/binary-tree-vertical-order-traversal/)
-2. [236. Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree)
-3. [199. Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view)
-4. [1993. Operations on Tree](https://leetcode.com/problems/operations-on-tree)
-5. [129. Sum Root to Leaf Numbers](https://leetcode.com/problems/sum-root-to-leaf-numbers)
-6. [863. All Nodes Distance K in Binary Tree](https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree)
-7. [427. Construct Quad Tree](https://leetcode.com/problems/construct-quad-tree)
-8. [1123. Lowest Common Ancestor of Deepest Leaves](https://leetcode.com/problems/lowest-common-ancestor-of-deepest-leaves)
-
----
-
 # 🎯 Wrapping Up
 
 Trees are hierarchical data structures that organize data efficiently.

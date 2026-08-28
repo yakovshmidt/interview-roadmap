@@ -212,27 +212,6 @@ public class HeapStory {
 
 See how simple it is to **always know who’s first**, whether smallest or largest? That’s the beauty of heaps.
 
-## Practice Problems
-
-### 🐉 Easy
-
-1. [2099. Find Subsequence of Length K With the Largest Sum](https://leetcode.com/problems/find-subsequence-of-length-k-with-the-largest-sum)
-2. [1046. Last Stone Weight](https://leetcode.com/problems/last-stone-weight)
-3. [3507. Minimum Pair Removal to Sort Array I](https://leetcode.com/problems/minimum-pair-removal-to-sort-array-i)
-4. [703. Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/)
-5. [2357. Make Array Zero by Subtracting Equal Amounts](https://leetcode.com/problems/make-array-zero-by-subtracting-equal-amounts)
-
-### 🦧 Medium
-
-1. [253. Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/)
-2. [767. Reorganize String](https://leetcode.com/problems/reorganize-string)
-3. [1353. Maximum Number of Events That Can Be Attended](https://leetcode.com/problems/maximum-number-of-events-that-can-be-attended/)
-4. [692. Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words)
-5. [658. Find K Closest Elements](https://leetcode.com/problems/find-k-closest-elements)
-6. [1438. Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit](https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit)
-7. [973. K Closest Points to Origin](https://leetcode.com/problems/k-closest-points-to-origin)
-8. [1094. Car Pooling](https://leetcode.com/problems/car-pooling/)
-
 # 🎯 Wrapping Up
 
 Heaps are your **priority compass**. They don’t care about everything - just the next thing that matters most. Master them, and problems that feel like juggling mountains suddenly become as simple as picking the next rock.

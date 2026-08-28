@@ -48,7 +48,7 @@ with module_catalog (
       'Understand map implementations, their complexity, and the interview patterns built on key-value lookup.',
       6,
       'curriculum/algorithms/map/v1/material.yaml',
-      '50c9c9dd41b691a5d5397b80703a83414b26b7f11aed9c7e69da09fc47a1c885'
+      'a84d46a724e6d4b4cba0af866466d18e4f199b3d153339d742513589836fb015'
     ),
     (
       'stack-and-queue',
@@ -56,7 +56,7 @@ with module_catalog (
       'Learn stacks, queues, deques, and the monotonic structures used in common interview patterns.',
       7,
       'curriculum/algorithms/stack-and-queue/v1/material.yaml',
-      '1a8ad3c00eed277496ad4d981b92fbbffa39d315c9df6ce9c9b1ac974d69c71c'
+      'd644752da0f253f60dbd82c843afbac5bdaacf7002e7d6d226a31edace1e72ee'
     ),
     (
       'heap-priority-queue',
@@ -64,7 +64,7 @@ with module_catalog (
       'Use min-heaps and max-heaps to maintain priority and retrieve extreme values efficiently.',
       8,
       'curriculum/algorithms/heap-priority-queue/v1/material.yaml',
-      '0e32fc1de4796e6719e895a66f502504ea4c6bb485317b571105eab3d47a5c62'
+      '4e64fa8d190760e27f31c41bb49091a19724fdf32494a4e67433af3ae16ab4ac'
     ),
     (
       'trees',
@@ -72,7 +72,7 @@ with module_catalog (
       'Explore tree structure, DFS and BFS traversals, binary search trees, and their complexity.',
       9,
       'curriculum/algorithms/trees/v1/material.yaml',
-      '0a7a421befaf75aede2cc68e6aa96cad7876f0e17e8273075007569c3b8ba281'
+      'e8799d7d588112ee4e7fdffffe0d10585de6de01dc825bd74d6d06853bcbdaa1'
     ),
     (
       'graphs',
@@ -80,7 +80,7 @@ with module_catalog (
       'Represent and traverse graphs, find shortest paths, order dependencies, and detect cycles.',
       10,
       'curriculum/algorithms/graphs/v1/material.yaml',
-      '635ff3602fa2e493d2727e1efc53ffa498096a755562a1b289e473817efd3042'
+      '906a9d644f92986df8726b5b807ac5acb064b1d5daac76205e7a8bd9f550398b'
     ),
     (
       'tries',
@@ -88,7 +88,7 @@ with module_catalog (
       'Build prefix trees for efficient word insertion, lookup, deletion, and prefix search.',
       11,
       'curriculum/algorithms/tries/v1/material.yaml',
-      '8b0d9933e8a1923aff88da032d81a4fe75634a8bf12e6fd1dcce9b8467c23b8a'
+      '10fc594a08afeb2af0415e06a482350d9e68503c6cdf1d03293a2b2ce5721cb5'
     ),
     (
       'strings',
@@ -104,7 +104,7 @@ with module_catalog (
       'Explore choices systematically with choose, explore, unchoose, and early pruning.',
       13,
       'curriculum/algorithms/backtracking/v1/material.yaml',
-      '000a6a6c9c8cba24acc91b50f7b2a5e711aecfbe1d39e478c8f58e1e74787375'
+      '55659d8c3d0ad936e688a435395a031c69ea68f990a272262c750fb800c21676'
     ),
     (
       'greedy',
@@ -112,7 +112,7 @@ with module_catalog (
       'Recognize when locally optimal choices produce a globally optimal solution.',
       14,
       'curriculum/algorithms/greedy/v1/material.yaml',
-      '06409334e9320193e4110828e8e31ae9f4e2e73675c3744fe0b44ad2960767a6'
+      'd09df8fc915ceb6d8cc1d5c3cf524fba7c8103b0ae48dc438a96e90afea5c2a3'
     ),
     (
       'dynamic-programming',

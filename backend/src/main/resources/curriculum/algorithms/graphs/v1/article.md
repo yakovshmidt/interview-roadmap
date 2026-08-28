@@ -239,26 +239,6 @@ class UnionFind {
 }
 ```
 
-## Practice Problems
-
-### 🐉 Easy
-
-1. [1971. Find if Path Exists in Graph](https://leetcode.com/problems/find-if-path-exists-in-graph)
-2. [1791. Find Center of Star Graph](https://leetcode.com/problems/find-center-of-star-graph)
-3. [997. Find the Town Judge](https://leetcode.com/problems/find-the-town-judge)
-
-### 🦧 Medium
-
-1. [207. Course Schedule](https://leetcode.com/problems/course-schedule)
-2. [210. Course Schedule II](https://leetcode.com/problems/course-schedule-ii/)
-3. [277. Find the Celebrity](https://leetcode.com/problems/find-the-celebrity)
-4. [399. Evaluate Division](https://leetcode.com/problems/evaluate-division)
-5. [547. Number of Provinces](https://leetcode.com/problems/number-of-provinces)
-6. [133. Clone Graph](https://leetcode.com/problems/clone-graph)
-7. [2101. Detonate the Maximum Bombs](https://leetcode.com/problems/detonate-the-maximum-bombs)
-8. [787. Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops)
-9. [785. Is Graph Bipartite?](https://leetcode.com/problems/is-graph-bipartite)
-
 # 🎯 Wrapping Up
 
 Graphs are **maps of possibilities**. BFS spreads out like waves, DFS dives deep like an explorer, Dijkstra finds the fastest roads, and Topological Sort orders your tasks. Once you **internalize these patterns**, graph problems feel like navigating a city you know by heart.
