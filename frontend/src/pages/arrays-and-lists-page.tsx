@@ -6,7 +6,12 @@ import { PracticeItem } from '../components/practice-item';
 import { ResourceItem } from '../components/resource-item';
 import { SiteHeader } from '../components/site-header';
 import type { PracticeProblem } from '../content/arrays-and-lists';
+import { ArticleTableOfContents } from '../features/content/article-table-of-contents';
 import { MarkdownArticle } from '../features/content/markdown-article';
+import {
+  type ArticleHeading,
+  createMarkdownHeadingExtractor,
+} from '../features/content/markdown-headings';
 import { useArraysAndListsContent } from '../features/content/topic-content-preview';
 import { CurriculumNavigation } from '../features/curriculum/curriculum-navigation';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
@@ -50,7 +55,6 @@ export function ArraysAndListsPage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const curriculumButtonRef = useRef<HTMLButtonElement>(null);
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
-  const pendingFocusTargetRef = useRef<string | null>(null);
   const [isCurriculumOpen, setCurriculumOpen] = useState(false);
   const contentQuery = useArraysAndListsContent();
   const topicCheckpoints =
@@ -92,37 +96,16 @@ export function ArraysAndListsPage() {
     const dialog = dialogRef.current;
 
     if (dialog !== null && !dialog.open) {
-      pendingFocusTargetRef.current = null;
       dialog.showModal();
       document.body.classList.add('dialog-open');
       setCurriculumOpen(true);
     }
   };
 
-  const closeCurriculum = () => {
-    dialogRef.current?.close();
-  };
-
-  const navigateFromCurriculum = (targetId?: string) => {
-    pendingFocusTargetRef.current = targetId ?? null;
-    closeCurriculum();
-  };
-
   const handleCurriculumClose = () => {
     setCurriculumOpen(false);
     document.body.classList.remove('dialog-open');
-
-    const targetId = pendingFocusTargetRef.current;
-    pendingFocusTargetRef.current = null;
-
-    if (targetId === null) {
-      curriculumButtonRef.current?.focus();
-      return;
-    }
-
-    window.requestAnimationFrame(() => {
-      document.getElementById(targetId)?.focus();
-    });
+    curriculumButtonRef.current?.focus();
   };
 
   const resetTopicProgress = () => {
@@ -172,6 +155,21 @@ export function ArraysAndListsPage() {
     question: question.prompt,
     answer: question.answer,
   }));
+  const extractHeadings = createMarkdownHeadingExtractor();
+  const articleHeadings = extractHeadings(content.article.markdown);
+  const outroHeadings =
+    content.outroMarkdown === null ? [] : extractHeadings(content.outroMarkdown);
+  const tableOfContentsHeadings: ArticleHeading[] = [
+    ...articleHeadings,
+    { id: 'practice-title', label: 'Solve the selected problems', level: 2 },
+    ...(knowledgeChecks.length > 0
+      ? [{ id: 'knowledge-check-title', label: 'Knowledge check', level: 2 }]
+      : []),
+    ...outroHeadings,
+    ...(content.resources.length > 0
+      ? [{ id: 'resources-title', label: 'Extra materials', level: 2 }]
+      : []),
+  ];
 
   return (
     <>
@@ -245,9 +243,12 @@ export function ArraysAndListsPage() {
             </section>
           </header>
 
+          <ArticleTableOfContents headings={tableOfContentsHeadings} />
+
           <article className="prose">
             <MarkdownArticle
               markdown={content.article.markdown}
+              headings={articleHeadings}
               tableLabel="Array and linked list operation comparison"
             />
           </article>
@@ -339,7 +340,7 @@ export function ArraysAndListsPage() {
 
           {content.outroMarkdown === null ? null : (
             <article className="prose prose-outro">
-              <MarkdownArticle markdown={content.outroMarkdown} />
+              <MarkdownArticle markdown={content.outroMarkdown} headings={outroHeadings} />
             </article>
           )}
 
@@ -398,7 +399,7 @@ export function ArraysAndListsPage() {
             </button>
           </form>
         </div>
-        <CurriculumNavigation idPrefix="dialog" onNavigate={navigateFromCurriculum} />
+        <CurriculumNavigation idPrefix="dialog" />
       </dialog>
     </>
   );

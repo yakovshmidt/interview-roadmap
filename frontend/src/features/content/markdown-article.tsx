@@ -1,46 +1,14 @@
-import { Children, isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Link } from 'react-router';
 import remarkGfm from 'remark-gfm';
 
+import { extractMarkdownHeadings, type MarkdownHeading } from './markdown-headings';
+
 type MarkdownArticleProps = {
   readonly markdown: string;
+  readonly headings?: readonly MarkdownHeading[];
   readonly tableLabel?: string;
 };
-
-function headingText(children: ReactNode): string {
-  return Children.toArray(children)
-    .map((child) => {
-      if (typeof child === 'string' || typeof child === 'number') {
-        return String(child);
-      }
-
-      if (isValidElement<{ readonly children?: ReactNode }>(child)) {
-        return headingText(child.props.children);
-      }
-
-      return '';
-    })
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function createHeadingId() {
-  const headingCounts = new Map<string, number>();
-
-  return (children: ReactNode) => {
-    const baseId =
-      headingText(children)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || 'section';
-    const occurrence = (headingCounts.get(baseId) ?? 0) + 1;
-    headingCounts.set(baseId, occurrence);
-
-    return occurrence === 1 ? baseId : `${baseId}-${String(occurrence)}`;
-  };
-}
 
 function linkKind(href: string | undefined): 'app' | 'external' | 'other' {
   if (href === undefined) {
@@ -67,23 +35,36 @@ function linkKind(href: string | undefined): 'app' | 'external' | 'other' {
 
 export function MarkdownArticle({
   markdown,
+  headings = extractMarkdownHeadings(markdown),
   tableLabel = 'Content comparison',
 }: MarkdownArticleProps) {
-  const headingId = createHeadingId();
+  const headingIdsByLine = new Map(headings.map(({ id, sourceLine }) => [sourceLine, id]));
+  const headingId = (sourceLine: number | undefined) =>
+    headingIdsByLine.get(sourceLine ?? -1) ?? 'section';
 
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
-        h2: ({ children }) => (
-          <h2 id={headingId(children)} tabIndex={-1}>
+        h1: ({ children, node }) => (
+          <h1 id={headingId(node?.position?.start.line)} tabIndex={-1}>
+            {children}
+          </h1>
+        ),
+        h2: ({ children, node }) => (
+          <h2 id={headingId(node?.position?.start.line)} tabIndex={-1}>
             {children}
           </h2>
         ),
-        h3: ({ children }) => (
-          <h3 id={headingId(children)} tabIndex={-1}>
+        h3: ({ children, node }) => (
+          <h3 id={headingId(node?.position?.start.line)} tabIndex={-1}>
             {children}
           </h3>
+        ),
+        h4: ({ children, node }) => (
+          <h4 id={headingId(node?.position?.start.line)} tabIndex={-1}>
+            {children}
+          </h4>
         ),
         a: ({ children, href }) => {
           const kind = linkKind(href);

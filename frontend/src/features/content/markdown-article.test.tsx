@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -6,9 +7,11 @@ import { MarkdownArticle } from './markdown-article';
 describe('MarkdownArticle', () => {
   it('creates stable unique ids for formatted and repeated headings', () => {
     render(
-      <MarkdownArticle
-        markdown={'## **Time Complexity**\n\nFirst.\n\n## Time Complexity\n\nSecond.'}
-      />,
+      <StrictMode>
+        <MarkdownArticle
+          markdown={'## **Time Complexity**\n\nFirst.\n\n## Time Complexity\n\nSecond.'}
+        />
+      </StrictMode>,
     );
 
     expect(screen.getAllByRole('heading', { name: 'Time Complexity' })[0]).toHaveAttribute(
@@ -19,6 +22,22 @@ describe('MarkdownArticle', () => {
       'id',
       'time-complexity-2',
     );
+  });
+
+  it('adds focusable anchors to every supported article heading level', () => {
+    render(
+      <MarkdownArticle markdown={'# Overview\n\n## Details\n\n### Example\n\n#### Edge case'} />,
+    );
+
+    for (const [name, id] of [
+      ['Overview', 'overview'],
+      ['Details', 'details'],
+      ['Example', 'example'],
+      ['Edge case', 'edge-case'],
+    ] as const) {
+      expect(screen.getByRole('heading', { name })).toHaveAttribute('id', id);
+      expect(screen.getByRole('heading', { name })).toHaveAttribute('tabindex', '-1');
+    }
   });
 
   it('does not render raw HTML from authored Markdown', () => {
