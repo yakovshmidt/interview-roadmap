@@ -32,7 +32,7 @@ For example:
 
 - `"Alice"` → `hash("Alice")` → `42` → store at index 42
 
-This clever trick gives us average $O(1)$ lookups. But what if two keys land on the same slot?
+This clever trick gives us average `O(1)` lookups. But what if two keys land on the same slot?
 
 For instance:
 
@@ -43,11 +43,11 @@ For instance:
 
 Collisions are inevitable, so maps need strategies to resolve them. One option is **chaining**, where each slot holds a small linked list of key–value pairs. Another is **open addressing**, where the algorithm looks for the next available slot if the original one is taken.
 
-With a good hash function and enough space, collisions stay rare. But if they pile up, performance can degrade to $O(N).$
+With a good hash function and enough space, collisions stay rare. But if they pile up, performance can degrade to `O(N)`.
 
 Imagine, for instance, that every key you insert ends up with the same hash index, say `42`. All elements would be squeezed into a single bucket 🪣, effectively turning the map into nothing more than a long linked list.
 
-To fix this, some implementations get smarter. For example, since Java 8, long chains inside a bucket are automatically turned into balanced trees, so the worst case becomes $O(log N)$ instead of $O(N)$.
+To fix this, some implementations get smarter. For example, since Java 8, long chains inside a bucket are automatically turned into balanced trees, so the worst case becomes `O(log N)` instead of `O(N)`.
 
 ### Tree Map
 
@@ -78,10 +78,10 @@ And of course, in multi-threaded applications, you need thread-safe variants so 
 
 | Operation | Hash Map (avg) | Hash Map (worst) | Tree Map |
 | --- | --- | --- | --- |
-| Insert | $O(1)$ | $O(N)$ | $O(log N)$ |
-| Get | $O(1)$ | $O(N)$ | $O(log N)$ |
-| Delete | $O(1)$ | $O(N)$ | $O(log N)$ |
-| Iterate | $O(N)$ | $O(N)$ | $O(N)$ |
+| Insert | `O(1)` | `O(N)` | `O(log N)` |
+| Get | `O(1)` | `O(N)` | `O(log N)` |
+| Delete | `O(1)` | `O(N)` | `O(log N)` |
+| Iterate | `O(N)` | `O(N)` | `O(N)` |
 
 > The worst case for a Hash Map happens when many keys collide into the same bucket, reducing performance to O(N). Some implementations (like Java’s `HashMap` since Java 8) optimize this by converting long collision chains (linked lists) into balanced trees, improving worst-case operations to O(log N).
 >
@@ -169,8 +169,8 @@ These you’ve probably seen with array & list / stack & queue problems - now th
 
 Maps are one of the **most powerful and widely used data structures**.
 
-- **Hash Maps** → lightning-fast lookups and inserts in average $O(1)$.
-- **Tree Maps** → sorted keys with $O(log N)$ performance.
+- **Hash Maps** → lightning-fast lookups and inserts in average `O(1)`.
+- **Tree Maps** → sorted keys with `O(log N)` performance.
 - **Sets** → special case of maps with only keys.
 - **Variants** like ordered maps, multimaps, and bi-maps extend functionality.
 

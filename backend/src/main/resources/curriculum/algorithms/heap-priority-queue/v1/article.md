@@ -147,9 +147,9 @@ Sometimes, you just want to **peek at the top climber** without disturbing the h
 
 Because each operation only travels **up or down the height of the tree**, all operations are efficient:
 
-- **Insert (bubble up):** $O(log N)$
-- **Remove top (heapify down):** $O(log N)$
-- **Peek top:** $O(1)$
+- **Insert (bubble up):** `O(log N)`
+- **Remove top (heapify down):** `O(log N)`
+- **Peek top:** `O(1)`
 
 Remember: a heap is **not sorted**, but it guarantees **quick access to the min or max element**.
 
