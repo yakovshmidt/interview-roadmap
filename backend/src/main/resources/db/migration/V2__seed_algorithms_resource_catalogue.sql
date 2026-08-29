@@ -16,7 +16,7 @@ with module_catalog (
       'Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.',
       2,
       'curriculum/algorithms/time-complexity/v1/material.yaml',
-      'e903e55cbfce800ba7f02b3188f34953c93c20f14ef5e6d43683a76f14aa36de'
+      '6af8b7100006a818379cfa7ed6baf402a97b59f9236048d0166a6995f4601066'
     ),
     (
       'space-complexity',
@@ -80,7 +80,7 @@ with module_catalog (
       'Represent and traverse graphs, find shortest paths, order dependencies, and detect cycles.',
       10,
       'curriculum/algorithms/graphs/v1/material.yaml',
-      '906a9d644f92986df8726b5b807ac5acb064b1d5daac76205e7a8bd9f550398b'
+      '41668dd648daffad37d534e325c309d1d341c0a1d64ea65efb44628fa25949b6'
     ),
     (
       'tries',

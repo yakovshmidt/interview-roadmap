@@ -102,4 +102,25 @@ items:
     provider: LEETCODE
     title: "785. Is Graph Bipartite?"
     url: https://leetcode.com/problems/is-graph-bipartite
-resources: []
+resources:
+  - id: resource-bellman-ford-algorithm
+    type: LINK
+    position: 1
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Bellman-Ford Algorithm"
+    url: https://www.geeksforgeeks.org/dsa/bellman-ford-algorithm-dp-23/
+  - id: resource-floyd-warshall-algorithm
+    type: LINK
+    position: 2
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Floyd Warshall Algorithm"
+    url: https://www.geeksforgeeks.org/dsa/floyd-warshall-algorithm-dp-16/
+  - id: resource-introduction-to-disjoint-set-union-find-data-structure
+    type: LINK
+    position: 3
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Introduction to Disjoint Set (Union-Find Data Structure)"
+    url: https://www.geeksforgeeks.org/dsa/introduction-to-disjoint-set-data-structure-or-union-find-algorithm/

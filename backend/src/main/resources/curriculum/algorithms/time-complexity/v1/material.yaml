@@ -6,4 +6,25 @@ title: Time Complexity and Big O Notation
 summary: Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.
 articlePath: article.md
 items: []
-resources: []
+resources:
+  - id: resource-big-o-notation-o-analysis
+    type: LINK
+    position: 1
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Big O Notation (O) Analysis"
+    url: https://www.geeksforgeeks.org/analysis-algorithms-big-o-analysis/
+  - id: resource-big-o-notation-o-cheatsheet
+    type: LINK
+    position: 2
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Big O Notation (O) Cheatsheet"
+    url: https://www.bigocheatsheet.com/
+  - id: resource-amortized-analysis-on-dynamic-array
+    type: LINK
+    position: 3
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Amortized Analysis on Dynamic Array"
+    url: https://www.naukri.com/code360/library/amortized-time-complexity-in-data-structures
