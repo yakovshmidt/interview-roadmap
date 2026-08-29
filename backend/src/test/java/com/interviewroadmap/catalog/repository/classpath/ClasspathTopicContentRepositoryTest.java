@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -173,6 +174,90 @@ class ClasspathTopicContentRepositoryTest {
                 assertThat(problem.url()).startsWith("https://leetcode.com/problems/");
               });
     }
+  }
+
+  @Test
+  void readsEveryStructuredResourceListThroughTheChecksumBoundary() throws IOException {
+    Map<String, Integer> expectedResourceCounts = Map.of("graphs", 3, "time-complexity", 3);
+    ClasspathTopicContentRepository repository =
+        repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
+
+    for (Map.Entry<String, Integer> expected : expectedResourceCounts.entrySet()) {
+      String topicKey = expected.getKey();
+      String contentReference = "curriculum/algorithms/" + topicKey + "/v1/material.yaml";
+      String manifest =
+          new ClassPathResource(contentReference).getContentAsString(StandardCharsets.UTF_8);
+      TopicContent result =
+          repository.findContent(
+              new TopicContentVersion(
+                  "algorithms", topicKey, 1, contentReference, sha256(manifest)));
+
+      assertThat(result.resources())
+          .hasSize(expected.getValue())
+          .isSortedAccordingTo(java.util.Comparator.comparingInt(resource -> resource.position()));
+      assertThat(result.resources())
+          .extracting(
+              resource -> resource.id(),
+              resource -> resource.position(),
+              resource -> resource.requirement(),
+              resource -> resource.completionPolicy(),
+              resource -> resource.title(),
+              resource -> resource.url())
+          .containsExactlyElementsOf(expectedResourcesFor(topicKey));
+    }
+  }
+
+  private static List<org.assertj.core.groups.Tuple> expectedResourcesFor(String topicKey) {
+    return switch (topicKey) {
+      case "graphs" ->
+          List.of(
+              tuple(
+                  "resource-bellman-ford-algorithm",
+                  1,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Bellman-Ford Algorithm",
+                  "https://www.geeksforgeeks.org/dsa/bellman-ford-algorithm-dp-23/"),
+              tuple(
+                  "resource-floyd-warshall-algorithm",
+                  2,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Floyd Warshall Algorithm",
+                  "https://www.geeksforgeeks.org/dsa/floyd-warshall-algorithm-dp-16/"),
+              tuple(
+                  "resource-introduction-to-disjoint-set-union-find-data-structure",
+                  3,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Introduction to Disjoint Set (Union-Find Data Structure)",
+                  "https://www.geeksforgeeks.org/dsa/introduction-to-disjoint-set-data-structure-or-union-find-algorithm/"));
+      case "time-complexity" ->
+          List.of(
+              tuple(
+                  "resource-big-o-notation-o-analysis",
+                  1,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Big O Notation (O) Analysis",
+                  "https://www.geeksforgeeks.org/analysis-algorithms-big-o-analysis/"),
+              tuple(
+                  "resource-big-o-notation-o-cheatsheet",
+                  2,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Big O Notation (O) Cheatsheet",
+                  "https://www.bigocheatsheet.com/"),
+              tuple(
+                  "resource-amortized-analysis-on-dynamic-array",
+                  3,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Amortized Analysis on Dynamic Array",
+                  "https://www.naukri.com/code360/library/amortized-time-complexity-in-data-structures"));
+      default ->
+          throw new IllegalArgumentException("Unexpected structured-resource topic: " + topicKey);
+    };
   }
 
   @Test

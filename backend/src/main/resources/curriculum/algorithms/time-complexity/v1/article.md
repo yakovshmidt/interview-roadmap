@@ -211,9 +211,3 @@ Here’s what’s important:
     - And remember: this isn’t just theory - it actually helps you **write faster, cleaner, smarter code**.
 
 Basically, **understanding time complexity is like having a map before a road trip**. You’ll know where the traffic jams are, which routes are fast, and which ones to avoid entirely. 🚀
-
-# Extra Materials
-
-- [Big O Notation (O) Analysis](https://www.geeksforgeeks.org/analysis-algorithms-big-o-analysis/)
-- [Big O Notation (O) Cheatsheet](https://www.bigocheatsheet.com/)
-- [Amortized Analysis on Dynamic Array](https://www.naukri.com/code360/library/amortized-time-complexity-in-data-structures)

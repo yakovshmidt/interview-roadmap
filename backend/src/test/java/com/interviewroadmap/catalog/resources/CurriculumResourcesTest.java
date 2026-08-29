@@ -86,6 +86,7 @@ class CurriculumResourcesTest {
             "stack-and-queue", 29,
             "trees", 13,
             "tries", 7);
+    Map<String, Integer> structuredResourceCounts = Map.of("graphs", 3, "time-complexity", 3);
     for (String key : importedArticleKeys) {
       Map<String, Object> importedMaterial =
           readYaml("curriculum/algorithms/" + key + "/v1/material.yaml");
@@ -111,6 +112,29 @@ class CurriculumResourcesTest {
             .allMatch(Set.of("REQUIRED", "OPTIONAL")::contains);
         assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
             .doesNotContain("Practice Problems");
+      }
+
+      Integer expectedResourceCount = structuredResourceCounts.get(key);
+      if (expectedResourceCount != null) {
+        List<Map<String, Object>> structuredResources = maps(importedMaterial.get("resources"));
+        assertThat(structuredResources).hasSize(expectedResourceCount);
+        assertThat(structuredResources)
+            .extracting(resource -> resource.get("id"))
+            .doesNotHaveDuplicates();
+        assertThat(structuredResources)
+            .extracting(resource -> resource.get("position"))
+            .containsExactlyElementsOf(range(1, expectedResourceCount));
+        assertThat(structuredResources)
+            .extracting(resource -> resource.get("type"))
+            .containsOnly("LINK");
+        assertThat(structuredResources)
+            .extracting(resource -> resource.get("requirement"))
+            .containsOnly("OPTIONAL");
+        assertThat(structuredResources)
+            .extracting(resource -> resource.get("completionPolicy"))
+            .containsOnly("MANUAL");
+        assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
+            .doesNotContain("Extra Materials");
       }
     }
     assertThat(readText("curriculum/algorithms/strings/v1/article.md")).contains("## Coming soon");

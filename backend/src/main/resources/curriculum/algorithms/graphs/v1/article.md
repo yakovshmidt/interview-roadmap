@@ -242,9 +242,3 @@ class UnionFind {
 # 🎯 Wrapping Up
 
 Graphs are **maps of possibilities**. BFS spreads out like waves, DFS dives deep like an explorer, Dijkstra finds the fastest roads, and Topological Sort orders your tasks. Once you **internalize these patterns**, graph problems feel like navigating a city you know by heart.
-
-# 📚 Extra Materials
-
-- [Bellman-Ford Algorithm](https://www.geeksforgeeks.org/dsa/bellman-ford-algorithm-dp-23/)
-- [Floyd Warshall Algorithm](https://www.geeksforgeeks.org/dsa/floyd-warshall-algorithm-dp-16/)
-- [Introduction to Disjoint Set (Union-Find Data Structure)](https://www.geeksforgeeks.org/dsa/introduction-to-disjoint-set-data-structure-or-union-find-algorithm/)
