@@ -1,0 +1,47 @@
+# Upcoming features
+
+This file is the working product backlog for Interview Roadmap. Items are ordered by the value they add to the current local Algorithms prototype, not by a delivery commitment.
+
+## Next: finish the Algorithms learning experience
+
+- [ ] Move the remaining article links into structured resources where learners should be able to mark them complete.
+- [ ] Add structured quizzes to topics that have quiz material in the curriculum.
+- [ ] Review every imported article for heading hierarchy, formatting, links, and source attribution.
+- [ ] Replace the remaining **Coming soon** algorithm topic placeholders with reviewed content.
+- [ ] Add a clear topic-completion state and next-topic recommendation on the roadmap.
+- [ ] Improve the progress experience: distinguish required, recommended, and optional work consistently.
+- [ ] Add a lightweight content-admin workflow for selecting and ordering weekly problems.
+
+## Product foundations
+
+- [ ] Add Google sign-in and a pending-access screen.
+- [ ] Add administrator approval of registered learners and selected tracks.
+- [ ] Persist learner progress in PostgreSQL instead of only in the browser.
+- [ ] Support manual releases of materials by learner and by week/month.
+- [ ] Add basic learner and administrator audit trails for access and content releases.
+
+## More interview tracks
+
+- [ ] Define the shared content model for Java Backend, System Design, Behavioral Interview, CV, and Object-Oriented Design.
+- [ ] Add a Java Backend track with its first reviewed modules.
+- [ ] Add System Design material and diagram-friendly learning blocks.
+- [ ] Add Behavioral Interview preparation, reflection prompts, and practice templates.
+- [ ] Add CV review guidance and checklists.
+- [ ] Add Object-Oriented Design after the shared learning flow is validated.
+
+## Quality and operations
+
+- [ ] Add GitHub Actions checks for backend formatting, tests, frontend lint/typecheck/tests/build, and Docker build.
+- [ ] Run database-backed integration tests in CI using PostgreSQL/Testcontainers.
+- [ ] Add automated accessibility checks for key learner flows.
+- [ ] Add error monitoring, structured logs, and backup/recovery documentation before inviting paid users.
+- [ ] Define production deployment, secrets management, database backups, and rollback procedures.
+- [ ] Review bundle size and introduce route-level code splitting if the reader grows materially.
+
+## Explicitly out of scope for the first paid MVP
+
+- [ ] Payments and subscription billing
+- [ ] Automated grading of LeetCode solutions
+- [ ] Historical quiz attempt analytics
+- [ ] Social features, leaderboards, or public profiles
+- [ ] Kubernetes deployment
