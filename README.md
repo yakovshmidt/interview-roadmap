@@ -46,3 +46,4 @@ Stop the stack with `docker compose down`. PostgreSQL data remains in the named 
 - [Data model](docs/data-model.md)
 - [API and interaction flows](docs/api-flows.md)
 - [Implementation plan](docs/implementation-plan.md)
+- [Curriculum authoring guide](docs/curriculum-authoring.md)
