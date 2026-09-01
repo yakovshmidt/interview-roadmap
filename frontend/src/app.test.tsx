@@ -501,6 +501,36 @@ describe('Interview Roadmap routes', () => {
     );
   });
 
+  it('marks Arrays & Lists complete on the roadmap after every required checkpoint', async () => {
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify([
+        'material-array-list',
+        ...Array.from({ length: 16 }, (_, index) =>
+          index === 15 ? 'api-only-checkpoint' : `problem-fixture-${String(index + 1)}`,
+        ),
+        'quiz-fixture-1',
+        'quiz-fixture-2',
+        'quiz-fixture-3',
+        'quiz-fixture-4',
+        'resource-1',
+      ]),
+    );
+    const { router } = renderRoute('/algorithms/arrays-and-lists');
+
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).toContain('material-array-list:complete');
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
+      /Topic completed/,
+    );
+  });
+
   it('shows a fully completed regular topic as complete on the roadmap', () => {
     window.localStorage.setItem(storageKey, JSON.stringify(['material-map:complete']));
 

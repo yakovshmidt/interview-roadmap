@@ -17,6 +17,7 @@ import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
 import {
   arraysAndListsArticleId,
+  getTopicCompletionCheckpointId,
   getTopicCheckpointSets,
 } from '../features/progress/topic-checkpoints';
 import { useLocalProgress } from '../features/progress/use-local-progress';
@@ -44,6 +45,10 @@ export function ArraysAndListsPage() {
     requiredCompletedCount,
     topicCheckpoints.required.length,
   );
+  const topicCompletionCheckpointId = getTopicCompletionCheckpointId(arraysAndListsArticleId);
+  const isTopicComplete =
+    topicCheckpoints.required.length > 0 &&
+    requiredCompletedCount === topicCheckpoints.required.length;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -86,7 +91,7 @@ export function ArraysAndListsPage() {
     const confirmed = window.confirm('Reset Arrays & Lists progress on this device?');
 
     if (confirmed) {
-      clearCompleted(topicCheckpoints.all);
+      clearCompleted([...topicCheckpoints.all, topicCompletionCheckpointId]);
     }
   };
 
@@ -97,6 +102,12 @@ export function ArraysAndListsPage() {
       });
     }
   }, [contentQuery.data]);
+
+  useEffect(() => {
+    if (contentQuery.data !== undefined) {
+      setCompleted(topicCompletionCheckpointId, isTopicComplete);
+    }
+  }, [contentQuery.data, isTopicComplete, setCompleted, topicCompletionCheckpointId]);
 
   if (contentQuery.isPending) {
     return (
