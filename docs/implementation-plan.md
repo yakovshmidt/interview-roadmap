@@ -62,7 +62,7 @@ chore(backend): bootstrap Spring Boot application
 
 Scope:
 
-- Java 25 toolchain
+- Java 26 toolchain
 - Spring Boot and Gradle wrapper
 - Google Java formatting
 - Package boundary skeleton

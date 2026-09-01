@@ -1,0 +1,15 @@
+config:
+  default: false
+  MD009: true
+  MD010: true
+
+globs:
+  - "README.md"
+  - "TODOs.md"
+  - "docs/**/*.md"
+  - "backend/**/*.md"
+  - "frontend/**/*.md"
+  - "infra/**/*.md"
+
+ignores:
+  - "**/node_modules/**"

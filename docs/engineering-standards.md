@@ -9,7 +9,7 @@ Baseline checked on 2026-08-23:
 
 | Area | Project baseline |
 | --- | --- |
-| Java | Java 25 LTS, Temurin |
+| Java | Java 26, Temurin |
 | Spring Boot | 4.1.1 |
 | Spring Data JPA | managed by Spring Boot 4.1.1 |
 | Gradle | 9.7.1 wrapper, Kotlin DSL |
@@ -213,7 +213,7 @@ The initial workflow runs three parallel required jobs.
 ### Backend
 
 ```text
-Set up Java 25 Temurin
+Set up Java 26 Temurin
 Set up Gradle with wrapper validation and caching
 ./gradlew --no-daemon spotlessCheck check bootJar
 ```
@@ -236,7 +236,6 @@ npm run build
 Validate Markdown
 Validate the OpenAPI document
 docker compose config --quiet
-Verify that generated API types are current
 ```
 
 Workflow defaults:
@@ -246,6 +245,8 @@ Workflow defaults:
 - Third-party actions are pinned to full commit SHAs with version comments.
 - Failure test reports are uploaded for diagnosis.
 - CI validates formatting but never rewrites a contributor's branch.
+- Markdown CI initially validates trailing whitespace and tabs. Broader Markdown rules are
+  introduced only after the existing curriculum and documentation satisfy them.
 
 ## Dependency and security checks
 

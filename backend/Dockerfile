@@ -1,10 +1,10 @@
-FROM container-registry.oracle.com/java/openjdk:25-oraclelinux9@sha256:f0135b6c0680a00b9903c35444d0aa44a18136bcf90450ed3d1313f7e7b73a2c AS build
+FROM eclipse-temurin:26-jdk@sha256:c0fe66ea21e972724000cf402f8081c7841d960839f69cb0754f40b40f74b2cc AS build
 
 WORKDIR /workspace
 COPY . .
 RUN ./gradlew --no-daemon bootJar
 
-FROM container-registry.oracle.com/java/openjdk:25-oraclelinux9@sha256:f0135b6c0680a00b9903c35444d0aa44a18136bcf90450ed3d1313f7e7b73a2c
+FROM eclipse-temurin:26-jdk@sha256:c0fe66ea21e972724000cf402f8081c7841d960839f69cb0754f40b40f74b2cc
 
 RUN groupadd --system roadmap && useradd --system --gid roadmap --no-create-home roadmap
 WORKDIR /app
