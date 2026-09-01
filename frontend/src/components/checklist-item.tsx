@@ -44,8 +44,9 @@ export function ChecklistItem({
             </span>
             <span className="item-title">{title}</span>
             <span className="item-description">{description}</span>
+            {checked ? <span className="material-completion-status">Completed</span> : null}
             <span className="material-link-action">
-              Open topic <span aria-hidden="true">→</span>
+              {checked ? 'Review topic' : 'Open topic'} <span aria-hidden="true">→</span>
             </span>
           </Link>
         </div>

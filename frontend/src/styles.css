@@ -355,6 +355,14 @@ input[type='checkbox']:focus-visible {
   text-underline-offset: 3px;
 }
 
+.material-completion-status {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
 .item-title,
 .item-description {
   display: block;
