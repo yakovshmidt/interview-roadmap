@@ -7,11 +7,11 @@ import java.util.Optional;
 
 public interface GoogleAccountRepository {
 
-  void lock(GoogleIdentity identity);
+  void lockIdentityAndEmail(GoogleIdentity identity);
 
   Optional<AuthenticatedUser> findAndRecordLogin(GoogleIdentity identity, Instant authenticatedAt);
 
-  boolean emailExists(String email);
+  boolean existsByEmail(String email);
 
   AuthenticatedUser createPending(GoogleIdentity identity, Instant authenticatedAt);
 }

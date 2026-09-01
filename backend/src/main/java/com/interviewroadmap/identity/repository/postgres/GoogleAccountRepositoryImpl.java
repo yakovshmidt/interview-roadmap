@@ -13,18 +13,18 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class JpaGoogleAccountRepository implements GoogleAccountRepository {
+class GoogleAccountRepositoryImpl implements GoogleAccountRepository {
 
-  private final JpaAppUserRepository userRepository;
-  private final JpaExternalIdentityRepository identityRepository;
-  private final JpaUserRoleRepository roleRepository;
-  private final JpaAccessRequestRepository accessRequestRepository;
+  private final AppUserRepository userRepository;
+  private final ExternalIdentityRepository identityRepository;
+  private final UserRoleRepository roleRepository;
+  private final AccessRequestRepository accessRequestRepository;
 
-  JpaGoogleAccountRepository(
-      JpaAppUserRepository userRepository,
-      JpaExternalIdentityRepository identityRepository,
-      JpaUserRoleRepository roleRepository,
-      JpaAccessRequestRepository accessRequestRepository) {
+  GoogleAccountRepositoryImpl(
+      AppUserRepository userRepository,
+      ExternalIdentityRepository identityRepository,
+      UserRoleRepository roleRepository,
+      AccessRequestRepository accessRequestRepository) {
     this.userRepository = userRepository;
     this.identityRepository = identityRepository;
     this.roleRepository = roleRepository;
@@ -32,7 +32,7 @@ class JpaGoogleAccountRepository implements GoogleAccountRepository {
   }
 
   @Override
-  public void lock(GoogleIdentity identity) {
+  public void lockIdentityAndEmail(GoogleIdentity identity) {
     identityRepository.lock(lockKey(identity));
     identityRepository.lock(emailLockKey(identity.email()));
   }
@@ -58,7 +58,7 @@ class JpaGoogleAccountRepository implements GoogleAccountRepository {
   }
 
   @Override
-  public boolean emailExists(String email) {
+  public boolean existsByEmail(String email) {
     return userRepository.existsByEmail(email);
   }
 

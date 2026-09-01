@@ -1,16 +1,16 @@
-package com.interviewroadmap.identity.repository.postgres;
+package com.interviewroadmap.identity.repository;
 
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
-import com.interviewroadmap.identity.service.GoogleLogin;
+import com.interviewroadmap.identity.service.GoogleLoginService;
 import java.time.Instant;
 import org.springframework.transaction.annotation.Transactional;
 
-public class TransactionalGoogleLogin implements GoogleLogin {
+public class GoogleLoginDelegate implements GoogleLoginService {
 
-  private final GoogleLogin delegate;
+  private final GoogleLoginService delegate;
 
-  public TransactionalGoogleLogin(GoogleLogin delegate) {
+  public GoogleLoginDelegate(GoogleLoginService delegate) {
     this.delegate = delegate;
   }
 

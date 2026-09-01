@@ -29,12 +29,12 @@ class GoogleLoginApplicationTest {
   @Container @ServiceConnection
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
-  private final GoogleLogin googleLogin;
+  private final GoogleLoginService googleLoginService;
   private final JdbcTemplate jdbcTemplate;
 
   @Autowired
-  GoogleLoginApplicationTest(GoogleLogin googleLogin, JdbcTemplate jdbcTemplate) {
-    this.googleLogin = googleLogin;
+  GoogleLoginApplicationTest(GoogleLoginService googleLoginService, JdbcTemplate jdbcTemplate) {
+    this.googleLoginService = googleLoginService;
     this.jdbcTemplate = jdbcTemplate;
   }
 
@@ -58,9 +58,9 @@ class GoogleLoginApplicationTest {
             "https://example.com/avatar.png");
 
     AuthenticatedUser firstLogin =
-        googleLogin.authenticate(firstProfile, Instant.parse("2026-09-01T09:00:00Z"));
+        googleLoginService.authenticate(firstProfile, Instant.parse("2026-09-01T09:00:00Z"));
     AuthenticatedUser secondLogin =
-        googleLogin.authenticate(updatedProfile, Instant.parse("2026-09-01T10:00:00Z"));
+        googleLoginService.authenticate(updatedProfile, Instant.parse("2026-09-01T10:00:00Z"));
 
     assertThat(secondLogin).isEqualTo(firstLogin);
     assertThat(firstLogin.status()).isEqualTo(AppUserStatus.PENDING);
@@ -102,7 +102,7 @@ class GoogleLoginApplicationTest {
             true,
             "Stale name",
             null);
-    googleLogin.authenticate(staleProfile, Instant.parse("2026-09-01T09:30:00Z"));
+    googleLoginService.authenticate(staleProfile, Instant.parse("2026-09-01T09:30:00Z"));
 
     assertThat(
             jdbcTemplate.queryForObject(
@@ -139,13 +139,13 @@ class GoogleLoginApplicationTest {
               executor.submit(
                   () -> {
                     start.await();
-                    return googleLogin.authenticate(
+                    return googleLoginService.authenticate(
                         identity, Instant.parse("2026-09-01T11:00:00Z"));
                   }),
               executor.submit(
                   () -> {
                     start.await();
-                    return googleLogin.authenticate(
+                    return googleLoginService.authenticate(
                         identity, Instant.parse("2026-09-01T11:00:01Z"));
                   }));
       start.countDown();
@@ -200,11 +200,11 @@ class GoogleLoginApplicationTest {
             true,
             "Different identity",
             null);
-    googleLogin.authenticate(owner, Instant.parse("2026-09-01T12:00:00Z"));
+    googleLoginService.authenticate(owner, Instant.parse("2026-09-01T12:00:00Z"));
 
     assertThatThrownBy(
             () ->
-                googleLogin.authenticate(
+                googleLoginService.authenticate(
                     conflictingIdentity, Instant.parse("2026-09-01T12:01:00Z")))
         .isInstanceOf(GoogleEmailAlreadyRegisteredException.class);
 
@@ -238,8 +238,8 @@ class GoogleLoginApplicationTest {
             "Other learner",
             null);
     AuthenticatedUser firstUser =
-        googleLogin.authenticate(firstIdentity, Instant.parse("2026-09-01T12:10:00Z"));
-    googleLogin.authenticate(otherIdentity, Instant.parse("2026-09-01T12:11:00Z"));
+        googleLoginService.authenticate(firstIdentity, Instant.parse("2026-09-01T12:10:00Z"));
+    googleLoginService.authenticate(otherIdentity, Instant.parse("2026-09-01T12:11:00Z"));
     GoogleIdentity changedIdentity =
         GoogleIdentity.verified(
             "https://accounts.google.com",
@@ -249,7 +249,8 @@ class GoogleLoginApplicationTest {
             "Original learner",
             null);
 
-    assertThat(googleLogin.authenticate(changedIdentity, Instant.parse("2026-09-01T12:12:00Z")))
+    assertThat(
+            googleLoginService.authenticate(changedIdentity, Instant.parse("2026-09-01T12:12:00Z")))
         .isEqualTo(firstUser);
     assertThat(
             jdbcTemplate.queryForObject(
@@ -300,7 +301,8 @@ class GoogleLoginApplicationTest {
               null);
 
       assertThatThrownBy(
-              () -> googleLogin.authenticate(identity, Instant.parse("2026-09-01T13:00:00Z")))
+              () ->
+                  googleLoginService.authenticate(identity, Instant.parse("2026-09-01T13:00:00Z")))
           .isInstanceOf(DataAccessException.class);
     } finally {
       jdbcTemplate.execute("drop trigger fail_rollback_test_access_request on access_request");

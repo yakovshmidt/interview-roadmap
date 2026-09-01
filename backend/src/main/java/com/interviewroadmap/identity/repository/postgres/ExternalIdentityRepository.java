@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-interface JpaExternalIdentityRepository extends Repository<ExternalIdentityEntity, UUID> {
+interface ExternalIdentityRepository extends Repository<ExternalIdentityEntity, UUID> {
 
   @Query(
       """

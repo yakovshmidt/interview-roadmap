@@ -4,7 +4,7 @@ import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import java.util.UUID;
 import org.springframework.data.repository.Repository;
 
-interface JpaAppUserRepository extends Repository<AppUserEntity, UUID> {
+interface AppUserRepository extends Repository<AppUserEntity, UUID> {
 
   boolean existsByEmail(String email);
 
