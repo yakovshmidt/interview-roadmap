@@ -2,11 +2,15 @@ openapi: 3.1.1
 info:
   title: Interview Roadmap API
   version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development
 paths:
   /api/v1/public/tracks:
     get:
       operationId: listTracks
       summary: List public learning tracks and topic metadata
+      security: []
       responses:
         '200':
           description: Public tracks
@@ -19,6 +23,7 @@ paths:
       operationId: getTopicContentPreview
       summary: Read one local topic-content preview
       description: Available only with the local Spring profile and not with production. Never enable this endpoint in production.
+      security: []
       parameters:
         - $ref: '#/components/parameters/TrackKey'
         - $ref: '#/components/parameters/TopicKey'
