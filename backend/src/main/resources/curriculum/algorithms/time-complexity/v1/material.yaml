@@ -28,3 +28,17 @@ resources:
     completionPolicy: MANUAL
     title: "Amortized Analysis on Dynamic Array"
     url: https://www.naukri.com/code360/library/amortized-time-complexity-in-data-structures
+  - id: resource-best-average-and-worst-case-analysis
+    type: LINK
+    position: 4
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Best, Average, and Worst-Case Analysis"
+    url: https://www.geeksforgeeks.org/worst-average-and-best-case-analysis-of-algorithms/
+  - id: resource-prime-numbers
+    type: LINK
+    position: 5
+    requirement: OPTIONAL
+    completionPolicy: MANUAL
+    title: "Prime Numbers"
+    url: https://www.geeksforgeeks.org/prime-numbers/
