@@ -47,4 +47,11 @@ public class AccessRequestEntity {
   private String decisionNote;
 
   protected AccessRequestEntity() {}
+
+  public static AccessRequestEntity pending(AppUserEntity user) {
+    AccessRequestEntity request = new AccessRequestEntity();
+    request.user = user;
+    request.status = AccessRequestStatus.PENDING;
+    return request;
+  }
 }
