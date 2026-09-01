@@ -33,7 +33,7 @@ It’s called “Big O” because it’s written like `O(f(N))`, where:
 
 In Big O analysis, we usually focus on **worst case** to ensure we’re ready for the most demanding scenario.
 
-👉 If you want details on best and average cases, read [this article](https://www.geeksforgeeks.org/worst-average-and-best-case-analysis-of-algorithms/).
+👉 If you want details on best and average cases, see the optional resources below.
 
 ## Big O General Rules
 
@@ -77,7 +77,7 @@ Binary search is covered later in the roadmap.
 
 Example: Checking if a number is prime by testing divisors only up to its square root.
 
-📚 [Prime Numbers](https://www.geeksforgeeks.org/prime-numbers/)
+📚 For a refresher on prime numbers, see the optional resources below.
 
 ---
 
