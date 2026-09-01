@@ -138,6 +138,14 @@ const structuredTopicPreviewContent = {
       title: 'Map guide',
       url: 'https://example.test/map-guide',
     },
+    {
+      id: 'resource-map-reference',
+      position: 2,
+      requirement: 'RECOMMENDED',
+      completionPolicy: 'MANUAL',
+      title: 'Map reference',
+      url: 'https://example.test/map-reference',
+    },
   ],
 };
 
@@ -305,8 +313,22 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('Hard · Optional')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Extra materials' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Map guide' })).not.toBeChecked();
+    expect(screen.getByText('Recommended')).toBeInTheDocument();
     expect(screen.getByText(/0\/2 required/)).toBeInTheDocument();
     expect(screen.getByText(/0\/2 optional/)).toBeInTheDocument();
+    const progress = screen.getByRole('progressbar', { name: 'Map topic progress' });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Map reference' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Map reference' })).toBeChecked();
+    expect(screen.getByText(/0\/2 required/)).toBeInTheDocument();
+    expect(screen.getByText(/0\/2 optional/)).toBeInTheDocument();
+    expect(progress).toHaveAttribute('value', '0');
+    expect(progress).toHaveAttribute('max', '2');
+    expect(window.localStorage.getItem(storageKey)).toContain(
+      'material-map:resource-map-reference',
+    );
+    expect(window.localStorage.getItem(storageKey)).not.toContain('material-map:complete');
 
     fireEvent.click(screen.getByRole('checkbox', { name: '1. Two Sum' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Map guide' }));

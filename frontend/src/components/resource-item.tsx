@@ -12,6 +12,13 @@ type ResourceItemProps = {
 };
 
 export function ResourceItem({ resource, checked, onCheckedChange }: ResourceItemProps) {
+  const requirementLabel =
+    resource.requirement === 'REQUIRED'
+      ? 'Required'
+      : resource.requirement === 'RECOMMENDED'
+        ? 'Recommended'
+        : 'Optional';
+
   return (
     <li className={checked ? 'practice-item is-complete' : 'practice-item'}>
       <label className="practice-control" htmlFor={resource.id}>
@@ -26,7 +33,7 @@ export function ResourceItem({ resource, checked, onCheckedChange }: ResourceIte
         />
         <span className="practice-copy">
           <span className="practice-title">{resource.title}</span>
-          <span className="difficulty">{resource.requirement.toLowerCase()}</span>
+          <span className="difficulty">{requirementLabel}</span>
         </span>
       </label>
       <a
