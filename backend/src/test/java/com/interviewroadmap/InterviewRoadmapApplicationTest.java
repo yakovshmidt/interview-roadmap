@@ -21,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -149,6 +150,171 @@ class InterviewRoadmapApplicationTest {
             "a".repeat(64));
 
     assertThat(versionId).isNotNull();
+  }
+
+  @Test
+  void migratesIdentityAndAccessSchema() {
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    insert into app_user (email, display_name, status)
+                    values ('Learner@Example.com', 'Learner', 'PENDING')
+                    """))
+        .isInstanceOf(DataIntegrityViolationException.class);
+
+    UUID userId =
+        jdbcTemplate.queryForObject(
+            """
+            insert into app_user (email, display_name, status)
+            values ('learner@example.com', 'Learner', 'PENDING')
+            returning id
+            """,
+            UUID.class);
+
+    assertThat(userId).isNotNull();
+    assertThat(
+            jdbcTemplate.update(
+                """
+                insert into external_identity (user_id, provider, issuer, subject, email_at_login)
+                values (?, 'GOOGLE', 'https://accounts.google.com', 'google-subject-1', 'learner@example.com')
+                """,
+                userId))
+        .isEqualTo(1);
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    insert into user_role (user_id, role)
+                    values (?, 'AUTHOR')
+                    """,
+                    userId))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThat(
+            jdbcTemplate.update(
+                """
+                insert into user_role (user_id, role)
+                values (?, 'USER')
+                """,
+                userId))
+        .isEqualTo(1);
+
+    UUID accessRequestId =
+        jdbcTemplate.queryForObject(
+            """
+            insert into access_request (user_id, status)
+            values (?, 'PENDING')
+            returning id
+            """,
+            UUID.class,
+            userId);
+
+    assertThat(accessRequestId).isNotNull();
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    insert into access_request (user_id, status)
+                    values (?, 'PENDING')
+                    """,
+                    userId))
+        .isInstanceOf(DataIntegrityViolationException.class);
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    update access_request
+                    set status = 'APPROVED', resolved_at = current_timestamp, resolved_by = ?
+                    where id = ?
+                    """,
+                    userId,
+                    accessRequestId))
+        .isInstanceOf(DataAccessException.class);
+
+    UUID nonAdminId =
+        jdbcTemplate.queryForObject(
+            """
+            insert into app_user (email, display_name, status)
+            values ('non-admin@example.com', 'Non-admin', 'ACTIVE')
+            returning id
+            """,
+            UUID.class);
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    update access_request
+                    set status = 'APPROVED', resolved_at = current_timestamp, resolved_by = ?
+                    where id = ?
+                    """,
+                    nonAdminId,
+                    accessRequestId))
+        .isInstanceOf(DataAccessException.class);
+
+    UUID adminId =
+        jdbcTemplate.queryForObject(
+            """
+            insert into app_user (email, display_name, status)
+            values ('admin@example.com', 'Administrator', 'ACTIVE')
+            returning id
+            """,
+            UUID.class);
+    assertThat(
+            jdbcTemplate.update(
+                """
+                insert into user_role (user_id, role)
+                values (?, 'ADMIN')
+                """,
+                adminId))
+        .isEqualTo(1);
+    assertThat(
+            jdbcTemplate.update(
+                """
+                update access_request
+                set status = 'APPROVED', resolved_at = current_timestamp, resolved_by = ?
+                where id = ?
+                """,
+                adminId,
+                accessRequestId))
+        .isEqualTo(1);
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    update access_request
+                    set user_id = ?
+                    where id = ?
+                    """,
+                    adminId,
+                    accessRequestId))
+        .isInstanceOf(DataAccessException.class);
+    assertThat(
+            jdbcTemplate.update(
+                """
+                insert into access_request (user_id, status)
+                values (?, 'PENDING')
+                """,
+                userId))
+        .isEqualTo(1);
+
+    UUID secondUserId =
+        jdbcTemplate.queryForObject(
+            """
+            insert into app_user (email, display_name, status)
+            values ('second-learner@example.com', 'Second learner', 'PENDING')
+            returning id
+            """,
+            UUID.class);
+
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    insert into external_identity (user_id, provider, issuer, subject, email_at_login)
+                    values (?, 'GOOGLE', 'https://accounts.google.com', 'google-subject-1', 'learner@example.com')
+                    """,
+                    secondUserId))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
