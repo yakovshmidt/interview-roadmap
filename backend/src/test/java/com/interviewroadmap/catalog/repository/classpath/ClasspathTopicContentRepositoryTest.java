@@ -178,7 +178,7 @@ class ClasspathTopicContentRepositoryTest {
 
   @Test
   void readsEveryStructuredResourceListThroughTheChecksumBoundary() throws IOException {
-    Map<String, Integer> expectedResourceCounts = Map.of("graphs", 3, "time-complexity", 3);
+    Map<String, Integer> expectedResourceCounts = Map.of("graphs", 3, "time-complexity", 5);
     ClasspathTopicContentRepository repository =
         repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
 
@@ -254,7 +254,21 @@ class ClasspathTopicContentRepositoryTest {
                   ContentRequirement.OPTIONAL,
                   "MANUAL",
                   "Amortized Analysis on Dynamic Array",
-                  "https://www.naukri.com/code360/library/amortized-time-complexity-in-data-structures"));
+                  "https://www.naukri.com/code360/library/amortized-time-complexity-in-data-structures"),
+              tuple(
+                  "resource-best-average-and-worst-case-analysis",
+                  4,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Best, Average, and Worst-Case Analysis",
+                  "https://www.geeksforgeeks.org/worst-average-and-best-case-analysis-of-algorithms/"),
+              tuple(
+                  "resource-prime-numbers",
+                  5,
+                  ContentRequirement.OPTIONAL,
+                  "MANUAL",
+                  "Prime Numbers",
+                  "https://www.geeksforgeeks.org/prime-numbers/"));
       default ->
           throw new IllegalArgumentException("Unexpected structured-resource topic: " + topicKey);
     };

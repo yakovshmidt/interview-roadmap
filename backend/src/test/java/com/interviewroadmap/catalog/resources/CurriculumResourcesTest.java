@@ -86,7 +86,7 @@ class CurriculumResourcesTest {
             "stack-and-queue", 29,
             "trees", 13,
             "tries", 7);
-    Map<String, Integer> structuredResourceCounts = Map.of("graphs", 3, "time-complexity", 3);
+    Map<String, Integer> structuredResourceCounts = Map.of("graphs", 3, "time-complexity", 5);
     for (String key : importedArticleKeys) {
       Map<String, Object> importedMaterial =
           readYaml("curriculum/algorithms/" + key + "/v1/material.yaml");

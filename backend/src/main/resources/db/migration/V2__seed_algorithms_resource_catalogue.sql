@@ -16,7 +16,7 @@ with module_catalog (
       'Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.',
       2,
       'curriculum/algorithms/time-complexity/v1/material.yaml',
-      '6af8b7100006a818379cfa7ed6baf402a97b59f9236048d0166a6995f4601066'
+      'ce65dbfdd18e1b5791afbf50f266470ab342a4cb8f9b8070a073ef9e99db8805'
     ),
     (
       'space-complexity',
