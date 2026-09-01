@@ -8,7 +8,7 @@ This file is the working product backlog for Interview Roadmap. Items are ordere
 - [ ] Add structured quizzes to topics that have quiz material in the curriculum.
 - [ ] Review every imported article for heading hierarchy, formatting, links, and source attribution.
 - [ ] Replace the remaining **Coming soon** algorithm topic placeholders with reviewed content.
-- [ ] Add a clear topic-completion state and next-topic recommendation on the roadmap.
+- [x] Add a clear topic-completion state and next-topic recommendation on the roadmap.
 - [ ] Improve the progress experience: distinguish required, recommended, and optional work consistently.
 - [ ] Add a lightweight content-admin workflow for selecting and ordering weekly problems.
 

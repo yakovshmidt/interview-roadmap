@@ -280,7 +280,9 @@ describe('Interview Roadmap routes', () => {
     const { router } = renderRoute();
 
     fireEvent.click(
-      screen.getByRole('link', { name: /How to Solve LeetCode Problems Effectively/ }),
+      within(screen.getByRole('list', { name: 'Foundation materials' })).getByRole('link', {
+        name: /How to Solve LeetCode Problems Effectively/,
+      }),
     );
 
     const heading = await screen.findByRole('heading', {
@@ -558,9 +560,26 @@ describe('Interview Roadmap routes', () => {
 
     renderRoute();
 
-    expect(screen.getByRole('link', { name: /Maps from API/ })).toHaveAccessibleName(
-      /Topic completed/,
-    );
+    const completedTopic = screen.getByRole('link', { name: /Maps from API/ });
+    expect(completedTopic).toHaveAccessibleName(/Topic completed/);
+    expect(within(completedTopic).getByText('Completed')).toBeInTheDocument();
+    expect(within(completedTopic).getByText(/Review topic/)).toBeInTheDocument();
+  });
+
+  it('recommends the first incomplete roadmap step', () => {
+    window.localStorage.setItem(storageKey, JSON.stringify(['material-leetcode-problem-solving']));
+
+    renderRoute();
+
+    expect(screen.getByText('Continue with')).toBeInTheDocument();
+    const continueLearning = screen.getByText('Continue with').parentElement;
+    if (continueLearning === null) {
+      throw new Error('Expected the continue-learning section to exist');
+    }
+
+    expect(
+      within(continueLearning).getByRole('link', { name: 'Time Complexity and Big O Notation' }),
+    ).toHaveAttribute('href', '/algorithms/time-complexity');
   });
 
   it('does not complete a structured roadmap topic after only its article is reviewed', () => {

@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import { ChecklistItem } from './components/checklist-item';
 import { SiteHeader } from './components/site-header';
 import { foundationCheckpointIds, hasTopicReader, learningMaterials } from './content/algorithms';
@@ -60,6 +62,23 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
         !learningMaterials.some((material) => material.path === `/algorithms/${topic.key}`),
     )
     .sort((left, right) => left.position - right.position);
+  const availableTopicSteps = topics
+    .filter((topic) => hasTopicReader(topic.key))
+    .map((topic) => ({
+      title: topic.title,
+      path: `/algorithms/${topic.key}`,
+      completionCheckpointId: getTopicCompletionCheckpointId(
+        topic.key === 'arrays-and-lists' ? arraysAndListsArticleId : `material-${topic.key}`,
+      ),
+    }));
+  const nextStep = [
+    ...learningMaterials.map((material) => ({
+      title: material.title,
+      path: material.path,
+      completionCheckpointId: material.id,
+    })),
+    ...availableTopicSteps,
+  ].find((step) => !completedIds.has(step.completionCheckpointId));
 
   const resetProgress = () => {
     const confirmed = window.confirm('Reset Start here progress on this device?');
@@ -107,6 +126,11 @@ function Roadmap({ track }: { readonly track: PublicTrack }) {
           >
             Reset Start here progress
           </button>
+          {nextStep?.path !== undefined ? (
+            <p className="continue-learning">
+              <span>Continue with</span> <Link to={nextStep.path}>{nextStep.title}</Link>
+            </p>
+          ) : null}
         </section>
 
         <section
