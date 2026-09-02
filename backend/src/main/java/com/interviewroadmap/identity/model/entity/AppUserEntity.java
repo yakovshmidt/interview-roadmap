@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -46,4 +47,42 @@ public class AppUserEntity {
   private Instant lastLoginAt;
 
   protected AppUserEntity() {}
+
+  public static AppUserEntity pending(
+      String email, String displayName, @Nullable String avatarUrl, Instant authenticatedAt) {
+    AppUserEntity user = new AppUserEntity();
+    user.email = email;
+    user.displayName = displayName;
+    user.avatarUrl = avatarUrl;
+    user.status = AppUserStatus.PENDING;
+    user.lastLoginAt = authenticatedAt;
+    return user;
+  }
+
+  public UUID persistedId() {
+    return Objects.requireNonNull(id, "user must be persisted before its ID is read");
+  }
+
+  public AppUserStatus status() {
+    return status;
+  }
+
+  public String email() {
+    return email;
+  }
+
+  public void setEmail(String email) {
+    this.email = email;
+  }
+
+  public boolean recordLoginProfile(
+      String displayName, @Nullable String avatarUrl, Instant authenticatedAt) {
+    if (lastLoginAt != null && authenticatedAt.isBefore(lastLoginAt)) {
+      return false;
+    }
+    this.displayName = displayName;
+    this.avatarUrl = avatarUrl;
+    this.lastLoginAt = authenticatedAt;
+    return true;
+  }
 }

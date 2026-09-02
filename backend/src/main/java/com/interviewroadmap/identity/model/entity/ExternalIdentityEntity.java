@@ -42,4 +42,23 @@ public class ExternalIdentityEntity {
   private Instant createdAt;
 
   protected ExternalIdentityEntity() {}
+
+  public static ExternalIdentityEntity google(
+      AppUserEntity user, String issuer, String subject, String emailAtLogin) {
+    ExternalIdentityEntity identity = new ExternalIdentityEntity();
+    identity.user = user;
+    identity.provider = ExternalIdentityProvider.GOOGLE;
+    identity.issuer = issuer;
+    identity.subject = subject;
+    identity.emailAtLogin = emailAtLogin;
+    return identity;
+  }
+
+  public AppUserEntity user() {
+    return user;
+  }
+
+  public void recordLogin(String emailAtLogin) {
+    this.emailAtLogin = emailAtLogin;
+  }
 }

@@ -44,34 +44,39 @@ backend/
 Each feature may contain:
 
 ```text
-controller/   HTTP controllers
-mapper/       HTTP response mappers
-config/       Spring-only composition root
-service/      framework-free use cases and business orchestration
-repository/   storage contracts and concrete adapters such as classpath or PostgreSQL
-validator/    business and source-boundary validation
+controller/       routing, HTTP request handling, and transport-to-service conversion
+config/           Spring composition root and explicit bean definitions
+service/          feature use cases, transactions, and business orchestration
+  mapper/         reusable business and service-model mapping
+  validator/      business and service-input validation
+repository/       feature-owned Spring Data repositories and storage adapters
 model/
-  entity/     business entities, whether currently loaded from resources or later from a database
-  request/    endpoint input DTOs, added only when an endpoint accepts input
-  response/   endpoint output DTOs
+  entity/         business entities, whether currently loaded from resources or later from a database
+  request/        endpoint input DTOs, added only when an endpoint accepts input
+  response/       endpoint output DTOs
 ```
 
 Source dependencies point toward product policy:
 
 ```text
-controller ────────→ service ───────→ repository contracts ─→ model
-repository adapters ────────────────→ repository contracts ─→ model
-composition root ─→ api + service + repository adapters
+controller ────────→ service ───────→ feature repositories ─→ model
+repository adapters ────────────────────────────────────────→ model
+composition root ─→ service + repository adapters
 ```
 
-The Spring composition root is the outer wiring exception: it constructs services and wires
-repository adapters to their contracts. Services, repository contracts, validators, and models
-contain no Spring, HTTP, JPA, or generated types. Concrete repository adapters own
-storage-specific details: `Classpath*Repository` reads immutable curriculum bundles, while
-`Jpa*Repository` resolves their version metadata from PostgreSQL. JPA persistence entities are
-the explicit exception: they live in `model/entity`, contain only table mapping, and do not leave
-the persistence adapter. The `shared` package remains
-deliberately small. Architecture tests will enforce these directions as the module grows.
+Feature `config` packages are the Spring composition roots and define explicitly constructed
+application beans, including feature services. Framework-managed infrastructure such as Spring
+Data repositories may continue to use framework discovery. Controllers contain routing, HTTP
+request handling, and only the conversion needed to call a service; they do not own business
+validation or orchestration.
+
+A database-backed service owns its business orchestration and `@Transactional` boundary and may
+use feature-owned Spring Data repositories and JPA entities directly. Reusable business mappers
+and validators belong under `service/mapper` and `service/validator`. Repositories contain
+persistence operations rather than business orchestration. JPA entities live in `model/entity`
+and never cross into controller requests or responses. Separate ports and adapters remain
+appropriate for real alternate sources, such as immutable classpath curriculum. The `shared`
+package remains deliberately small.
 
 ## Persistence
 
@@ -84,11 +89,11 @@ deliberately small. Architecture tests will enforce these directions as the modu
   never change.
 - Spring Data JPA and Hibernate map persistence entities to that schema; Hibernate validates the
   mapping but never creates or alters production tables (`ddl-auto=validate`).
-- JPA persistence entities and Spring Data repositories never leave the persistence adapter.
+- JPA persistence entities remain inside feature service and repository layers and never become
+  API models.
 - JPA and jOOQ are not mixed. Moving to jOOQ later requires a dedicated ADR and migration PR.
 - API DTOs and domain types are written explicitly.
-- A mutating use-case contract defines the transaction scope; a Spring adapter or
-  decorator applies it around the framework-free implementation.
+- A mutating feature service defines the transaction scope with `@Transactional`.
 - Read-heavy screens may use CQRS-lite adapters that map SQL results directly to
   application-owned read models.
 - H2 is not used in tests because it cannot validate PostgreSQL locking,

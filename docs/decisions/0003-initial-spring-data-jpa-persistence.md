@@ -4,6 +4,9 @@
 
 Accepted before the database baseline.
 
+The framework-free service and mandatory persistence-port parts of this decision are superseded
+by ADR 0006. The Spring Data JPA and Flyway decisions remain active.
+
 ## Context
 
 The first catalogue query is a simple exact lookup across a Track, Topic, and immutable
@@ -18,11 +21,11 @@ product has query patterns that require it.
 Use Spring Data JPA with Hibernate for the initial PostgreSQL persistence adapter:
 
 - Flyway remains the only schema source of truth;
-- JPA entities map the Flyway-owned tables and stay within `model/entity` and persistence
-  adapters;
+- JPA entities map the Flyway-owned tables, stay within `model/entity`, and may be used by
+  feature services and repositories as defined by ADR 0006; they must not cross the API boundary;
 - Hibernate runs with `ddl-auto=validate`, so it validates mappings but never creates or changes
   schema;
-- feature services depend on small repository contracts, not JPA interfaces or entities;
+- feature services follow the transaction and repository boundary defined by ADR 0006;
 - do not mix JPA and jOOQ in the same persistence path.
 
 If real query requirements make JPA less suitable, evaluate a move to jOOQ in a dedicated ADR and

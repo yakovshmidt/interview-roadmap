@@ -24,4 +24,11 @@ public class UserRoleEntity {
   private UserRole role;
 
   protected UserRoleEntity() {}
+
+  public static UserRoleEntity user(UUID userId) {
+    UserRoleEntity userRole = new UserRoleEntity();
+    userRole.userId = userId;
+    userRole.role = UserRole.USER;
+    return userRole;
+  }
 }

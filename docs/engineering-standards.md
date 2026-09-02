@@ -54,9 +54,9 @@ TypeScript, and React:
   including outputs, ordering, validation, errors, authorization, and transaction behavior.
 - **Interface Segregation Principle:** contracts are small and defined around consumer
   needs. A caller does not depend on unrelated methods or data.
-- **Dependency Inversion Principle:** product policy depends on feature-owned contracts;
-  Spring, HTTP, classpath, PostgreSQL, and browser adapters implement those contracts and
-  are wired at a composition root.
+- **Dependency Inversion Principle:** controllers depend on feature services, and feature services
+  depend on the smallest repository APIs they need. Introduce a separate port only for a real
+  alternate implementation or external boundary.
 
 SOLID does not mean creating an interface for every class, duplicating models between
 layers without a boundary, or designing for hypothetical implementations. The default is
@@ -77,6 +77,11 @@ Additional rules:
 
 - Feature-first packages; no global controller/service/repository buckets.
 - Constructor injection only; field injection is forbidden.
+- Define explicitly constructed application beans in feature `config` classes. Keep controllers
+  limited to routing, HTTP request handling, boundary conversion, and service invocation.
+- Services own business orchestration and repository collaboration. Reusable business mappers and
+  validators live under `service/mapper` and `service/validator`; controllers and repositories do
+  not contain business validation or mapping policy.
 - Lombok is not used initially; generated behavior stays explicit.
 - Records are preferred for immutable DTOs and small value objects.
 - Java production packages use JSpecify `@NullMarked` through `package-info.java`.
@@ -86,8 +91,8 @@ Additional rules:
 - `Optional` is limited to return values, not fields or parameters.
 - `Instant` and UTC are used at boundaries and in persistence.
 - One public top-level type per file.
-- A mutating use-case contract defines transaction scope; a Spring adapter or decorator
-  applies it around the framework-free implementation.
+- A mutating feature service owns its `@Transactional` boundary. Keep business orchestration out
+  of Spring Data repository implementations.
 - Spring Data JPA/Hibernate is the initial persistence access approach; it is not mixed with
   jOOQ. A later move to jOOQ requires a dedicated ADR and migration PR.
 - Before the database baseline, initial Flyway migrations may be rewritten or consolidated
