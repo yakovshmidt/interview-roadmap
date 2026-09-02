@@ -77,6 +77,11 @@ Additional rules:
 
 - Feature-first packages; no global controller/service/repository buckets.
 - Constructor injection only; field injection is forbidden.
+- Define explicitly constructed application beans in feature `config` classes. Keep controllers
+  limited to routing, HTTP request handling, boundary conversion, and service invocation.
+- Services own business orchestration and repository collaboration. Reusable business mappers and
+  validators live under `service/mapper` and `service/validator`; controllers and repositories do
+  not contain business validation or mapping policy.
 - Lombok is not used initially; generated behavior stays explicit.
 - Records are preferred for immutable DTOs and small value objects.
 - Java production packages use JSpecify `@NullMarked` through `package-info.java`.

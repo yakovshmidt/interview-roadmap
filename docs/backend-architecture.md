@@ -44,16 +44,16 @@ backend/
 Each feature may contain:
 
 ```text
-controller/   HTTP controllers
-mapper/       HTTP response mappers
-config/       Spring-only composition root
-service/      Spring feature use cases, transactions, and business orchestration
-repository/   feature-owned Spring Data repositories and storage adapters
-validator/    business and source-boundary validation
+controller/       routing, HTTP request handling, and transport-to-service conversion
+config/           Spring composition root and explicit bean definitions
+service/          feature use cases, transactions, and business orchestration
+  mapper/         reusable business and service-model mapping
+  validator/      business and service-input validation
+repository/       feature-owned Spring Data repositories and storage adapters
 model/
-  entity/     business entities, whether currently loaded from resources or later from a database
-  request/    endpoint input DTOs, added only when an endpoint accepts input
-  response/   endpoint output DTOs
+  entity/         business entities, whether currently loaded from resources or later from a database
+  request/        endpoint input DTOs, added only when an endpoint accepts input
+  response/       endpoint output DTOs
 ```
 
 Source dependencies point toward product policy:
@@ -64,12 +64,19 @@ repository adapters ────────────────────
 composition root ─→ service + repository adapters
 ```
 
-The Spring composition root constructs feature services. A database-backed service owns its
-business orchestration and `@Transactional` boundary and may use feature-owned Spring Data
-repositories and JPA entities directly. Repositories contain persistence operations rather than
-business orchestration. JPA entities live in `model/entity` and never cross into controller
-requests or responses. Separate ports and adapters remain appropriate for real alternate sources,
-such as immutable classpath curriculum. The `shared` package remains deliberately small.
+Feature `config` packages are the Spring composition roots and define explicitly constructed
+application beans, including feature services. Framework-managed infrastructure such as Spring
+Data repositories may continue to use framework discovery. Controllers contain routing, HTTP
+request handling, and only the conversion needed to call a service; they do not own business
+validation or orchestration.
+
+A database-backed service owns its business orchestration and `@Transactional` boundary and may
+use feature-owned Spring Data repositories and JPA entities directly. Reusable business mappers
+and validators belong under `service/mapper` and `service/validator`. Repositories contain
+persistence operations rather than business orchestration. JPA entities live in `model/entity`
+and never cross into controller requests or responses. Separate ports and adapters remain
+appropriate for real alternate sources, such as immutable classpath curriculum. The `shared`
+package remains deliberately small.
 
 ## Persistence
 

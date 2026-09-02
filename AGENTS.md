@@ -78,6 +78,12 @@ These rules adapt Clean Code and Clean Architecture to this modular monolith:
   transactions, feature-owned Spring Data repositories, and JPA entities directly; they do not
   import HTTP, browser, or generated API types. Add separate ports only for real alternate
   implementations or external boundaries.
+- Define explicitly constructed application beans in feature `config` packages. Controllers own
+  routing, transport request handling, and transport-to-service conversion only; they delegate
+  use cases to services and contain no business decisions.
+- Services own business orchestration and communicate with feature repositories. Put reusable
+  business mappers and validators under the feature service layer (`service/mapper` and
+  `service/validator`), not in controllers or repositories.
 - Keep JPA table mappings in `model/entity`; entities may be used by feature services and
   repositories but never as controller requests or API responses.
 - Let feature modules own their use cases and data access. Prohibit dependency cycles,

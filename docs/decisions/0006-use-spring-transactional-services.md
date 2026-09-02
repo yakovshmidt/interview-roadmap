@@ -23,7 +23,11 @@ Use pragmatic Spring feature services for database-backed use cases:
 - Spring Data repositories contain persistence operations, not business orchestration;
 - JPA entities remain internal to the feature service and repository layers and never become API
   requests or responses;
-- configuration classes construct services explicitly;
+- feature `config` classes construct services and other explicitly composed application beans;
+- controllers own routing, transport request handling, boundary conversion, and service
+  invocation only;
+- reusable business mappers and validators belong to the service layer under `service/mapper` and
+  `service/validator`;
 - introduce a separate port, adapter, or transactional decorator only when a real second
   implementation or external boundary requires it.
 
