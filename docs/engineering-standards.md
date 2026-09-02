@@ -79,6 +79,10 @@ Additional rules:
 - Constructor injection only; field injection is forbidden.
 - Define explicitly constructed application beans in feature `config` classes. Keep controllers
   limited to routing, HTTP request handling, boundary conversion, and service invocation.
+- Do not instantiate a dependency inline while creating another bean. Declare independently
+  configured or reusable collaborators as their own beans and inject them into dependent beans;
+  objects that are private implementation details with no independent lifecycle or configuration
+  may still be constructed locally.
 - Services own business orchestration and repository collaboration. Reusable business mappers and
   validators live under `service/mapper` and `service/validator`; controllers and repositories do
   not contain business validation or mapping policy.

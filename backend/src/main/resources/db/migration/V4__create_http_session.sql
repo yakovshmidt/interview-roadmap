@@ -9,9 +9,9 @@ create table spring_session (
   constraint spring_session_pk primary key (primary_id)
 );
 
-create unique index spring_session_ix1 on spring_session (session_id);
-create index spring_session_ix2 on spring_session (expiry_time);
-create index spring_session_ix3 on spring_session (principal_name);
+create unique index spring_session_session_id_unique_index on spring_session (session_id);
+create index spring_session_expiry_time_index on spring_session (expiry_time);
+create index spring_session_principal_name_index on spring_session (principal_name);
 
 create table spring_session_attributes (
   session_primary_id char(36) not null,

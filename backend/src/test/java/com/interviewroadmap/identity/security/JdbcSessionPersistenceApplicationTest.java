@@ -26,6 +26,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,14 +48,17 @@ class JdbcSessionPersistenceApplicationTest {
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   private final JdbcTemplate jdbcTemplate;
+  private final JdbcIndexedSessionRepository sessionRepository;
   private final MockMvc mockMvc;
 
   @Autowired
   JdbcSessionPersistenceApplicationTest(
       JdbcTemplate jdbcTemplate,
+      JdbcIndexedSessionRepository sessionRepository,
       WebApplicationContext applicationContext,
       @Qualifier("springSessionRepositoryFilter") Filter sessionRepositoryFilter) {
     this.jdbcTemplate = jdbcTemplate;
+    this.sessionRepository = sessionRepository;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext)
             .addFilters(sessionRepositoryFilter)
@@ -97,6 +101,7 @@ class JdbcSessionPersistenceApplicationTest {
 
     assertThat(jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class))
         .isZero();
+    sessionRepository.cleanUpExpiredSessions();
   }
 
   @RestController

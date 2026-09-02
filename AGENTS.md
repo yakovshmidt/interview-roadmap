@@ -81,6 +81,10 @@ These rules adapt Clean Code and Clean Architecture to this modular monolith:
 - Define explicitly constructed application beans in feature `config` packages. Controllers own
   routing, transport request handling, and transport-to-service conversion only; they delegate
   use cases to services and contain no business decisions.
+- Do not instantiate a dependency inline while creating another bean. Declare independently
+  configured or reusable collaborators as their own beans and inject them into dependent beans;
+  objects that are private implementation details with no independent lifecycle or configuration
+  may still be constructed locally.
 - Services own business orchestration and communicate with feature repositories. Put reusable
   business mappers and validators under the feature service layer (`service/mapper` and
   `service/validator`), not in controllers or repositories.

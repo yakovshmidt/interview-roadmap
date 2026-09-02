@@ -56,4 +56,5 @@ spotless {
 
 tasks.withType<Test>().configureEach {
   useJUnitPlatform()
+  systemProperty("spring.session.jdbc.cleanup-cron", "-")
 }
