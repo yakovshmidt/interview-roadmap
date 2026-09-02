@@ -17,3 +17,11 @@ management:
     web:
       exposure:
         include: health
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
