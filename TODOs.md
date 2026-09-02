@@ -19,7 +19,7 @@ This file is the working product backlog for Interview Roadmap. Items are ordere
 - [ ] Persist learner progress in PostgreSQL instead of only in the browser.
 - [ ] Support manual releases of materials by learner and by week/month.
 - [ ] Add basic learner and administrator audit trails for access and content releases.
-- [ ] Change catalog and identity folders to gradle submodules 
+- [ ] Change catalog and identity folders to gradle submodules
 
 ## More interview tracks
 
