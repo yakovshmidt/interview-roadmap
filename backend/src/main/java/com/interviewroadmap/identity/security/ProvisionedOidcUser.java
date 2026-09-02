@@ -1,6 +1,8 @@
 package com.interviewroadmap.identity.security;
 
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.Collection;
 import java.util.Map;
 import org.springframework.security.core.GrantedAuthority;
@@ -8,7 +10,9 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
-public final class ProvisionedOidcUser implements OidcUser {
+public final class ProvisionedOidcUser implements OidcUser, Serializable {
+
+  @Serial private static final long serialVersionUID = 1L;
 
   private final OidcUser delegate;
   private final AuthenticatedUser authenticatedUser;
