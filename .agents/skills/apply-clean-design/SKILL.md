@@ -12,8 +12,9 @@ product policy independent from delivery mechanisms.
 
 1. Read `AGENTS.md`, the approved slice, relevant architecture, and surrounding code.
 2. State the behavior, owner, side effects, and trust boundaries being changed.
-3. Sketch source dependencies before adding types: policy points inward; frameworks,
-   transport, persistence, browser APIs, and generated code stay at adapters.
+3. Sketch source dependencies before adding types: controllers point to feature services, and
+   database-backed services point to the smallest feature repository APIs they need. HTTP,
+   browser APIs, and generated API types stay outside product orchestration.
 4. Implement the simplest cohesive design. Add a boundary only for a real volatility,
    ownership, security, transaction, or testing need.
 5. Run the clean-code and boundary passes below.
@@ -32,9 +33,11 @@ product policy independent from delivery mechanisms.
 
 ## Boundary pass
 
-- Keep product policy in services, models, validators, and repository contracts free of
-  Spring, HTTP, JPA, browser, and generated types. Let adapters implement contracts and
-  translate their data.
+- A database-backed feature service may own `@Transactional`, use feature-owned Spring Data
+  repositories, and work with JPA entities. Keep business orchestration in the service; keep
+  HTTP, browser, and generated API types out, and never expose JPA entities as API models.
+- Add a separate repository port or adapter only for a real alternate implementation or external
+  boundary, such as the distinct classpath curriculum source.
 - Keep feature ownership explicit; reject cycles and cross-feature repository access.
 - Test business rules without a UI, web server, or database where practical; separately
   test adapters against their real contracts.

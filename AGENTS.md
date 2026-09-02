@@ -74,11 +74,12 @@ These rules adapt Clean Code and Clean Architecture to this modular monolith:
   level. Extract named concepts, not code that merely crosses a size threshold.
 - Make side effects, state transitions, authorization, time, failures, and transaction
   boundaries explicit. Do not hide behavior behind mode flags or call order.
-- Point source dependencies toward product policy. Product policy in services, models,
-  validators, and repository contracts does not import Spring, HTTP, JPA, browser, or
-  generated types; adapters implement contracts and translate data.
-- JPA persistence entities are a narrowly scoped adapter exception: keep their table mappings in
-  `model/entity`; do not pass them through services or API responses.
+- Point source dependencies toward feature services. Database-backed services may use Spring
+  transactions, feature-owned Spring Data repositories, and JPA entities directly; they do not
+  import HTTP, browser, or generated API types. Add separate ports only for real alternate
+  implementations or external boundaries.
+- Keep JPA table mappings in `model/entity`; entities may be used by feature services and
+  repositories but never as controller requests or API responses.
 - Let feature modules own their use cases and data access. Prohibit dependency cycles,
   cross-feature repository access, and catch-all shared or admin modules.
 - Test observable behavior and important boundaries so refactoring preserves contracts.
