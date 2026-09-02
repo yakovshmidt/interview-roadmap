@@ -64,9 +64,17 @@ class OAuthSecurityConfiguration {
 
   @Bean
   @Profile("oauth")
+  OidcUserService oidcUserService() {
+    return new OidcUserService();
+  }
+
+  @Bean
+  @Profile("oauth")
   GoogleOidcUserService googleOidcUserService(
-      GoogleLoginService googleLoginService, Clock googleLoginClock) {
-    return new GoogleOidcUserService(new OidcUserService(), googleLoginService, googleLoginClock);
+      OidcUserService oidcUserService,
+      GoogleLoginService googleLoginService,
+      Clock googleLoginClock) {
+    return new GoogleOidcUserService(oidcUserService, googleLoginService, googleLoginClock);
   }
 
   @Bean
