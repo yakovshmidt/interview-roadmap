@@ -34,6 +34,12 @@ class GoogleLoginApplicationTest {
   }
 
   @Test
+  void usesReadCommittedTransactionIsolation() {
+    assertThat(jdbcTemplate.queryForObject("show transaction_isolation", String.class))
+        .isEqualTo("read committed");
+  }
+
+  @Test
   void reusesTheGoogleAccountAndRecordsTheLatestProfile() {
     GoogleIdentity firstProfile =
         GoogleIdentity.verified(

@@ -35,7 +35,8 @@ class GoogleAccountRepositoryImpl implements GoogleAccountRepository {
   public Optional<AuthenticatedUser> findAndRecordLogin(
       GoogleIdentity identity, Instant authenticatedAt) {
     return identityRepository
-        .find(ExternalIdentityProvider.GOOGLE, identity.issuer(), identity.subject())
+        .findByProviderAndIssuerAndSubject(
+            ExternalIdentityProvider.GOOGLE, identity.issuer(), identity.subject())
         .map(
             externalIdentity -> {
               AppUserEntity user = externalIdentity.user();
