@@ -36,34 +36,30 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
   @Override
   @Transactional
   public AuthenticatedUser authenticate(GoogleIdentity identity, Instant authenticatedAt) {
-    return findExistingUserAndRecordLogin(identity, authenticatedAt)
-        .orElseGet(
-            () -> {
-              if (userRepository.existsByEmail(identity.email())) {
-                throw new GoogleEmailAlreadyRegisteredException();
-              }
-              return createPending(identity, authenticatedAt);
-            });
+    Optional<ExternalIdentityEntity> existingIdentity =
+        identityRepository.findByProviderAndIssuerAndSubject(
+            ExternalIdentityProvider.GOOGLE, identity.issuer(), identity.subject());
+
+    if (existingIdentity.isPresent()) {
+      return recordExistingLogin(existingIdentity.get(), identity, authenticatedAt);
+    }
+    if (userRepository.existsByEmail(identity.email())) {
+      throw new GoogleEmailAlreadyRegisteredException();
+    }
+    return createPending(identity, authenticatedAt);
   }
 
-  private Optional<AuthenticatedUser> findExistingUserAndRecordLogin(
-      GoogleIdentity identity, Instant authenticatedAt) {
-    return identityRepository
-        .findByProviderAndIssuerAndSubject(
-            ExternalIdentityProvider.GOOGLE, identity.issuer(), identity.subject())
-        .map(
-            externalIdentity -> {
-              AppUserEntity user = externalIdentity.user();
-              if (user.recordLoginProfile(
-                  identity.displayName(), identity.avatarUrl(), authenticatedAt)) {
-                if (user.email().equals(identity.email())
-                    || !userRepository.existsByEmail(identity.email())) {
-                  user.changeEmail(identity.email());
-                }
-                externalIdentity.recordLogin(identity.email());
-              }
-              return new AuthenticatedUser(user.persistedId(), user.status());
-            });
+  private AuthenticatedUser recordExistingLogin(
+      ExternalIdentityEntity externalIdentity, GoogleIdentity identity, Instant authenticatedAt) {
+    AppUserEntity user = externalIdentity.user();
+    if (user.recordLoginProfile(identity.displayName(), identity.avatarUrl(), authenticatedAt)) {
+      if (user.email().equals(identity.email())
+          || !userRepository.existsByEmail(identity.email())) {
+        user.setEmail(identity.email());
+      }
+      externalIdentity.recordLogin(identity.email());
+    }
+    return new AuthenticatedUser(user.persistedId(), user.status());
   }
 
   private AuthenticatedUser createPending(GoogleIdentity identity, Instant authenticatedAt) {

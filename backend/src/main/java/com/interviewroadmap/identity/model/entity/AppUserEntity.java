@@ -71,7 +71,7 @@ public class AppUserEntity {
     return email;
   }
 
-  public void changeEmail(String email) {
+  public void setEmail(String email) {
     this.email = email;
   }
 
