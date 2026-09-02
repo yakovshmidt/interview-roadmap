@@ -11,6 +11,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  session:
+    jdbc:
+      initialize-schema: never
+    timeout: 30m
 
 management:
   endpoints:
