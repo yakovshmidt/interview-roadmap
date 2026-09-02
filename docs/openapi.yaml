@@ -6,6 +6,41 @@ servers:
   - url: http://127.0.0.1:8080
     description: Local development
 paths:
+  /api/v1/auth/session:
+    get:
+      operationId: getSession
+      summary: Get the current authentication and account status
+      security: []
+      responses:
+        '200':
+          description: Current session state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+  /api/v1/auth/csrf:
+    get:
+      operationId: getCsrfToken
+      summary: Get the CSRF token required for state-changing requests
+      security: []
+      responses:
+        '200':
+          description: CSRF token and request field names
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfTokenResponse'
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      summary: End the current authenticated session
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Session ended
+        '403':
+          description: CSRF token is missing or invalid
   /api/v1/public/tracks:
     get:
       operationId: listTracks
@@ -40,6 +75,11 @@ paths:
         '400':
           description: Invalid track key, topic key, or version number
 components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
   parameters:
     TrackKey:
       name: trackKey
@@ -61,6 +101,28 @@ components:
         type: integer
         minimum: 1
   schemas:
+    SessionResponse:
+      type: object
+      required: [authenticated, userId, status]
+      properties:
+        authenticated:
+          type: boolean
+        userId:
+          type: [string, 'null']
+          format: uuid
+        status:
+          type: [string, 'null']
+          enum: [PENDING, ACTIVE, REJECTED, SUSPENDED, null]
+    CsrfTokenResponse:
+      type: object
+      required: [token, headerName, parameterName]
+      properties:
+        token:
+          type: string
+        headerName:
+          type: string
+        parameterName:
+          type: string
     TracksResponse:
       type: object
       required: [tracks]

@@ -12,9 +12,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 
 @Configuration
 class OAuthSecurityConfiguration {
@@ -23,6 +27,7 @@ class OAuthSecurityConfiguration {
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       ActiveAccountAuthorizationManager activeAccountAuthorizationManager,
+      LogoutSuccessHandler logoutSuccessHandler,
       ObjectProvider<GoogleOidcUserService> oidcUserServiceProvider,
       ObjectProvider<GoogleLoginHandler> loginHandlerProvider)
       throws Exception {
@@ -32,10 +37,21 @@ class OAuthSecurityConfiguration {
                 .requestMatchers(
                     "/error", "/actuator/health", "/api/v1/public/**", "/api/v1/preview/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/auth/session", "/api/v1/auth/csrf")
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout")
+                .permitAll()
                 .requestMatchers("/oauth2/**", "/login/**")
                 .permitAll()
                 .anyRequest()
                 .access(activeAccountAuthorizationManager));
+    http.logout(
+        logout ->
+            logout
+                .logoutUrl("/api/v1/auth/logout")
+                .logoutSuccessHandler(logoutSuccessHandler)
+                .invalidateHttpSession(true)
+                .deleteCookies("SESSION"));
 
     GoogleOidcUserService oidcUserService = oidcUserServiceProvider.getIfAvailable();
     GoogleLoginHandler loginHandler = loginHandlerProvider.getIfAvailable();
@@ -54,6 +70,11 @@ class OAuthSecurityConfiguration {
   ActiveAccountAuthorizationManager activeAccountAuthorizationManager(
       AccountAccessService accountAccessService) {
     return new ActiveAccountAuthorizationManager(accountAccessService);
+  }
+
+  @Bean
+  LogoutSuccessHandler logoutSuccessHandler() {
+    return new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT);
   }
 
   @Bean
