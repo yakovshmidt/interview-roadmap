@@ -15,6 +15,7 @@ This file is the working product backlog for Interview Roadmap. Items are ordere
 ## Product foundations
 
 - [ ] Add Google sign-in and a pending-access screen.
+- [ ] Persist authenticated sessions in PostgreSQL and expose session, logout, and CSRF endpoints.
 - [ ] Add administrator approval of registered learners and selected tracks.
 - [ ] Persist learner progress in PostgreSQL instead of only in the browser.
 - [ ] Support manual releases of materials by learner and by week/month.

@@ -18,7 +18,7 @@ containers in the meantime.
 
 ```text
 Browser
-├── http://localhost:5173        Vite
+├── http://127.0.0.1:5173        Vite
 │   ├── /api/*                   proxied to Spring Boot
 │   ├── /oauth2/*                proxied to Spring Boot
 │   └── /login/*                 proxied to Spring Boot
@@ -72,6 +72,10 @@ backup    Scheduled, encrypted PostgreSQL backups
 The repository contains `.env.example` with names and safe example values only.
 Production secrets are stored on the VPS with restrictive file permissions and
 provided to Compose at runtime.
+
+The local HTTP profile uses the container default non-secure session cookie. The
+`production` Spring profile always sets the session cookie to `Secure`; all profiles set
+`HttpOnly` and `SameSite=Lax`, and forwarded headers are interpreted behind the trusted proxy.
 
 Initial secrets include:
 

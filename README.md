@@ -32,6 +32,9 @@ docker compose up --build --wait
 Open `http://127.0.0.1:5173`. The backend health endpoint is available at
 `http://127.0.0.1:8080/actuator/health`.
 
+Use the same hostname for `FRONTEND_BASE_URL`, the browser URL, and the Google OAuth redirect URI.
+Do not mix `localhost` and `127.0.0.1`: session cookies are host-specific.
+
 If a default port is already in use, change `POSTGRES_PORT`, `BACKEND_PORT`, or
 `FRONTEND_PORT` in `.env` before starting the stack, and substitute the configured
 frontend or backend port in the URLs above.

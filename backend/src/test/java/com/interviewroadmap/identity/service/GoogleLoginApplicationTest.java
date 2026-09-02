@@ -2,23 +2,42 @@ package com.interviewroadmap.identity.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
+import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(
+    properties = {
+      "GOOGLE_CLIENT_ID=test-client-id",
+      "GOOGLE_CLIENT_SECRET=test-client-secret",
+      "FRONTEND_BASE_URL=http://127.0.0.1:5173"
+    })
+@org.springframework.test.context.ActiveProfiles("oauth")
 class GoogleLoginApplicationTest {
 
   @Container @ServiceConnection
@@ -26,17 +45,52 @@ class GoogleLoginApplicationTest {
 
   private final GoogleLoginService googleLoginService;
   private final JdbcTemplate jdbcTemplate;
+  private final MockMvc mockMvc;
 
   @Autowired
-  GoogleLoginApplicationTest(GoogleLoginService googleLoginService, JdbcTemplate jdbcTemplate) {
+  GoogleLoginApplicationTest(
+      GoogleLoginService googleLoginService,
+      JdbcTemplate jdbcTemplate,
+      WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.jdbcTemplate = jdbcTemplate;
+    this.mockMvc =
+        MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
 
   @Test
   void usesReadCommittedTransactionIsolation() {
     assertThat(jdbcTemplate.queryForObject("show transaction_isolation", String.class))
         .isEqualTo("read committed");
+  }
+
+  @Test
+  void authorizesEveryProtectedRequestAgainstTheCurrentAccountStatus() throws Exception {
+    GoogleIdentity identity =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "authorization-status-subject",
+            "authorization@example.com",
+            true,
+            "Authorization learner",
+            null);
+    AuthenticatedUser user =
+        googleLoginService.authenticate(identity, Instant.parse("2026-09-02T10:00:00Z"));
+    TestingAuthenticationToken sessionAuthentication = sessionAuthentication(user);
+
+    mockMvc
+        .perform(get("/api/v1/protected-test").with(authentication(sessionAuthentication)))
+        .andExpect(status().isForbidden());
+
+    jdbcTemplate.update("update app_user set status = 'ACTIVE' where id = ?", user.id());
+    mockMvc
+        .perform(get("/api/v1/protected-test").with(authentication(sessionAuthentication)))
+        .andExpect(status().isNotFound());
+
+    jdbcTemplate.update("update app_user set status = 'SUSPENDED' where id = ?", user.id());
+    mockMvc
+        .perform(get("/api/v1/protected-test").with(authentication(sessionAuthentication)))
+        .andExpect(status().isForbidden());
   }
 
   @Test
@@ -302,6 +356,13 @@ class GoogleLoginApplicationTest {
                 """,
                 Integer.class))
         .isZero();
+  }
+
+  private TestingAuthenticationToken sessionAuthentication(AuthenticatedUser user) {
+    OidcUser delegate = mock();
+    when(delegate.getAuthorities()).thenReturn(List.of());
+    ProvisionedOidcUser principal = new ProvisionedOidcUser(delegate, user);
+    return new TestingAuthenticationToken(principal, null, principal.getAuthorities());
   }
 
   private void assertIdentityRows(
