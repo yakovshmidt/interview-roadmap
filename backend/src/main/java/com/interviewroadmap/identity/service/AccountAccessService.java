@@ -2,6 +2,7 @@ package com.interviewroadmap.identity.service;
 
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.repository.AppUserRepository;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,5 +17,10 @@ public class AccountAccessService {
   @Transactional(readOnly = true)
   public boolean isActive(UUID userId) {
     return userRepository.existsByIdAndStatus(userId, AppUserStatus.ACTIVE);
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<AppUserStatus> findStatus(UUID userId) {
+    return userRepository.findById(userId).map(user -> user.status());
   }
 }
