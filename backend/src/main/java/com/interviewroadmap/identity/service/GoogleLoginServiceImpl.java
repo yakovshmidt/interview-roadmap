@@ -15,7 +15,6 @@ public final class GoogleLoginServiceImpl implements GoogleLoginService {
 
   @Override
   public AuthenticatedUser authenticate(GoogleIdentity identity, Instant authenticatedAt) {
-    accountRepository.lockIdentityAndEmail(identity);
     return accountRepository
         .findAndRecordLogin(identity, authenticatedAt)
         .orElseGet(

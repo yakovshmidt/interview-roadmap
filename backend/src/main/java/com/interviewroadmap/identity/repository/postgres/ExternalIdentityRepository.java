@@ -24,10 +24,5 @@ interface ExternalIdentityRepository extends Repository<ExternalIdentityEntity, 
       @Param("issuer") String issuer,
       @Param("subject") String subject);
 
-  @Query(
-      value = "select pg_advisory_xact_lock(hashtextextended(:identityKey, 0))",
-      nativeQuery = true)
-  void lock(@Param("identityKey") String identityKey);
-
   ExternalIdentityEntity save(ExternalIdentityEntity identity);
 }

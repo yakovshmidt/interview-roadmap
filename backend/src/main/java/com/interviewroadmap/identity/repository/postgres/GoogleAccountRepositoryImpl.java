@@ -32,12 +32,6 @@ class GoogleAccountRepositoryImpl implements GoogleAccountRepository {
   }
 
   @Override
-  public void lockIdentityAndEmail(GoogleIdentity identity) {
-    identityRepository.lock(lockKey(identity));
-    identityRepository.lock(emailLockKey(identity.email()));
-  }
-
-  @Override
   public Optional<AuthenticatedUser> findAndRecordLogin(
       GoogleIdentity identity, Instant authenticatedAt) {
     return identityRepository
@@ -74,18 +68,5 @@ class GoogleAccountRepositoryImpl implements GoogleAccountRepository {
     roleRepository.save(UserRoleEntity.user(user.persistedId()));
     accessRequestRepository.save(AccessRequestEntity.pending(user));
     return new AuthenticatedUser(user.persistedId(), user.status());
-  }
-
-  private static String lockKey(GoogleIdentity identity) {
-    return "GOOGLE:%d:%s:%d:%s"
-        .formatted(
-            identity.issuer().length(),
-            identity.issuer(),
-            identity.subject().length(),
-            identity.subject());
-  }
-
-  private static String emailLockKey(String email) {
-    return "EMAIL:%d:%s".formatted(email.length(), email);
   }
 }

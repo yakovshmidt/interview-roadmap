@@ -7,11 +7,6 @@ import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import java.time.Instant;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -118,42 +113,6 @@ class GoogleLoginApplicationTest {
             jdbcTemplate.queryForObject(
                 "select last_login_at from app_user where id = ?", Instant.class, firstLogin.id()))
         .isEqualTo(Instant.parse("2026-09-01T10:00:00Z"));
-  }
-
-  @Test
-  void serializesConcurrentFirstLoginsForTheSameGoogleIdentity() throws Exception {
-    GoogleIdentity identity =
-        GoogleIdentity.verified(
-            "https://accounts.google.com",
-            "concurrent-login-subject",
-            "concurrent@example.com",
-            true,
-            "Concurrent learner",
-            null);
-    CountDownLatch start = new CountDownLatch(1);
-
-    List<AuthenticatedUser> users;
-    try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-      List<Future<AuthenticatedUser>> futures =
-          List.of(
-              executor.submit(
-                  () -> {
-                    start.await();
-                    return googleLoginService.authenticate(
-                        identity, Instant.parse("2026-09-01T11:00:00Z"));
-                  }),
-              executor.submit(
-                  () -> {
-                    start.await();
-                    return googleLoginService.authenticate(
-                        identity, Instant.parse("2026-09-01T11:00:01Z"));
-                  }));
-      start.countDown();
-      users = List.of(futures.get(0).get(), futures.get(1).get());
-    }
-
-    assertThat(users).extracting(AuthenticatedUser::id).containsOnly(users.getFirst().id());
-    assertIdentityRows("concurrent-login-subject", "concurrent@example.com", users.getFirst(), 1);
   }
 
   @Test
