@@ -98,6 +98,14 @@ class AuthSessionApplicationTest {
   }
 
   @Test
+  void rejectsAnonymousCsrfBootstrapWithoutCreatingASession() throws Exception {
+    mockMvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isUnauthorized());
+
+    assertThat(jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class))
+        .isZero();
+  }
+
+  @Test
   void returnsCurrentDatabaseStatusForAuthenticatedSession() throws Exception {
     AuthenticatedUser user = register("session-status-subject", "status@example.com");
     Cookie sessionCookie = authenticatedSession(user);
