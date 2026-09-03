@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -193,16 +194,23 @@ class AdminUserApplicationTest {
     AuthenticatedUser firstAdministrator = administrator();
     UUID secondAdministratorId = createDatabaseAdministrator("cross-admin@example.com");
     ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    CyclicBarrier startTogether = new CyclicBarrier(2);
 
     try {
       CompletableFuture<Throwable> firstDecision =
           decisionFuture(
               executor,
-              () -> administrationService.approve(secondAdministratorId, firstAdministrator.id()));
+              () -> {
+                await(startTogether);
+                administrationService.approve(secondAdministratorId, firstAdministrator.id());
+              });
       CompletableFuture<Throwable> secondDecision =
           decisionFuture(
               executor,
-              () -> administrationService.approve(firstAdministrator.id(), secondAdministratorId));
+              () -> {
+                await(startTogether);
+                administrationService.approve(firstAdministrator.id(), secondAdministratorId);
+              });
 
       assertThat(firstDecision.get(5, TimeUnit.SECONDS)).isNull();
       assertThat(secondDecision.get(5, TimeUnit.SECONDS)).isNull();
@@ -340,6 +348,14 @@ class AdminUserApplicationTest {
   private void assertStillWaiting(CompletableFuture<Throwable> decision) {
     org.assertj.core.api.Assertions.assertThatThrownBy(() -> decision.get(1, TimeUnit.SECONDS))
         .isInstanceOf(TimeoutException.class);
+  }
+
+  private static void await(CyclicBarrier barrier) {
+    try {
+      barrier.await(5, TimeUnit.SECONDS);
+    } catch (Exception exception) {
+      throw new IllegalStateException("Concurrent decisions did not start together", exception);
+    }
   }
 
   private TestingAuthenticationToken sessionAuthentication(AuthenticatedUser user) {
