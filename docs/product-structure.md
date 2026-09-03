@@ -50,7 +50,7 @@ unfinished screens.
 
 ### Pending user
 
-- Sees that the access request was received.
+- Sees that the account is waiting for approval.
 - Cannot access shared or track content yet.
 - Receives access after manual administrator approval.
 

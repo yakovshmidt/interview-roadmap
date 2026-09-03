@@ -9,6 +9,7 @@ import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,18 +60,20 @@ public class UserAdministrationService {
   }
 
   private UserDecisionContext lockDecisionContext(UUID userId, UUID administratorId) {
+    List<AppUserEntity> lockedUsers =
+        userRepository.findAllByIdForUpdate(List.of(administratorId, userId));
     AppUserEntity administrator =
-        userRepository
-            .findByIdForUpdate(administratorId)
+        findById(lockedUsers, administratorId)
             .filter(user -> user.status() == AppUserStatus.ACTIVE)
-            .filter(
-                user -> roleRepository.existsByUserIdAndRole(user.persistedId(), UserRole.ADMIN))
+            .filter(user -> roleRepository.existsByUserIdAndRole(administratorId, UserRole.ADMIN))
             .orElseThrow(AdministratorAccessDeniedException::new);
     AppUserEntity user =
-        userRepository
-            .findByIdForUpdate(userId)
-            .orElseThrow(() -> new UserNotFoundException(userId));
+        findById(lockedUsers, userId).orElseThrow(() -> new UserNotFoundException(userId));
     return new UserDecisionContext(administrator, user);
+  }
+
+  private static Optional<AppUserEntity> findById(List<AppUserEntity> users, UUID id) {
+    return users.stream().filter(user -> user.persistedId().equals(id)).findFirst();
   }
 
   private static void requirePending(AppUserEntity user, AppUserStatus requestedStatus) {

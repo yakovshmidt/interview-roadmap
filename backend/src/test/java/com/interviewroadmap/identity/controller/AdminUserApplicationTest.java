@@ -189,6 +189,29 @@ class AdminUserApplicationTest {
   }
 
   @Test
+  void locksCrossTargetedAdministratorsInAStableOrder() throws Exception {
+    AuthenticatedUser firstAdministrator = administrator();
+    UUID secondAdministratorId = createDatabaseAdministrator("cross-admin@example.com");
+    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+
+    try {
+      CompletableFuture<Throwable> firstDecision =
+          decisionFuture(
+              executor,
+              () -> administrationService.approve(secondAdministratorId, firstAdministrator.id()));
+      CompletableFuture<Throwable> secondDecision =
+          decisionFuture(
+              executor,
+              () -> administrationService.approve(firstAdministrator.id(), secondAdministratorId));
+
+      assertThat(firstDecision.get(5, TimeUnit.SECONDS)).isNull();
+      assertThat(secondDecision.get(5, TimeUnit.SECONDS)).isNull();
+    } finally {
+      executor.close();
+    }
+  }
+
+  @Test
   void requiresCsrfForAStateChangingDecision() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = pendingLearner("csrf");

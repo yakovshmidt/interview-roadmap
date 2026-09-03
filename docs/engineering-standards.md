@@ -174,7 +174,7 @@ Commits and PR titles follow Conventional Commits where practical:
 docs: define technical blueprint
 feat(frontend): add algorithms roadmap
 feat(progress): persist completion state
-fix(auth): reuse pending access request
+fix(auth): reuse pending user account
 ```
 
 ## Pull request policy

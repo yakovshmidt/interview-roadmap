@@ -38,5 +38,9 @@ public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
   @Query("select user from AppUserEntity user where user.id = :id")
   Optional<AppUserEntity> findByIdForUpdate(@Param("id") UUID id);
 
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select user from AppUserEntity user where user.id in :ids order by user.id")
+  List<AppUserEntity> findAllByIdForUpdate(@Param("ids") List<UUID> ids);
+
   AppUserEntity save(AppUserEntity user);
 }

@@ -38,7 +38,7 @@ answers.
 /learn/:trackKey/content/:contentKey Article, task, or quiz reader
 /learn/:trackKey/releases/:releaseId  Assigned week or month
 
-/admin/requests                        Pending registrations
+/admin/users                           Pending registrations
 /admin/users/:userId                   User access and release assignment
 /admin/releases                        Release templates
 /forbidden                             Explicit access error
