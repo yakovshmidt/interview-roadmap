@@ -2,11 +2,13 @@ package com.interviewroadmap.identity.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
@@ -66,6 +68,18 @@ class GoogleLoginApplicationTest {
   void usesReadCommittedTransactionIsolation() {
     assertThat(jdbcTemplate.queryForObject("show transaction_isolation", String.class))
         .isEqualTo("read committed");
+  }
+
+  @Test
+  void sendsThePublicFrontendCallbackToGoogle() throws Exception {
+    mockMvc
+        .perform(get("/oauth2/authorization/google"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(
+            header()
+                .string(
+                    "Location",
+                    containsString("redirect_uri=http://127.0.0.1:5173/login/oauth2/code/google")));
   }
 
   @Test
