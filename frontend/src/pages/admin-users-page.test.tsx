@@ -129,23 +129,37 @@ describe('admin users page', () => {
 
   it('refreshes a stale user after another administrator has decided it', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const staleAdjacentUser = {
+      ...learner,
+      userId: '87e9f835-cecf-411d-aea7-eb9d0eb39ab0',
+      email: 'stale@example.com',
+      displayName: 'Stale candidate',
+    };
+    const remainingUser = {
+      ...learner,
+      userId: '9d78b7e9-a721-4ab8-8b4c-e241ea96a41c',
+      email: 'remaining@example.com',
+      displayName: 'Remaining candidate',
+    };
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(jsonResponse({ users: [learner] }))
+      .mockResolvedValueOnce(jsonResponse({ users: [learner, staleAdjacentUser] }))
       .mockResolvedValueOnce(
         jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
       )
       .mockResolvedValueOnce(new Response(null, { status: 409 }))
-      .mockResolvedValueOnce(jsonResponse({ users: [] }));
+      .mockResolvedValueOnce(jsonResponse({ users: [remainingUser] }));
     vi.stubGlobal('fetch', fetchMock);
 
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: approveLearner }));
 
-    const emptyState = await screen.findByText('No pending users');
+    const remainingAction = await screen.findByRole('button', {
+      name: `Reject ${remainingUser.displayName}, ${remainingUser.email}`,
+    });
     await waitFor(() => {
-      expect(emptyState).toHaveFocus();
+      expect(remainingAction).toHaveFocus();
     });
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });

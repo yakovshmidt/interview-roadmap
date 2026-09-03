@@ -25,6 +25,19 @@ export function AdminUsersPage() {
   const firstActionByUser = useRef(new Map<string, HTMLButtonElement>());
   const emptyStateHeading = useRef<HTMLHeadingElement>(null);
 
+  const focusAfterListUpdate = (preferredUserId: string | undefined) => {
+    window.requestAnimationFrame(() => {
+      const preferredAction =
+        preferredUserId === undefined ? undefined : firstActionByUser.current.get(preferredUserId);
+      const remainingAction = preferredAction ?? firstActionByUser.current.values().next().value;
+      if (remainingAction === undefined) {
+        emptyStateHeading.current?.focus();
+      } else {
+        remainingAction.focus();
+      }
+    });
+  };
+
   const decide = (user: AdminUser, decision: UserDecision) => {
     const action = decision === 'approve' ? 'Approve' : 'Reject';
     if (!window.confirm(`${action} access for ${user.displayName} (${user.email})?`)) {
@@ -43,23 +56,11 @@ export function AdminUsersPage() {
           setAnnouncement(
             `${user.displayName} was ${decision === 'approve' ? 'approved' : 'rejected'}.`,
           );
-          window.requestAnimationFrame(() => {
-            if (nextUser === undefined) {
-              emptyStateHeading.current?.focus();
-            } else {
-              firstActionByUser.current.get(nextUser.userId)?.focus();
-            }
-          });
+          focusAfterListUpdate(nextUser?.userId);
         },
         onError: (error) => {
           if (error instanceof AdminUsersApiError && error.status === 409) {
-            window.requestAnimationFrame(() => {
-              if (nextUser === undefined) {
-                emptyStateHeading.current?.focus();
-              } else {
-                firstActionByUser.current.get(nextUser.userId)?.focus();
-              }
-            });
+            focusAfterListUpdate(nextUser?.userId);
           }
         },
       },
