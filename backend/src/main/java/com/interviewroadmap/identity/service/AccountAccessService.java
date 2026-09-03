@@ -2,6 +2,7 @@ package com.interviewroadmap.identity.service;
 
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.UserRole;
+import com.interviewroadmap.identity.model.response.SessionResponse;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +27,12 @@ public class AccountAccessService {
   }
 
   @Transactional(readOnly = true)
-  public Optional<AppUserStatus> findStatus(UUID userId) {
-    return userRepository.findById(userId).map(user -> user.status());
+  public Optional<SessionResponse> findSession(UUID userId) {
+    return userRepository
+        .findById(userId)
+        .map(
+            user ->
+                SessionResponse.authenticated(
+                    userId, user.status(), isActiveAdministrator(userId)));
   }
 }

@@ -203,7 +203,7 @@ components:
           format: date-time
     SessionResponse:
       type: object
-      required: [authenticated, userId, status]
+      required: [authenticated, userId, status, administrator]
       properties:
         authenticated:
           type: boolean
@@ -213,6 +213,8 @@ components:
         status:
           type: [string, 'null']
           enum: [PENDING, ACTIVE, REJECTED, SUSPENDED, null]
+        administrator:
+          type: boolean
     CsrfTokenResponse:
       type: object
       required: [token, headerName, parameterName]

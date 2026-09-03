@@ -7,11 +7,13 @@ export type AuthSession =
       readonly authenticated: false;
       readonly userId: null;
       readonly status: null;
+      readonly administrator: false;
     }
   | {
       readonly authenticated: true;
       readonly userId: string;
       readonly status: AccountStatus;
+      readonly administrator: boolean;
     };
 
 type CsrfToken = {
@@ -23,6 +25,7 @@ const anonymousSession: AuthSession = {
   authenticated: false,
   userId: null,
   status: null,
+  administrator: false,
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,19 +40,26 @@ function parseAuthSession(value: unknown): AuthSession {
   }
 
   const session = value as Record<string, unknown>;
-  if (session.authenticated === false && session.userId === null && session.status === null) {
+  if (
+    session.authenticated === false &&
+    session.userId === null &&
+    session.status === null &&
+    session.administrator === false
+  ) {
     return anonymousSession;
   }
   if (
     session.authenticated === true &&
     typeof session.userId === 'string' &&
     uuidPattern.test(session.userId) &&
-    isAccountStatus(session.status)
+    isAccountStatus(session.status) &&
+    typeof session.administrator === 'boolean'
   ) {
     return {
       authenticated: true,
       userId: session.userId,
       status: session.status,
+      administrator: session.administrator,
     };
   }
 
@@ -76,7 +86,7 @@ async function fetchSession(): Promise<AuthSession> {
   return parseAuthSession(await response.json());
 }
 
-async function fetchCsrfToken(): Promise<CsrfToken> {
+export async function fetchCsrfToken(): Promise<CsrfToken> {
   const response = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
   if (!response.ok) {
     throw new Error(`CSRF request failed with ${String(response.status)}`);
@@ -109,6 +119,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['admin'] });
       queryClient.setQueryData(['session'], anonymousSession);
     },
   });

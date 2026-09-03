@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,28 +12,40 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function renderControls() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderControls(
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const router = createMemoryRouter([{ path: '*', element: <AuthControls /> }], {
     initialEntries: ['/pending'],
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
+  return {
+    queryClient,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 describe('authentication controls', () => {
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
   it('offers Google sign-in to an anonymous visitor', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ authenticated: false, userId: null, status: null })),
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          authenticated: false,
+          userId: null,
+          status: null,
+          administrator: false,
+        }),
+      ),
     );
 
     renderControls();
@@ -53,6 +65,7 @@ describe('authentication controls', () => {
           authenticated: true,
           userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
           status: 'PENDING',
+          administrator: false,
         }),
       )
       .mockResolvedValueOnce(
@@ -61,7 +74,9 @@ describe('authentication controls', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    renderControls();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(['admin', 'users', 'PENDING'], [{ email: 'private@example.com' }]);
+    renderControls(queryClient);
 
     expect(await screen.findByRole('link', { name: 'Approval pending' })).toHaveAttribute(
       'href',
@@ -72,6 +87,7 @@ describe('authentication controls', () => {
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument();
     });
+    expect(queryClient.getQueryData(['admin', 'users', 'PENDING'])).toBeUndefined();
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {
       credentials: 'same-origin',
     });
@@ -95,6 +111,7 @@ describe('authentication controls', () => {
             authenticated: true,
             userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
             status: 'ACTIVE',
+            administrator: true,
           }),
         )
         .mockResolvedValueOnce(
@@ -105,9 +122,32 @@ describe('authentication controls', () => {
 
     renderControls();
 
+    expect(await screen.findByRole('link', { name: 'Admin' })).toHaveAttribute(
+      'href',
+      '/admin/users',
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+  });
+
+  it('does not expose admin navigation to an active learner', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          authenticated: true,
+          userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+          status: 'ACTIVE',
+          administrator: false,
+        }),
+      ),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
 });

@@ -65,7 +65,7 @@ frontend/
 │   │   ├── track-roadmap/
 │   │   ├── content-reader/
 │   │   ├── release/
-│   │   ├── admin-requests/
+│   │   ├── admin-users/
 │   │   ├── admin-user/
 │   │   └── admin-releases/
 │   ├── features/
@@ -104,7 +104,7 @@ unbounded global `components` directory.
 ['track', trackKey, 'roadmap']
 ['content', trackKey, contentKey]
 ['release', releaseId]
-['admin', 'requests']
+['admin', 'users', status]
 ['admin', 'user', userId]
 ['admin', 'releases']
 ```

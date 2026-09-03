@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { App } from '../app';
 import { AccessUnavailablePage } from '../pages/access-unavailable-page';
+import { AdminUsersPage } from '../pages/admin-users-page';
 import { ArraysAndListsPage } from '../pages/arrays-and-lists-page';
 import { LoginErrorPage } from '../pages/login-error-page';
 import { NotFoundPage } from '../pages/not-found-page';
@@ -17,6 +18,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'pending', Component: PendingPage },
       { path: 'login-error', Component: LoginErrorPage },
       { path: 'access-unavailable', Component: AccessUnavailablePage },
+      { path: 'admin/users', Component: AdminUsersPage },
       { path: 'algorithms/arrays-and-lists', Component: ArraysAndListsPage },
       { path: 'algorithms/:topicKey', Component: ReadingOnlyTopicPage },
       { path: '*', Component: NotFoundPage },

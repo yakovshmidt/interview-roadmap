@@ -46,6 +46,11 @@ export function AuthControls() {
 
   return (
     <div className="auth-controls">
+      {sessionQuery.data.administrator ? (
+        <Link className="admin-navigation-link" to="/admin/users">
+          Admin
+        </Link>
+      ) : null}
       <Link className="auth-status" to={statusDestination.path}>
         {statusDestination.label}
       </Link>

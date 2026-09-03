@@ -12,6 +12,7 @@ describe('authentication status pages', () => {
       authenticated: false,
       userId: null,
       status: null,
+      administrator: false,
     });
   });
 

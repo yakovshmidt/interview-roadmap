@@ -91,7 +91,8 @@ class AuthSessionApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.authenticated").value(false))
         .andExpect(jsonPath("$.userId").isEmpty())
-        .andExpect(jsonPath("$.status").isEmpty());
+        .andExpect(jsonPath("$.status").isEmpty())
+        .andExpect(jsonPath("$.administrator").value(false));
 
     assertThat(jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class))
         .isZero();
@@ -115,14 +116,23 @@ class AuthSessionApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.authenticated").value(true))
         .andExpect(jsonPath("$.userId").value(user.id().toString()))
-        .andExpect(jsonPath("$.status").value("PENDING"));
+        .andExpect(jsonPath("$.status").value("PENDING"))
+        .andExpect(jsonPath("$.administrator").value(false));
 
     jdbcTemplate.update("update app_user set status = 'ACTIVE' where id = ?", user.id());
 
     mockMvc
         .perform(get("/api/v1/auth/session").cookie(sessionCookie))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("ACTIVE"));
+        .andExpect(jsonPath("$.status").value("ACTIVE"))
+        .andExpect(jsonPath("$.administrator").value(false));
+
+    jdbcTemplate.update("insert into user_role (user_id, role) values (?, 'ADMIN')", user.id());
+
+    mockMvc
+        .perform(get("/api/v1/auth/session").cookie(sessionCookie))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.administrator").value(true));
   }
 
   @Test
