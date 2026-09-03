@@ -13,15 +13,8 @@ import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
-import java.sql.Connection;
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -54,7 +47,6 @@ class GoogleLoginApplicationTest {
   private final GoogleLoginService googleLoginService;
   private final UserRegistrationService userRegistrationService;
   private final JdbcTemplate jdbcTemplate;
-  private final DataSource dataSource;
   private final MockMvc mockMvc;
 
   @Autowired
@@ -62,12 +54,10 @@ class GoogleLoginApplicationTest {
       GoogleLoginService googleLoginService,
       UserRegistrationService userRegistrationService,
       JdbcTemplate jdbcTemplate,
-      DataSource dataSource,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.userRegistrationService = userRegistrationService;
     this.jdbcTemplate = jdbcTemplate;
-    this.dataSource = dataSource;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
@@ -238,73 +228,6 @@ class GoogleLoginApplicationTest {
             staleAllowlistedLogin, Instant.parse("2026-09-03T09:00:00Z"));
 
     assertThat(afterStaleLogin.status()).isEqualTo(AppUserStatus.PENDING);
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
-                Integer.class,
-                pending.id()))
-        .isZero();
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where target_user_id = ?",
-                Integer.class,
-                pending.id()))
-        .isZero();
-  }
-
-  @Test
-  void observesAConcurrentSuspensionBeforeAdministratorPromotion() throws Exception {
-    GoogleIdentity firstLogin =
-        GoogleIdentity.verified(
-            "https://accounts.google.com",
-            "racing-administrator-subject",
-            "before-race@example.com",
-            true,
-            "Racing administrator",
-            null);
-    GoogleIdentity allowlistedLogin =
-        GoogleIdentity.verified(
-            "https://accounts.google.com",
-            "racing-administrator-subject",
-            "racing-owner@example.com",
-            true,
-            "Racing administrator",
-            null);
-    AuthenticatedUser pending =
-        googleLoginService.authenticate(firstLogin, Instant.parse("2026-09-03T09:20:00Z"));
-    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-    try (Connection blockingConnection = dataSource.getConnection()) {
-      blockingConnection.setAutoCommit(false);
-      try (var lockUser =
-          blockingConnection.prepareStatement("select id from app_user where id = ? for update")) {
-        lockUser.setObject(1, pending.id());
-        lockUser.executeQuery();
-      }
-
-      CompletableFuture<AuthenticatedUser> concurrentLogin =
-          CompletableFuture.supplyAsync(
-              () ->
-                  googleLoginService.authenticate(
-                      allowlistedLogin, Instant.parse("2026-09-03T09:21:00Z")),
-              executor);
-      assertThatThrownBy(() -> concurrentLogin.get(1, TimeUnit.SECONDS))
-          .isInstanceOf(TimeoutException.class);
-
-      try (var suspendUser =
-          blockingConnection.prepareStatement(
-              "update app_user set status = 'SUSPENDED' where id = ?")) {
-        suspendUser.setObject(1, pending.id());
-        suspendUser.executeUpdate();
-      }
-      blockingConnection.commit();
-
-      assertThat(concurrentLogin.get(5, TimeUnit.SECONDS).status())
-          .isEqualTo(AppUserStatus.SUSPENDED);
-    } finally {
-      executor.close();
-    }
-
     assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from user_role where user_id = ? and role = 'ADMIN'",

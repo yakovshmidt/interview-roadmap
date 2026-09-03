@@ -42,6 +42,7 @@ This file is the working product backlog for Interview Roadmap. Items are ordere
 - [ ] Gradually expand Markdown linting beyond the initial whitespace baseline as existing content is reviewed.
 - [ ] Add generated API types and a CI freshness check when frontend API generation is introduced.
 - [ ] Add error monitoring, structured logs, and backup/recovery documentation before inviting paid users.
+- [ ] Before adding suspension or role mutation, make authorization reads participate in the optimistic-version protocol.
 - [ ] Define production deployment, secrets management, database backups, and rollback procedures.
 - [ ] Review bundle size and introduce route-level code splitting if the reader grows materially.
 

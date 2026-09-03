@@ -13,28 +13,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.interviewroadmap.catalog.service.ActiveTrackNotFoundException;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.GoogleLoginService;
-import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
-import com.interviewroadmap.identity.service.UserStatusConflictException;
-import com.interviewroadmap.identity.service.UserTrackGrantConflictException;
-import java.sql.Connection;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -67,24 +54,18 @@ class AdminUserApplicationTest {
 
   private final GoogleLoginService googleLoginService;
   private final UserAdministrationService administrationService;
-  private final TrackGrantService trackGrantService;
   private final JdbcTemplate jdbcTemplate;
-  private final DataSource dataSource;
   private final MockMvc mockMvc;
 
   @Autowired
   AdminUserApplicationTest(
       GoogleLoginService googleLoginService,
       UserAdministrationService administrationService,
-      TrackGrantService trackGrantService,
       JdbcTemplate jdbcTemplate,
-      DataSource dataSource,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.administrationService = administrationService;
-    this.trackGrantService = trackGrantService;
     this.jdbcTemplate = jdbcTemplate;
-    this.dataSource = dataSource;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
@@ -164,7 +145,6 @@ class AdminUserApplicationTest {
                 where grant_record.user_id = ?
                   and track.key = 'algorithms'
                   and grant_record.status = 'ACTIVE'
-                  and grant_record.source = 'MANUAL'
                   and grant_record.granted_by = ?
                 """,
                 Integer.class,
@@ -172,121 +152,6 @@ class AdminUserApplicationTest {
                 administrator.id()))
         .isOne();
     assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isOne();
-  }
-
-  @Test
-  void serializesConcurrentTrackGrantRetries() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("concurrent-track-grant");
-    administrationService.approve(learner.id(), administrator.id());
-    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-    try (Connection blockingConnection = dataSource.getConnection()) {
-      blockingConnection.setAutoCommit(false);
-      try (var lockUser =
-          blockingConnection.prepareStatement("select id from app_user where id = ? for update")) {
-        lockUser.setObject(1, learner.id());
-        lockUser.executeQuery();
-      }
-
-      CompletableFuture<Throwable> firstGrant =
-          decisionFuture(
-              executor,
-              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
-      CompletableFuture<Throwable> retryGrant =
-          decisionFuture(
-              executor,
-              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
-      assertStillWaiting(firstGrant);
-      assertStillWaiting(retryGrant);
-
-      blockingConnection.commit();
-
-      assertThat(firstGrant.get(5, TimeUnit.SECONDS)).isNull();
-      assertThat(retryGrant.get(5, TimeUnit.SECONDS)).isNull();
-    } finally {
-      executor.close();
-    }
-
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
-        .isOne();
-    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isOne();
-  }
-
-  @Test
-  void rechecksUserStatusAfterAConcurrentSuspension() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("suspended-during-track-grant");
-    administrationService.approve(learner.id(), administrator.id());
-    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-    try (Connection blockingConnection = dataSource.getConnection()) {
-      blockingConnection.setAutoCommit(false);
-      try (var suspendUser =
-          blockingConnection.prepareStatement(
-              "update app_user set status = 'SUSPENDED' where id = ?")) {
-        suspendUser.setObject(1, learner.id());
-        suspendUser.executeUpdate();
-      }
-
-      CompletableFuture<Throwable> grant =
-          decisionFuture(
-              executor,
-              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
-      assertStillWaiting(grant);
-
-      blockingConnection.commit();
-
-      assertThat(grant.get(5, TimeUnit.SECONDS))
-          .isInstanceOf(UserTrackGrantConflictException.class);
-    } finally {
-      executor.close();
-    }
-
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
-        .isZero();
-    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isZero();
-  }
-
-  @Test
-  void rechecksTrackAvailabilityAfterAConcurrentArchival() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("archived-during-track-grant");
-    administrationService.approve(learner.id(), administrator.id());
-    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-    try (Connection blockingConnection = dataSource.getConnection()) {
-      blockingConnection.setAutoCommit(false);
-      try (var archiveTrack =
-          blockingConnection.prepareStatement(
-              "update learning_track set availability = 'ARCHIVED' where key = 'algorithms'")) {
-        archiveTrack.executeUpdate();
-      }
-
-      CompletableFuture<Throwable> grant =
-          decisionFuture(
-              executor,
-              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
-      assertStillWaiting(grant);
-
-      blockingConnection.commit();
-
-      assertThat(grant.get(5, TimeUnit.SECONDS)).isInstanceOf(ActiveTrackNotFoundException.class);
-    } finally {
-      executor.close();
-      jdbcTemplate.update(
-          "update learning_track set availability = 'ACTIVE' where key = 'algorithms'");
-    }
-
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
-        .isZero();
-    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isZero();
   }
 
   @Test
@@ -324,85 +189,6 @@ class AdminUserApplicationTest {
     performTrackGrant(learner.id(), "Not A Slug", administrator)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("INVALID_TRACK_KEY"));
-  }
-
-  @Test
-  void serializesConcurrentOppositeDecisions() throws Exception {
-    AuthenticatedUser firstAdministrator = administrator();
-    UUID secondAdministratorId = createDatabaseAdministrator("second-admin@example.com");
-    AuthenticatedUser learner = pendingLearner("concurrent-decision");
-    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-    try (Connection blockingConnection = dataSource.getConnection()) {
-      blockingConnection.setAutoCommit(false);
-      try (var lockUser =
-          blockingConnection.prepareStatement("select id from app_user where id = ? for update")) {
-        lockUser.setObject(1, learner.id());
-        lockUser.executeQuery();
-      }
-
-      CompletableFuture<Throwable> approval =
-          decisionFuture(
-              executor, () -> administrationService.approve(learner.id(), firstAdministrator.id()));
-      CompletableFuture<Throwable> rejection =
-          decisionFuture(
-              executor, () -> administrationService.reject(learner.id(), secondAdministratorId));
-      assertStillWaiting(approval);
-      assertStillWaiting(rejection);
-
-      blockingConnection.commit();
-
-      Throwable approvalOutcome = approval.get(5, TimeUnit.SECONDS);
-      Throwable rejectionOutcome = rejection.get(5, TimeUnit.SECONDS);
-      assertThat(
-              java.util.stream.Stream.of(approvalOutcome, rejectionOutcome).filter(Objects::isNull))
-          .hasSize(1);
-      assertThat(
-              java.util.stream.Stream.of(approvalOutcome, rejectionOutcome)
-                  .filter(Objects::nonNull))
-          .singleElement()
-          .isInstanceOf(UserStatusConflictException.class);
-    } finally {
-      executor.close();
-    }
-
-    assertThat(userStatus(learner.id())).isIn("ACTIVE", "REJECTED");
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where target_user_id = ?",
-                Integer.class,
-                learner.id()))
-        .isOne();
-  }
-
-  @Test
-  void locksCrossTargetedAdministratorsInAStableOrder() throws Exception {
-    AuthenticatedUser firstAdministrator = administrator();
-    UUID secondAdministratorId = createDatabaseAdministrator("cross-admin@example.com");
-    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-    CyclicBarrier startTogether = new CyclicBarrier(2);
-
-    try {
-      CompletableFuture<Throwable> firstDecision =
-          decisionFuture(
-              executor,
-              () -> {
-                await(startTogether);
-                administrationService.approve(secondAdministratorId, firstAdministrator.id());
-              });
-      CompletableFuture<Throwable> secondDecision =
-          decisionFuture(
-              executor,
-              () -> {
-                await(startTogether);
-                administrationService.approve(firstAdministrator.id(), secondAdministratorId);
-              });
-
-      assertThat(firstDecision.get(5, TimeUnit.SECONDS)).isNull();
-      assertThat(secondDecision.get(5, TimeUnit.SECONDS)).isNull();
-    } finally {
-      executor.close();
-    }
   }
 
   @Test
@@ -570,47 +356,6 @@ class AdminUserApplicationTest {
         actorId,
         targetId,
         trackKey);
-  }
-
-  private UUID createDatabaseAdministrator(String email) {
-    UUID administratorId =
-        jdbcTemplate.queryForObject(
-            """
-            insert into app_user (email, display_name, status)
-            values (?, 'Second administrator', 'ACTIVE')
-            returning id
-            """,
-            UUID.class,
-            email);
-    jdbcTemplate.update(
-        "insert into user_role (user_id, role) values (?, 'ADMIN')", administratorId);
-    return administratorId;
-  }
-
-  private CompletableFuture<Throwable> decisionFuture(ExecutorService executor, Runnable decision) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          try {
-            decision.run();
-            return null;
-          } catch (Throwable exception) {
-            return exception;
-          }
-        },
-        executor);
-  }
-
-  private void assertStillWaiting(CompletableFuture<Throwable> decision) {
-    org.assertj.core.api.Assertions.assertThatThrownBy(() -> decision.get(1, TimeUnit.SECONDS))
-        .isInstanceOf(TimeoutException.class);
-  }
-
-  private static void await(CyclicBarrier barrier) {
-    try {
-      barrier.await(5, TimeUnit.SECONDS);
-    } catch (Exception exception) {
-      throw new IllegalStateException("Concurrent decisions did not start together", exception);
-    }
   }
 
   private TestingAuthenticationToken sessionAuthentication(AuthenticatedUser user) {

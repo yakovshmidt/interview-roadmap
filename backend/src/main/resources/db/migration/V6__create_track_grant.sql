@@ -2,14 +2,12 @@ create table track_grant (
   user_id uuid not null references app_user (id),
   track_id uuid not null references learning_track (id),
   status varchar(20) not null,
-  source varchar(20) not null,
   granted_by uuid not null references app_user (id),
   granted_at timestamptz not null,
   revoked_at timestamptz,
   expires_at timestamptz,
   primary key (user_id, track_id),
   constraint track_grant_status_check check (status in ('ACTIVE', 'REVOKED')),
-  constraint track_grant_source_check check (source in ('MANUAL', 'SUBSCRIPTION')),
   constraint track_grant_revocation_check check (
     (status = 'ACTIVE' and revoked_at is null)
     or (status = 'REVOKED' and revoked_at is not null)

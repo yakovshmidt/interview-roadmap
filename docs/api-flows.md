@@ -78,10 +78,11 @@ creates a duplicate user.
 
 The first bodyless approval endpoint performs these steps in one transaction:
 
-1. Verifies and locks the active administrator.
-2. Locks the target user.
+1. Verifies the active administrator.
+2. Loads the target user.
 3. Changes the user status from `PENDING` to `ACTIVE`.
-4. Writes an audit record containing the administrator and target user.
+4. Uses the user's optimistic-lock version to reject a concurrent stale update.
+5. Writes an audit record containing the administrator and target user.
 
 Repeating the same approval is safe. A conflicting decision returns `409`.
 

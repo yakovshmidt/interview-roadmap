@@ -9,7 +9,6 @@ import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +36,7 @@ public class UserAdministrationService {
 
   @Transactional
   public void approve(UUID userId, UUID administratorId) {
-    UserDecisionContext context = lockDecisionContext(userId, administratorId);
+    UserDecisionContext context = decisionContext(userId, administratorId);
     if (context.user().status() == AppUserStatus.ACTIVE) {
       return;
     }
@@ -49,7 +48,7 @@ public class UserAdministrationService {
 
   @Transactional
   public void reject(UUID userId, UUID administratorId) {
-    UserDecisionContext context = lockDecisionContext(userId, administratorId);
+    UserDecisionContext context = decisionContext(userId, administratorId);
     if (context.user().status() == AppUserStatus.REJECTED) {
       return;
     }
@@ -59,21 +58,16 @@ public class UserAdministrationService {
         AdminAuditLogEntity.userRejected(context.administrator(), context.user()));
   }
 
-  private UserDecisionContext lockDecisionContext(UUID userId, UUID administratorId) {
-    List<AppUserEntity> lockedUsers =
-        userRepository.findAllByIdForUpdate(List.of(administratorId, userId));
+  private UserDecisionContext decisionContext(UUID userId, UUID administratorId) {
     AppUserEntity administrator =
-        findById(lockedUsers, administratorId)
+        userRepository
+            .findById(administratorId)
             .filter(user -> user.status() == AppUserStatus.ACTIVE)
             .filter(user -> roleRepository.existsByUserIdAndRole(administratorId, UserRole.ADMIN))
             .orElseThrow(AdministratorAccessDeniedException::new);
     AppUserEntity user =
-        findById(lockedUsers, userId).orElseThrow(() -> new UserNotFoundException(userId));
+        userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
     return new UserDecisionContext(administrator, user);
-  }
-
-  private static Optional<AppUserEntity> findById(List<AppUserEntity> users, UUID id) {
-    return users.stream().filter(user -> user.persistedId().equals(id)).findFirst();
   }
 
   private static void requirePending(AppUserEntity user, AppUserStatus requestedStatus) {

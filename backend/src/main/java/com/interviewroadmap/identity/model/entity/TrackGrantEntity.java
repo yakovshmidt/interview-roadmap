@@ -28,10 +28,6 @@ public class TrackGrantEntity {
   @Column(nullable = false)
   private TrackGrantStatus status;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private TrackGrantSource source;
-
   @Column(name = "granted_by", nullable = false)
   private UUID grantedBy;
 
@@ -54,7 +50,6 @@ public class TrackGrantEntity {
     grant.userId = userId;
     grant.trackId = trackId;
     grant.status = TrackGrantStatus.ACTIVE;
-    grant.source = TrackGrantSource.MANUAL;
     grant.grantedBy = administratorId;
     grant.grantedAt = grantedAt;
     return grant;

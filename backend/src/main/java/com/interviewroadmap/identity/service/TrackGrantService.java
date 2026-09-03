@@ -14,8 +14,6 @@ import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.TrackGrantRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import java.time.Clock;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -50,13 +48,14 @@ public class TrackGrantService {
   @Transactional
   public void grant(UUID userId, @Nullable String trackKey, UUID administratorId) {
     validateTrackKey(trackKey);
-    GrantContext context = lockGrantContext(userId, administratorId);
-    AppUserEntity user = context.user();
+    AppUserEntity administrator = requireActiveAdministrator(administratorId);
+    AppUserEntity user =
+        userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
     if (user.status() != AppUserStatus.ACTIVE) {
       throw new UserTrackGrantConflictException(userId, user.status());
     }
 
-    LearningTrackReference track = trackLookupService.lockActive(trackKey);
+    LearningTrackReference track = trackLookupService.requireActive(trackKey);
     TrackGrantId grantId = new TrackGrantId(userId, track.id());
     if (grantRepository
         .findById(grantId)
@@ -67,25 +66,15 @@ public class TrackGrantService {
 
     grantRepository.save(
         TrackGrantEntity.manual(userId, track.id(), administratorId, clock.instant()));
-    auditLogRepository.save(
-        AdminAuditLogEntity.trackGranted(context.administrator(), user, track.id()));
+    auditLogRepository.save(AdminAuditLogEntity.trackGranted(administrator, user, track.id()));
   }
 
-  private GrantContext lockGrantContext(UUID userId, UUID administratorId) {
-    List<AppUserEntity> lockedUsers =
-        userRepository.findAllByIdForUpdate(List.of(administratorId, userId));
-    AppUserEntity administrator =
-        findById(lockedUsers, administratorId)
-            .filter(user -> user.status() == AppUserStatus.ACTIVE)
-            .filter(user -> roleRepository.existsByUserIdAndRole(administratorId, UserRole.ADMIN))
-            .orElseThrow(AdministratorAccessDeniedException::new);
-    AppUserEntity user =
-        findById(lockedUsers, userId).orElseThrow(() -> new UserNotFoundException(userId));
-    return new GrantContext(administrator, user);
-  }
-
-  private static Optional<AppUserEntity> findById(List<AppUserEntity> users, UUID id) {
-    return users.stream().filter(user -> user.persistedId().equals(id)).findFirst();
+  private AppUserEntity requireActiveAdministrator(UUID administratorId) {
+    return userRepository
+        .findById(administratorId)
+        .filter(user -> user.status() == AppUserStatus.ACTIVE)
+        .filter(user -> roleRepository.existsByUserIdAndRole(administratorId, UserRole.ADMIN))
+        .orElseThrow(AdministratorAccessDeniedException::new);
   }
 
   private static void validateTrackKey(@Nullable String trackKey) {
@@ -93,6 +82,4 @@ public class TrackGrantService {
       throw new InvalidTrackGrantRequestException();
     }
   }
-
-  private record GrantContext(AppUserEntity administrator, AppUserEntity user) {}
 }
