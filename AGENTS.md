@@ -199,8 +199,7 @@ were inspected and what remains unverified.
 - Backend: Java, Spring Boot, Gradle Kotlin DSL, PostgreSQL, Flyway, and Spring Data JPA.
 - Frontend: React, TypeScript, Vite, React Router, and TanStack Query.
 - Production: Docker Compose on one VPS behind Caddy.
-- Content: reviewed, versioned author material imported as drafts before
-  publication or assignment.
+- Content: reviewed author material stored as the current classpath resource bundle for each topic.
 
 Do not add H2, browser-stored JWTs, Redis, message brokers, microservices, Kubernetes, or
 jOOQ alongside Spring Data JPA without an approved architecture decision.

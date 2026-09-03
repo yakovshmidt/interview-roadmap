@@ -2,272 +2,149 @@
 
 ## Responsibilities
 
-The frontend presents the state owned by the Java API. It handles navigation,
-rendering, forms, optimistic feedback, and accessibility. It does not decide
-whether a learner may access a track, whether a release is available, or how
-progress is calculated.
-
-Production content belongs to the backend. Frontend fixtures are short and exist
-only for development and tests.
+The frontend renders state owned by the Java API and handles navigation, forms, transient feedback,
+and accessibility. It does not decide whether an account or track is accessible. Production
+content comes from protected backend endpoints; frontend fixtures are limited to development and
+tests.
 
 ## Stack
 
 - React and TypeScript
 - Vite
-- React Router in data-router mode
+- React Router
 - TanStack Query for server state
-- A generated OpenAPI type layer and a thin native-fetch client
-- Tailwind CSS with project-owned design tokens
-- `react-markdown` and GFM support for trusted Markdown without raw HTML
-- Vitest, React Testing Library, and MSW
-- Playwright and automated accessibility checks for critical journeys
+- A thin native-fetch API layer
+- `react-markdown` with GFM and no raw HTML
+- Vitest and React Testing Library
+- Playwright and automated accessibility checks for critical journeys when introduced
 
-Redux and Zustand are not required for the MVP. URL state identifies the track,
-release, and content item. TanStack Query owns remote state. React state is
-limited to transient interface state such as a mobile drawer or unsent quiz
-answers.
+Redux and Zustand are unnecessary. URL state identifies a track and topic, TanStack Query owns
+remote state, and component state handles only transient interface behavior.
 
 ## Routes
 
 ```text
-/                                      Public landing
+/                                      Public or learner home
 /login                                Login method selection
-/auth/complete                         OAuth completion state
 /pending                               Waiting for approval
-/learn                                 Shared Start here + track choice
-/learn/:trackKey                      One track roadmap
-/learn/:trackKey/content/:contentKey Article, task, or quiz reader
-/learn/:trackKey/releases/:releaseId  Assigned week or month
-
-/admin/users                           Pending registrations
-/admin/users/:userId                   User access and release assignment
-/admin/releases                        Release templates
-/forbidden                             Explicit access error
+/learn/:trackKey                      Granted track roadmap
+/learn/:trackKey/topics/:topicKey    Protected topic reader
+/admin/users                           User approval and track grants
 /*                                     Not found
 ```
 
-The learning hub remains a stable home. A separate Continue action points to the
-last active item instead of automatically redirecting the learner away from the
-hub.
+Current prototype `/algorithms/:topicKey` routes may remain until the protected learner endpoints
+replace them in one tested slice.
 
-## Source structure
+## Feature ownership
 
 ```text
-frontend/
-├── src/
-│   ├── app/
-│   │   ├── router.tsx
-│   │   ├── providers.tsx
-│   │   └── query-client.ts
-│   ├── pages/
-│   │   ├── landing/
-│   │   ├── pending/
-│   │   ├── learning-hub/
-│   │   ├── track-roadmap/
-│   │   ├── content-reader/
-│   │   ├── release/
-│   │   ├── admin-users/
-│   │   ├── admin-user/
-│   │   └── admin-releases/
-│   ├── features/
-│   │   ├── auth/
-│   │   ├── track-access/
-│   │   ├── roadmap/
-│   │   ├── content/
-│   │   ├── progress/
-│   │   ├── quiz/
-│   │   └── admin/
-│   ├── shared/
-│   │   ├── api/
-│   │   │   ├── client.ts
-│   │   │   ├── errors.ts
-│   │   │   └── generated/
-│   │   ├── layout/
-│   │   ├── ui/
-│   │   ├── lib/
-│   │   └── styles/
-│   │       ├── tokens.css
-│   │       ├── global.css
-│   │       └── prose.css
-│   └── test/
-└── e2e/
+frontend/src
+├── app/                               router, providers, query client
+├── pages/                             route-level composition
+├── features/
+│   ├── auth/
+│   ├── catalog/                       granted tracks and topics
+│   ├── content/                       topic resource rendering
+│   ├── progress/                      prototype local completion
+│   └── admin/                         approval and track-grant actions
+├── components/                        current small shared UI set
+└── test/
 ```
 
-Route-level `pages` compose screens. Business interaction belongs in
-`features`. Reusable technical pieces belong in `shared`. We do not create one
-unbounded global `components` directory.
+Do not add a new abstraction or state store until a concrete second consumer requires it.
 
 ## Query keys
 
 ```text
 ['session']
-['learning-hub']
-['track', trackKey, 'roadmap']
-['content', trackKey, contentKey]
-['release', releaseId]
+['tracks', 'mine']
+['track', trackKey]
+['topic', trackKey, topicKey]
 ['admin', 'users', status]
-['admin', 'user', userId]
-['admin', 'releases']
 ```
 
-The frontend uses explicit states rather than conflicting booleans:
-
-```text
-TrackAccess:     GRANTED | NOT_GRANTED | COMING_SOON
-Availability:    AVAILABLE | LOCKED
-ContentKind:     ARTICLE | PROBLEM | QUIZ | EXTERNAL_ACTIVITY
-Requirement:     REQUIRED | RECOMMENDED | OPTIONAL
-ProgressStatus:  NOT_STARTED | IN_PROGRESS | COMPLETED
-```
-
-## Learning hub
+## Learner home
 
 ```text
 Header
 Introduction + Continue
-Start here
-  Introduction
-  Interview formats
-  How to prepare
-  Timelines
-  Motivation
-Choose a track
-  Algorithms                 Continue →
-  Java Backend               Coming soon
-  System Design              Coming soon
-  Behavioral                 Coming soon
-  Object-Oriented Design     Coming soon
-  CV                         Coming soon
+Granted tracks
+  Algorithms
+    Ordered active topics
+  Java Backend
+    Ordered active topics
 ```
 
-Future, unpaid, and not-yet-released content use different wording. They must
-not be represented by one ambiguous lock state.
+An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic
+metadata are not inferred from the public catalogue.
 
-## Algorithms roadmap
+## Track roadmap
 
-The roadmap answers "where am I in Algorithms?" Weekly releases answer "what
-should I do now?" They remain separate interface concepts.
+The track page answers one question: "What should I study in this track?"
 
 ```text
 Algorithms
-Short explanation + progress
+Short explanation
 
-Current release
-Week 1 · Arrays and Lists
-5 of 9 REQUIRED items complete
-[Continue]
-
-Roadmap
-1. Interview foundations
-2. Core data structures
-3. Algorithmic techniques
-4. Guided practice
+1. How to Solve LeetCode Problems Effectively
+2. Time Complexity and Big O
+3. Space Complexity
+4. Arrays and Lists
+...
 ```
 
-The roadmap may show future module names, but it never exposes hidden task
-titles or the size of unreleased paid content.
+The backend supplies the global order. There are no weekly, scheduled, or learner-specific
+sequences.
 
-## Content reader
-
-The desktop reader uses a narrow article column and track navigation:
+## Topic reader
 
 ```text
 Header
 
-Track outline       Article, approximately 68–72ch       On this page
-                    Title and metadata
-                    Markdown content
-                    Code and tables
-                    Knowledge check
-                    Assigned practice
-                    Completion control
+Track outline       Topic body                    On this page
+                    Title
+                    Markdown article
+                    Practice problems
+                    Quiz, when present
+                    Extra resources
                     Previous / Next
 ```
 
-At medium widths the right table of contents disappears. On mobile the track
-outline becomes a drawer and the table of contents becomes a native `<details>`
-element near the top. Tables scroll horizontally rather than shrinking text.
+At medium widths the right table of contents disappears. On mobile the track outline becomes a
+compact menu and the table of contents becomes a native `<details>` element. Tables scroll
+horizontally instead of shrinking text.
 
-## Arrays and Lists example
+## Prototype completion
 
-The author-provided page is decomposed into separate entities:
-
-```text
-Article body
-├── Arrays
-├── Fixed and dynamic arrays
-├── Multidimensional arrays
-├── Linked lists
-├── Comparison table
-└── Common interview traps
-
-Quiz
-├── Four structured questions
-└── Answers hidden until submission
-
-Problem library
-├── REQUIRED problems assigned in the current release
-├── RECOMMENDED problems selected by the administrator
-└── Unassigned problems hidden from the learner
-
-Extra resources
-└── Clearly marked external links
-```
-
-The original embedded practice list must not remain inside article Markdown,
-otherwise learners can see problems that the administrator has not released.
-
-Completing an article means "read"; completing a problem means "solved"; quiz
-completion follows the configured submitted/passed policy. The interface uses
-the correct verb for each kind.
-
-## Completion behavior
-
-1. The learner changes a native labelled checkbox.
-2. The feature updates the TanStack Query cache optimistically and temporarily
-   disables that checkbox.
-3. It sends the desired completion state with an idempotent `PUT` request.
-4. The backend returns the authoritative item, release, and track progress.
-5. The feature confirms or rolls back the optimistic state.
-6. An inline error remains next to the item when retry is required.
-7. An `aria-live` region announces the saved state.
-
-Mutations for one item are serialized so rapid clicks cannot arrive out of
-order. The interface never recalculates REQUIRED/RECOMMENDED/OPTIONAL progress rules.
+The existing native checkboxes and local browser progress remain under ADR 0001. The UI must label
+article reading, problem solving, and optional quiz work accurately. This state is not sent as an
+access decision and does not unlock content.
 
 ## Accessibility and responsive requirements
 
-- Semantic HTML; no clickable `div` elements.
-- Visible keyboard focus.
+- Semantic HTML and visible keyboard focus.
 - Status is never represented by color alone.
 - Route navigation moves focus to the page `<h1>`.
-- Drawers trap focus, close with Escape, and return focus to their trigger.
+- Mobile menus close with Escape and return focus to their trigger.
 - Interactive targets are at least 44 by 44 CSS pixels where practical.
-- External destinations are visibly identified.
 - Mutating errors are inline, not toast-only.
-- Desktop widths: 1024 and 1440 px.
-- Responsive checks: 360 and 768 px.
-- Automated checks are complemented by manual keyboard testing.
+- Verify 360, 768, 1024, and 1440 pixel widths for substantial UI changes.
 
-## Frontend testing
+## Testing
 
 ### Unit and integration
 
-- Route guards and account states
-- Track access states
-- Roadmap and release rendering
-- Optimistic completion success and rollback
-- Quiz answer and result behavior
-- Error and empty states
-
-Tests use Vitest, React Testing Library, and MSW and assert behavior visible to a
-learner rather than component internals.
+- Visitor, pending, active-without-grant, and active-with-grant states
+- Granted-track filtering and topic order
+- Direct unavailable-topic navigation
+- Admin grant success, repeated action, error, and CSRF behavior
+- Reader loading, empty, and error states
 
 ### End to end
 
-1. Pending learner cannot open `/learn`.
-2. Approved learner opens Algorithms.
-3. Unavailable content cannot be loaded by URL.
-4. Completion survives a reload.
-5. Administrator approves a user and assigns a release.
-6. Main journeys pass automated accessibility checks.
+1. A new Google user reaches Pending.
+2. An administrator approves the user and grants Algorithms.
+3. The learner sees Algorithms and its active topics.
+4. An ungranted track or topic cannot be loaded directly.
+5. Prototype completion survives a browser reload.

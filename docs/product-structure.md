@@ -2,131 +2,106 @@
 
 ## Product decision
 
-Interview Roadmap uses a minimal hub-and-track structure.
+Interview Roadmap uses a minimal hub-and-track structure. After approval, a learner sees only the
+tracks granted by an administrator. Opening a track shows all of its active topics in one global
+order. Long articles and topic exercises open in a focused reader.
 
-The learning hub keeps the shared introduction and the track selector on one
-page. Selecting a track opens its own focused roadmap page. Long articles,
-quizzes, and task details open in a dedicated reading view because placing all
-content for every track on one document would become difficult to navigate and
-expensive to load.
-
-This gives us the simplicity of Interviews.school without copying its single
-flat curriculum.
+This keeps the simplicity of Interviews.school without copying its single flat curriculum.
 
 ## Information architecture
 
 ```text
 Public landing
-└── Google sign-in
-    ├── Pending approval
-    └── Learning hub
-        ├── Start here (shared content)
-        └── Track selector
-            ├── Algorithms roadmap
-            ├── Java Backend roadmap
-            ├── System Design roadmap
-            ├── Behavioral Interviews roadmap
-            ├── Object-Oriented Design roadmap
-            └── CV roadmap
-
-Selected track roadmap
-├── Modules
-├── Articles
-├── Tasks
-└── Quizzes
+└── Login
+    ├── Google
+    └── Email and password (coming soon)
+        ↓
+Pending approval
+        ↓
+Learner home
+├── Shared introduction
+└── Granted tracks
+    ├── Algorithms
+    │   ├── Topic
+    │   │   ├── Article
+    │   │   ├── Practice problems
+    │   │   ├── Extra resources
+    │   │   └── Quiz (optional)
+    │   └── Next topic
+    ├── Java Backend
+    ├── System Design
+    ├── Behavioral Interviews
+    ├── Object-Oriented Design
+    └── CV
 ```
 
-Only Algorithms is active in the first release. Other tracks remain visible as
-disabled placeholders so the direction of the product is clear without adding
-unfinished screens.
+Only Algorithms has curriculum content now. Other tracks can remain unavailable until their first
+reviewed topic exists.
 
 ## Main user states
 
 ### Visitor
 
-- Sees the product explanation.
-- Can sign in with Google.
-- Cannot see paid content.
+- Sees the product explanation and login action.
+- Cannot read protected curriculum content.
 
 ### Pending user
 
 - Sees that the account is waiting for approval.
-- Cannot access shared or track content yet.
-- Receives access after manual administrator approval.
+- Cannot read protected curriculum content.
 
-### Approved user
+### Active learner
 
-- Can read the shared Start here section.
-- Can select tracks granted by the administrator.
-- Sees only content releases assigned to them.
-- Can mark articles and tasks complete and submit quizzes.
+- Sees only tracks granted by an administrator.
+- Immediately sees all active topics in each granted track.
+- Reads the current topic content and uses its problems, resources, and optional quiz.
+- Keeps prototype completion state in the current browser.
 
 ### Administrator
 
 - Reviews pending users.
-- Grants access to one or more tracks.
-- Assigns an ordered release to a user.
-- Can inspect basic completion progress.
+- Approves or rejects an account.
+- Grants or revokes complete tracks.
+- Does not assemble weekly releases or learner-specific topic sequences.
 
-## Learning hub
+## Learner home
 
-The hub has three vertical sections and deliberately avoids a traditional
-dashboard full of cards and statistics.
+The home remains a restrained single-column page:
 
-### 1. Introduction
+1. Short introduction and progress summary.
+2. Shared preparation content when available.
+3. Granted tracks in global `position` order.
+4. Topics within each track in global `position` order.
 
-- Product promise and a short explanation.
-- One thin overall progress indicator.
-- A single Continue action when progress already exists.
+An active learner with no grants sees a clear empty state instead of catalogue details.
 
-### 2. Start here
-
-Content shared by all interview tracks:
-
-1. Introduction and how weekly releases work.
-2. Interview formats and the interview loop.
-3. How to prepare and communicate effectively.
-4. Preparation timelines for 3, 6, and 12 months.
-5. Motivation and sustainable practice.
-
-### 3. Choose a track
-
-Tracks appear as a small selector. Selecting an available track navigates to its
-own ordered roadmap. Locked and future tracks display only a short status and
-never reveal paid content.
-
-## Reading view
-
-Long-form content opens in a distraction-free page:
+## Topic reader
 
 ```text
 Header: Interview Roadmap / Algorithms / Arrays and Lists
 
-Track outline       Article body
-                    Headings
-                    Examples
-                    External resources
-                    Quiz or action items
-                    [Mark complete]
+Track outline       Topic body
+                    Table of contents
+                    Article
+                    Practice problems
+                    Quiz, when present
+                    Extra resources
 
                     Previous              Next
 ```
 
-On mobile, the track outline becomes a compact menu. The article remains the
-dominant part of the page.
+On mobile, the outline becomes a compact menu. The topic body remains dominant.
 
-## Algorithms track
+## Algorithms order
 
-The first track is based on the author's Notion export.
-
-### Module 1: Interview foundations
+### Interview foundations
 
 - How to Solve LeetCode Problems Effectively
 - Time Complexity and Big O Notation
 - Space Complexity
 - How to Act as an Interviewer and Interviewee in Coding Mocks
 
-### Module 2: Core data structures
+### Core data structures
 
 - Arrays and Lists
 - Maps
@@ -136,96 +111,48 @@ The first track is based on the author's Notion export.
 - Graphs
 - Tries
 
-### Module 3: Algorithmic techniques
+### Algorithmic techniques
 
 - Strings
 - Backtracking
 - Greedy Algorithms
 - Dynamic Programming (optional)
 
-### Module 4: Guided practice
+## Access rules
 
-- Manually curated weekly releases
-- Required, recommended, and optional problems
-- Peer-to-peer mock activities
-- Contest participation
-- Review and revisit tasks
+1. Approval and track access are separate administrator actions.
+2. An active track grant exposes every active topic in that track.
+3. Topic content is not separately assigned, scheduled, or versioned.
+4. A content update becomes current for every learner with the track.
+5. Topic and track order are global, not individualized.
+6. Direct URLs enforce the same backend grant check as the learner home.
 
-The initial Notion roadmap contains two ready-made weeks. All additional
-practice problems remain in the content library until the administrator places
-them in a release.
-
-## Release rules
-
-1. Track access and content availability are separate permissions.
-2. Granting Algorithms access exposes the shared introduction and Algorithms
-   shell, but not every task in the library.
-3. A release contains an ordered list of articles, tasks, quizzes, and external
-   activities.
-4. A release can be assigned immediately or scheduled for a date.
-5. Progress is calculated only from released required items.
-6. Recommended and optional items do not prevent completion.
-7. Published releases are immutable; a correction creates a new version so
-   existing progress remains stable.
-
-## Proposed routes
+## Current routes
 
 ```text
-/                              Public landing
+/                              Public or learner home
+/login                         Login method selection
 /pending                       Waiting for administrator approval
-/learn                         Shared introduction and track selection
-/learn/:trackKey              Focused roadmap for one track
-/learn/:trackKey/content/:contentKey
-                               Reading, task, or quiz view
-/learn/:trackKey/releases/:releaseId
-                               One assigned week or month
-/admin/users                   Pending registrations
-/admin/users/:userId           User access and assigned releases
-/admin/releases                Release management
+/algorithms/:topicKey          Current prototype topic reader
+/admin/users                   User approval and track grants
 ```
 
-## Frontend building blocks
-
-```text
-AppShell
-├── Header
-├── LearningHub
-│   ├── OverallProgress
-│   ├── SharedContentList
-│   └── TrackSelector
-├── TrackRoadmap
-│   ├── CurrentRelease
-│   └── ModuleList
-├── ContentReader
-│   ├── TrackNavigation
-│   ├── ArticleRenderer
-│   ├── TaskChecklist
-│   ├── Quiz
-│   └── PreviousNextNavigation
-└── AdminShell
-    ├── PendingUserTable
-    ├── UserAccessEditor
-    └── ReleaseEditor
-```
+The topic route will move to `/learn/:trackKey/topics/:topicKey` when the learner API replaces the
+prototype reader. That routing change is not part of the data-model simplification.
 
 ## Visual direction
 
-- Warm neutral page background and white reading surfaces.
-- One restrained accent color.
-- Strong typography and generous spacing.
-- Thin separators instead of heavy cards and shadows.
-- Compact track cards only where a real choice is required.
-- Progress shown as a percentage and a thin bar.
-- No gamification, badges, streaks, or invented metrics in the MVP.
-- Desktop and mobile use the same content order.
+- White or warm-neutral surfaces and one restrained accent color.
+- Strong typography, generous spacing, and thin separators.
+- Progress shown simply; no gamification, badges, streaks, or invented metrics.
+- Desktop and mobile preserve the same content order.
 
 ## Delivery order
 
-1. Build the learning hub with static sample content.
-2. Build the article reading view and responsive track navigation.
-3. Create the Spring Boot application and PostgreSQL schema.
-4. Add Google sign-in, pending approval, and track access.
-5. Import the Algorithms content library.
-6. Add manual releases and completion progress.
-7. Add quizzes and administrator email notifications.
-8. Deploy the MVP through Docker Compose.
+1. Complete Google login and account approval.
+2. Rename the catalogue model to `track` and `topic` and remove content versions.
+3. Expose only the current user's granted tracks and their topics.
+4. Add track selection to the existing administrator page.
+5. Protect topic content with server-side track-grant checks.
+6. Connect the learner home and topic reader to the protected API.
+7. Add future tracks one reviewed topic at a time.

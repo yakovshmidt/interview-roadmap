@@ -1,346 +1,109 @@
 # Implementation Plan
 
-The project is delivered as a sequence of small pull requests. No agent merges a
-PR unless the user explicitly requests it.
+Interview Roadmap is delivered through small pull requests. The repository owner reviews and
+merges every PR. The current plan follows the simplified model in ADR 0007.
 
-## Prototype 0: local Algorithms experience
+## Completed foundation
 
-Before the production phases below, deliver the temporary frontend-only checkpoint from
-[ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md):
+- Runnable React/Vite Algorithms roadmap and topic reader
+- Reviewed Algorithms resources imported from the author's Notion export
+- Java/Spring Boot application and PostgreSQL catalogue
+- Docker Compose startup for database, backend, and frontend
+- Google OIDC login with PostgreSQL-backed sessions
+- Pending, active, rejected, and suspended account states
+- Administrator allowlist, approval/rejection API, and minimal admin page
+- Track-grant table and backend grant command
+- Local browser completion for the prototype
 
-1. Build one runnable Algorithms roadmap at `/`.
-2. Route Arrays and Lists to its own local topic checkpoint with scoped progress.
-3. Add the responsive topic reader without changing the reviewed curriculum data.
-4. Add the reviewed Notion article, tasks, quiz, and resources in a content-only change.
-5. Review the routed experience locally before adding backend or authentication.
-6. Add later Algorithms topics in separate content PRs.
+## Current delivery sequence
 
-The production phases remain the evolution path after this checkpoint is accepted.
-
-## Phase 0: Blueprint and workflow
-
-### PR 1 — Technical blueprint
+### PR 1 — Simplify the architecture contract
 
 ```text
-docs: define technical architecture
+docs: simplify curriculum access to tracks and topics
 ```
 
-Scope:
+- Adopt `track` and `topic` as the only curriculum hierarchy.
+- Define one current resource bundle per topic.
+- Remove versions, releases, schedules, subscriptions, and per-topic grants from the active plan.
+- Record the reversal in ADR 0007.
 
-- Product and frontend information architecture
-- Notion content mapping
-- Backend module boundaries
-- Data model
-- API and interaction sequences
-- Infrastructure and deployment shape
-- Code style, CI/CD, and review workflow
-- Step-by-step delivery plan
-
-No application runtime code is introduced.
-
-### PR 2 — Repository workflow
+### PR 2 — Simplify catalogue persistence
 
 ```text
-chore: add repository contribution workflow
+refactor(catalog): rename tracks and topics and remove content versions
 ```
 
-Scope:
+- Rewrite the pre-baseline Flyway catalogue migrations.
+- Rename `learning_track` to `track` and `learning_module` to `topic`.
+- Move `resource_path` and checksum onto `topic`.
+- Rename matching Java entities, repositories, services, DTOs, and tests.
+- Keep classpath article/problem/resource/quiz parsing behavior unchanged.
+- Verify a clean PostgreSQL rebuild; document that the local volume must be recreated.
 
-- Pull request template
-- Issue/config templates only if useful
-- Markdown validation
-- Documented GitHub ruleset
-- Dependabot skeleton for ecosystems that already exist
-
-## Phase 1: Executable foundations
-
-### PR 3 — Backend scaffold
+### PR 3 — Expose granted learner tracks
 
 ```text
-chore(backend): bootstrap Spring Boot application
+feat(catalog): list tracks granted to the current learner
 ```
 
-Scope:
+- Add `GET /api/v1/learn/tracks`.
+- Return only active grants, active tracks, and active topics in global order.
+- Cover visitor, pending, no-grant, granted, revoked, suspended, another user's grant, and a grant
+  for another track.
 
-- Java 26 toolchain
-- Spring Boot and Gradle wrapper
-- Google Java formatting
-- Package boundary skeleton
-- `/actuator/health`
-- One application-context test
-- Backend CI job
-
-No database or authentication behavior yet.
-
-### PR 4 — Frontend scaffold
+### PR 4 — Add track grants to the admin page
 
 ```text
-chore(frontend): bootstrap React application
+feat(admin): manage learner track grants
 ```
 
-Scope:
+- Show available active tracks for an active learner.
+- Grant or revoke a complete track.
+- Preserve CSRF, audit, retry, loading, and error behavior.
 
-- React, TypeScript, and Vite
-- Strict TypeScript configuration
-- ESLint, Prettier, Vitest
-- Router and application providers
-- Empty route shell and error boundary
-- Frontend CI job
-
-### Transition — Reviewed curriculum resources
-
-Before database-backed catalogue work, add each reviewed topic as backend Markdown and
-YAML resources according to [ADR 0002](decisions/0002-resource-backed-curriculum.md).
-This keeps authored text reviewable without introducing an API or PostgreSQL persistence.
-
-### PR 5 — Design foundations
+### PR 5 — Show the learner's granted roadmap
 
 ```text
-feat(frontend): add application shell and design tokens
+feat(frontend): show granted tracks and topics
 ```
 
-Scope:
+- Use session state and the learner tracks API on the home page.
+- Show an empty state for an active learner without grants.
+- Render granted tracks and topics in backend order.
+- Keep the current minimalist visual language.
 
-- Typography, spacing, color, and prose tokens
-- Header and responsive layout
-- Reusable native controls
-- Loading, error, empty, and unavailable states
-- Visual regression screenshots for key widths
-
-## Phase 2: Static product experience
-
-### PR 6 — Learning hub
+### PR 6 — Protect topic content
 
 ```text
-feat(frontend): add learning hub
+feat(catalog): protect learner topic content
 ```
 
-Scope:
-
-- Shared Start here list
-- Track choice
-- Algorithms available state
-- Placeholders for future tracks
-- Pending page
-- Short fixtures only
-
-### PR 7 — Algorithms roadmap
-
-```text
-feat(frontend): add algorithms roadmap
-```
-
-Scope:
-
-- Current release summary
-- Module outline
-- Progress and locked-state presentation
-- Route from hub to `/learn/algorithms`
-
-### PR 8 — Content reader
-
-```text
-feat(frontend): add content reading layout
-```
-
-Scope:
-
-- Responsive track outline
-- Markdown, code, tables, and table of contents
-- A short representative Arrays and Lists fixture
-- Previous and next navigation
-- Accessibility tests
-
-The full Notion content is not included in this PR.
-
-## Phase 3: Database and first vertical slice
-
-### PR 9 — Local PostgreSQL
-
-```text
-chore(infra): add local PostgreSQL Compose service
-```
-
-Scope:
-
-- Local Compose file
-- `.env.example`
-- Database health check and volume
-- Development instructions
-
-### PR 10 — Catalogue schema
-
-```text
-feat(catalog): add tracks and versioned content schema
-```
-
-Scope:
-
-- Initial Flyway migration
-- Spring Data JPA persistence mappings and repository
-- Shared and Algorithms seed records
-- Testcontainers integration tests
-
-### PR 11 — Content read API
-
-```text
-feat(learning): expose algorithms read model
-```
-
-Scope:
-
-- First OpenAPI contract
-- Track roadmap and content reader endpoints
-- Generated frontend API types
-- MSW fixtures matching the contract
-- Static screens switched to API data
-
-### PR 12 — Completion vertical slice
-
-```text
-feat(progress): persist item completion
-```
-
-Scope:
-
-- Release assignment and progress tables
-- Idempotent completion endpoint
-- Optimistic checkbox and rollback
-- Backend integration and frontend behavior tests
-
-This is the first complete browser → Java → PostgreSQL feature.
-
-## Phase 4: Access and administration
-
-### PR 13 — Google authentication
-
-```text
-feat(identity): add Google sign-in and pending users
-```
-
-Scope:
-
-- OIDC login
-- Server-side session cookie
-- Pending user state
-- Administrator allowlist
-- Mocked OIDC tests
-
-### PR 14 — Approval workflow
-
-```text
-feat(admin): approve users and grant tracks
-```
-
-Scope:
-
-- Account status as the approval source of truth
-- Minimal pending-user list
-- Approve/reject use cases
-- Shared and Algorithms grants
-- Audit records
-
-### PR 15 — Manual releases
-
-```text
-feat(releases): assign content releases to users
-```
-
-Scope:
-
-- Draft/published release behavior
-- Administrator assignment screen
-- Scheduled availability
-- Learner release view
-
-## Phase 5: Author content
-
-### PR 16 — Import pipeline
-
-```text
-feat(content): add idempotent Markdown import
-```
-
-Scope:
-
-- Stable keys and content hashes
-- Draft revision import
-- Article/problem/quiz/resource decomposition
-- Import validation report
-
-### PR 17 — Algorithms foundations
-
-```text
-content(algorithms): import foundation articles
-```
-
-Scope:
-
-- LeetCode problem-solving framework
-- Time complexity
-- Space complexity
-- Mock interview guidance
-
-### PR 18 — Arrays and Lists release
-
-```text
-content(algorithms): publish arrays and lists release
-```
-
-Scope:
-
-- Editorially reviewed article
-- Structured quiz
-- Problem library entries
-- Draft Week 1 release template
-
-Additional Algorithms subjects arrive in separate content PRs so they can be
-reviewed carefully.
-
-## Phase 6: Notifications and quizzes
-
-### PR 19 — Email outbox
-
-```text
-feat(notifications): notify admin and learners
-```
-
-### PR 20 — Quiz attempts
-
-```text
-feat(quizzes): submit and score structured quizzes
-```
-
-## Phase 7: Production delivery
-
-### PR 21 — Production containers
-
-```text
-chore(infra): add production containers
-```
-
-### PR 22 — Container publishing
-
-```text
-chore(ci): publish scanned images to GHCR
-```
-
-### PR 23 — Manual VPS deployment
-
-```text
-chore(cd): deploy a selected release to the VPS
-```
-
-## Review checkpoints
-
-The user reviews the product at these checkpoints:
-
-1. Blueprint before runtime code.
-2. Static learning hub before backend integration.
-3. Arrays and Lists reader before importing full content.
-4. First completion vertical slice before authentication complexity.
-5. Admin release flow before adding payment integration.
-6. Production deployment before accepting paying users.
-
-Plans may change at a checkpoint. Later phases are deliberately not implemented
-in advance.
+- Add `GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}`.
+- Recheck that the current user owns the grant, the grant targets the requested track, and the
+  topic belongs to that track.
+- Apply the same rule to administrators using learner endpoints.
+- Do not serialize unavailable catalogue metadata.
+- Switch the reader from the local preview route to the protected endpoint.
+
+## Later, only when needed
+
+- Server-side completion and quiz-attempt history
+- Additional interview tracks
+- Email notification for pending registrations
+- Production Caddy/VPS deployment and backups
+- Content administration
+- Per-topic access, personalized order, or scheduled pacing
+- Payments and subscriptions
+
+Each later item requires a new product slice. Weeks and releases are not assumed to return.
+
+## Verification checkpoints
+
+The owner reviews the product after:
+
+1. Catalogue schema simplification and clean database replay.
+2. Learner granted-track API.
+3. Administrator track-grant interface.
+4. End-to-end login → approval → grant → protected topic journey.
+5. Production deployment before inviting paying users.

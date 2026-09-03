@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted for the first backend curriculum slice.
+Accepted for classpath curriculum storage. Versioning and publication consequences are superseded
+by [ADR 0007](0007-simplify-track-topic-access.md).
 
 ## Context
 
@@ -11,17 +12,16 @@ topics, and each topic contains its article, ordered activities, and a quiz. The
 frontend prototype already presents the reviewed Arrays & Lists material, but it is not a
 backend source of truth.
 
-The production architecture will need PostgreSQL for access, release rules, and learner
-progress. It does not need a database migration merely to begin reviewing and versioning
-the authored curriculum.
+The production architecture needs PostgreSQL for access and catalogue metadata. It does not need a
+database migration merely to begin reviewing authored curriculum.
 
 ## Decision
 
 The backend classpath resources are the reviewed curriculum source for this transition:
 
 - `curriculum/<track>/track.yaml` describes the ordered Learning Track;
-- each material version directory, such as `arrays-and-lists/v1/`, contains `material.yaml`,
-  `article.md`, and `quiz.yaml`;
+- each topic directory, such as `arrays-and-lists/`, contains `material.yaml`, `article.md`, and
+  optional `quiz.yaml`;
 - a material's activities and resources are independently ordered metadata records,
   including external problems and manually-completable links;
 - article text stays in Markdown resources, while metadata carries stable identifiers,
@@ -39,18 +39,8 @@ change the current frontend prototype, where those links are not checkpoints.
 
 ## Consequences
 
-The curriculum can be reviewed as normal text files and remains independent of a database
-schema. A later small backend PR will read these resources. A subsequent database PR will
-introduce a published catalogue that pins each revision's immutable resource path and
-checksum. Long article bodies are not duplicated in PostgreSQL by default; PostgreSQL owns
-user-facing state plus indexed curriculum metadata and resource references, while the
-repository resources remain the content source of truth.
-
-Published resource bundles are immutable: a correction creates `v2` rather than modifying
-`v1`, and every deploy compatible with a published revision must package its referenced
-bundle. The stored checksum currently validates the versioned `material.yaml` manifest;
-the versioned directory and code review protect its referenced article, quiz, and outro
-files. A later content-runtime slice may add a deterministic whole-bundle digest if it
-needs per-file runtime integrity validation. Recovery is to deploy an artifact containing
-the referenced bundle; a missing or mismatched manifest is unavailable rather than silently
-substituted with newer content.
+The curriculum can be reviewed as normal text files and remains independent of database text
+storage. PostgreSQL owns indexed topic metadata, access relationships, resource paths, and
+checksums; repository resources remain the content source of truth. Under ADR 0007, each topic
+points to one current bundle. Corrections update that bundle for every eligible learner, and Git
+history provides review and rollback.

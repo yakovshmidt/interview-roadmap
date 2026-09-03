@@ -1,16 +1,13 @@
 # API and Interaction Flows
 
-All application endpoints use the `/api/v1` prefix. The examples describe the
-intended contract; the OpenAPI file will be introduced with the first backend
-feature rather than written speculatively for every future endpoint.
+All application endpoints use `/api/v1`. The backend is authoritative for account status, roles,
+track grants, track availability, and topic availability.
 
-## Initial endpoints
+## Current and next endpoints
 
-### Authentication and public data
+### Authentication
 
 ```text
-GET  /api/v1/public/tracks
-GET  /api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}  (local profile only)
 GET  /api/v1/auth/session
 GET  /api/v1/auth/csrf
 POST /api/v1/auth/logout
@@ -19,16 +16,26 @@ GET  /oauth2/authorization/google
 GET  /login/oauth2/code/google
 ```
 
+### Public prototype
+
+```text
+GET /api/v1/public/tracks
+GET /api/v1/preview/tracks/{trackKey}/topics/{topicKey}
+```
+
+The preview topic route exists only in the local profile and will be replaced by the protected
+learner route.
+
 ### Learner
 
 ```text
-GET  /api/v1/learn/hub
-GET  /api/v1/learn/tracks/{trackKey}
-GET  /api/v1/learn/items/{assignmentItemId}
-PUT  /api/v1/learn/items/{assignmentItemId}/completion
-POST /api/v1/learn/items/{assignmentItemId}/quiz-attempts
-GET  /api/v1/learn/items/{assignmentItemId}/quiz-attempts/latest
+GET /api/v1/learn/tracks
+GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}
 ```
+
+`GET /api/v1/learn/tracks` returns only active tracks granted to the current active user. A track
+response contains its active topics in global `position` order. The topic endpoint returns the
+current resource bundle only after checking the same track grant.
 
 ### Administrator
 
@@ -37,20 +44,16 @@ GET  /api/v1/admin/users?status=PENDING
 POST /api/v1/admin/users/{userId}/approve
 POST /api/v1/admin/users/{userId}/reject
 
-GET    /api/v1/admin/users/{userId}
 POST   /api/v1/admin/users/{userId}/track-grants
-DELETE /api/v1/admin/users/{userId}/track-grants/{trackId}
-GET    /api/v1/admin/users/{userId}/progress
+DELETE /api/v1/admin/users/{userId}/track-grants/{trackKey}
+```
 
-GET  /api/v1/admin/tracks/{trackId}/releases
-POST /api/v1/admin/releases
-PUT  /api/v1/admin/releases/{releaseId}
-PUT  /api/v1/admin/releases/{releaseId}/items
-POST /api/v1/admin/releases/{releaseId}/publish
+The request to create a grant is intentionally small:
 
-POST   /api/v1/admin/users/{userId}/release-assignments
-PATCH  /api/v1/admin/release-assignments/{assignmentId}
-DELETE /api/v1/admin/release-assignments/{assignmentId}
+```json
+{
+  "trackKey": "algorithms"
+}
 ```
 
 ## Google signup
@@ -66,106 +69,59 @@ sequenceDiagram
     Web->>API: Open /oauth2/authorization/google
     API->>Google: OIDC authorization request
     Google-->>API: Verified callback
-    API->>DB: Create PENDING user, identity, and role
-    API-->>Web: 303 /pending + secure session cookie
+    API->>DB: Create PENDING user, identity, and USER role
+    API-->>Web: Redirect /pending and set opaque session cookie
 ```
 
-The callback validates signature, issuer, audience, `state`, `nonce`, and
-`email_verified`. A repeated login reuses the same external identity and never
-creates a duplicate user.
+The callback validates the provider response and requires a verified email. Repeated login reuses
+the same external identity.
 
-## Administrator approval
+## Administrator approval and grant
 
-The first bodyless approval endpoint performs these steps in one transaction:
-
-1. Verifies the active administrator.
-2. Loads the target user.
-3. Changes the user status from `PENDING` to `ACTIVE`.
-4. Uses the user's optimistic-lock version to reject a concurrent stale update.
-5. Writes an audit record containing the administrator and target user.
-
-Repeating the same approval is safe. A conflicting decision returns `409`.
-
-Track grants, release assignments, and notifications remain separate follow-up
-operations, so approval does not implicitly expose a curriculum track.
-
-## Manual release assignment
-
-```json
-{
-  "releaseId": "algorithms-week-1-v1",
-  "availableFrom": "2026-09-01T08:00:00Z"
-}
-```
-
-The backend verifies that the learner is active, the release is published, and
-the learner has an active grant for its track. Future assignments remain hidden
-until `availableFrom`; no unlock cron is necessary.
-
-## Completion checkbox
+Approval and track grant are separate commands:
 
 ```mermaid
 sequenceDiagram
-    actor User
-    participant Web as React + TanStack Query
+    actor Admin
+    participant Web as React
     participant API as Spring Boot
     participant DB as PostgreSQL
-
-    User->>Web: Check item
-    Web->>Web: Optimistic cache update; disable checkbox
-    Web->>API: PUT completion {completed: true}
-    API->>DB: Verify access and idempotently upsert progress
-    API->>DB: Calculate authoritative release and track progress
-    API-->>Web: Item + releaseProgress + trackProgress
-    Web->>Web: Confirm or roll back optimistic state
+    Admin->>Web: Approve pending user
+    Web->>API: POST /admin/users/{id}/approve + CSRF
+    API->>DB: Set account ACTIVE and append audit event
+    Admin->>Web: Grant Algorithms
+    Web->>API: POST /admin/users/{id}/track-grants + CSRF
+    API->>DB: Insert or reactivate unique user + track grant
 ```
 
-Example request:
+Approval does not expose curriculum by itself. A grant requires an active user, active
+administrator, and active track. Repeating an already-active grant is safe.
 
-```json
-{
-  "completed": true
-}
+## Learner home and topic access
+
+```mermaid
+sequenceDiagram
+    actor Learner
+    participant Web as React
+    participant API as Spring Boot
+    participant DB as PostgreSQL
+    Learner->>Web: Open home
+    Web->>API: GET /api/v1/learn/tracks
+    API->>DB: Check ACTIVE account and select active grants
+    API->>DB: Load active tracks and topics in position order
+    API-->>Web: Only granted tracks and their topics
+    Learner->>Web: Open topic
+    Web->>API: GET protected topic
+    API->>DB: Recheck account, grant, track, and topic
+    API-->>Web: Current topic content or 404
 ```
 
-The endpoint sets the desired value instead of toggling it. This makes retries
-safe. Mutations for one checkbox are serialized so fast repeated clicks cannot
-arrive out of order.
+An active learner with no grants receives an empty track list. A direct URL cannot bypass the
+backend grant check.
 
-Progress is calculated by the backend and returned with the response. The
-frontend does not recreate REQUIRED/RECOMMENDED/OPTIONAL business rules.
+## Prototype completion
 
-Example response:
-
-```json
-{
-  "item": {
-    "assignmentItemId": "item-id",
-    "completed": true,
-    "completedAt": "2026-09-01T10:14:31Z"
-  },
-  "releaseProgress": {
-    "completedRequired": 5,
-    "totalRequired": 9,
-    "percentage": 56
-  },
-  "trackProgress": {
-    "completedRequired": 8,
-    "totalRequired": 22,
-    "percentage": 36
-  }
-}
-```
-
-## Quiz submission
-
-1. The frontend receives questions and options without correctness metadata.
-2. It sends all answers with a unique `Idempotency-Key`.
-3. The backend verifies that every question and option belongs to the assigned
-   immutable quiz revision.
-4. One transaction records the attempt and answers, calculates the score, and
-   applies the configured completion rule.
-5. The response includes the result, explanations, and updated progress.
-6. Retrying the same idempotency key returns the original attempt.
-
-Correct answers and explanations are never returned before submission.
+Completion checkboxes remain in browser storage under ADR 0001. They are not authorization,
+billing, scoring, or production learner-progress state. A future server-side progress model needs
+a separate product slice and must reference stable topic item keys rather than a removed release
+assignment.
