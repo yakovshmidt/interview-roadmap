@@ -93,14 +93,15 @@ operations, so approval does not implicitly expose a curriculum track.
 
 ```json
 {
-  "releaseId": "algorithms-week-1-v1",
+  "releaseId": "9a7fd01b-4ab3-4c7c-a3e7-ecb76bed76ee",
   "availableFrom": "2026-09-01T08:00:00Z"
 }
 ```
 
 The backend verifies that the learner is active, the release is published, and
 the learner has an active grant for its track. Future assignments remain hidden
-until `availableFrom`; no unlock cron is necessary.
+until `availableFrom`; no unlock cron is necessary. Omitting `availableFrom`
+makes the assignment available immediately.
 
 ## Completion checkbox
 

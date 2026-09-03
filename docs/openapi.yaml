@@ -128,6 +128,32 @@ paths:
           description: User or active track not found
         '409':
           description: The user is not active
+  /api/v1/admin/users/{userId}/release-assignments:
+    post:
+      operationId: assignRelease
+      summary: Assign a published release to an active user
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignReleaseRequest'
+      responses:
+        '204':
+          description: The release is assigned, or the assignment was already active
+        '400':
+          description: The request is invalid
+        '403':
+          description: Administrator access or a valid CSRF token is missing
+        '404':
+          description: Published release not found
+        '409':
+          description: The user, track grant, or existing assignment conflicts
   /api/v1/public/tracks:
     get:
       operationId: listTracks
@@ -210,6 +236,16 @@ components:
           type: string
           pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
           maxLength: 100
+    AssignReleaseRequest:
+      type: object
+      required: [releaseId]
+      properties:
+        releaseId:
+          type: string
+          format: uuid
+        availableFrom:
+          type: string
+          format: date-time
     UsersResponse:
       type: object
       required: [users]

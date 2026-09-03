@@ -9,6 +9,7 @@ import com.interviewroadmap.identity.repository.UserRoleRepository;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
+import com.interviewroadmap.identity.service.TrackAccessService;
 import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.UserRegistrationService;
@@ -76,6 +77,12 @@ class IdentityServiceConfiguration {
         adminAuditLogRepository,
         trackLookupService,
         applicationClock);
+  }
+
+  @Bean
+  TrackAccessService trackAccessService(
+      TrackGrantRepository trackGrantRepository, Clock applicationClock) {
+    return new TrackAccessService(trackGrantRepository, applicationClock);
   }
 
   @Bean

@@ -43,7 +43,8 @@ class OpenApiConfiguration {
       List.of(
               "/api/v1/admin/users/{userId}/approve",
               "/api/v1/admin/users/{userId}/reject",
-              "/api/v1/admin/users/{userId}/track-grants")
+              "/api/v1/admin/users/{userId}/track-grants",
+              "/api/v1/admin/users/{userId}/release-assignments")
           .forEach(
               path -> openApi.getPaths().get(path).getPost().setSecurity(List.of(sessionAndCsrf)));
     };
