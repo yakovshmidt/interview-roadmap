@@ -2,9 +2,13 @@ package com.interviewroadmap.identity.repository;
 
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
 
@@ -13,6 +17,10 @@ public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
   boolean existsByIdAndStatus(UUID id, AppUserStatus status);
 
   Optional<AppUserEntity> findById(UUID id);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select user from AppUserEntity user where user.id = :id")
+  Optional<AppUserEntity> findByIdForUpdate(@Param("id") UUID id);
 
   AppUserEntity save(AppUserEntity user);
 }

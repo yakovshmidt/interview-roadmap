@@ -13,8 +13,15 @@ import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
+import java.sql.Connection;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,7 +42,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
     properties = {
       "GOOGLE_CLIENT_ID=test-client-id",
       "GOOGLE_CLIENT_SECRET=test-client-secret",
-      "FRONTEND_BASE_URL=http://127.0.0.1:5173"
+      "FRONTEND_BASE_URL=http://127.0.0.1:5173",
+      "ADMINISTRATOR_EMAILS=Owner@Example.com, promoted@example.com, suspended-owner@example.com, stale-owner@example.com, racing-owner@example.com"
     })
 @org.springframework.test.context.ActiveProfiles("oauth")
 class GoogleLoginApplicationTest {
@@ -44,16 +52,22 @@ class GoogleLoginApplicationTest {
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   private final GoogleLoginService googleLoginService;
+  private final UserRegistrationService userRegistrationService;
   private final JdbcTemplate jdbcTemplate;
+  private final DataSource dataSource;
   private final MockMvc mockMvc;
 
   @Autowired
   GoogleLoginApplicationTest(
       GoogleLoginService googleLoginService,
+      UserRegistrationService userRegistrationService,
       JdbcTemplate jdbcTemplate,
+      DataSource dataSource,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
+    this.userRegistrationService = userRegistrationService;
     this.jdbcTemplate = jdbcTemplate;
+    this.dataSource = dataSource;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
@@ -62,6 +76,263 @@ class GoogleLoginApplicationTest {
   void usesReadCommittedTransactionIsolation() {
     assertThat(jdbcTemplate.queryForObject("show transaction_isolation", String.class))
         .isEqualTo("read committed");
+  }
+
+  @Test
+  void createsAnAllowlistedGoogleAccountAsAnActiveAdministrator() {
+    GoogleIdentity identity =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "administrator-subject",
+            "OWNER@example.com",
+            true,
+            "Owner",
+            null);
+
+    AuthenticatedUser administrator =
+        googleLoginService.authenticate(identity, Instant.parse("2026-09-03T08:00:00Z"));
+
+    assertThat(administrator.status()).isEqualTo(AppUserStatus.ACTIVE);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
+                Integer.class,
+                administrator.id()))
+        .isEqualTo(1);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from access_request where user_id = ?",
+                Integer.class,
+                administrator.id()))
+        .isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select action from admin_audit_log where user_id = ?",
+                String.class,
+                administrator.id()))
+        .isEqualTo("BOOTSTRAP_ADMIN_CREATED");
+  }
+
+  @Test
+  void refusesDirectAdministratorRegistrationForAnEmailOutsideTheAllowlist() {
+    GoogleIdentity identity =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "unauthorized-administrator-subject",
+            "unauthorized-administrator@example.com",
+            true,
+            "Unauthorized administrator",
+            null);
+
+    assertThatThrownBy(
+            () ->
+                userRegistrationService.registerAdministrator(
+                    identity, Instant.parse("2026-09-03T08:10:00Z")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Email is not configured for administrator bootstrap");
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from app_user where email = ?", Integer.class, identity.email()))
+        .isZero();
+  }
+
+  @Test
+  void promotesAnExistingPendingAccountAndRemovesItsObsoleteRequest() {
+    GoogleIdentity firstLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "promoted-administrator-subject",
+            "before-promotion@example.com",
+            true,
+            "Future administrator",
+            null);
+    GoogleIdentity allowlistedLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "promoted-administrator-subject",
+            "promoted@example.com",
+            true,
+            "Administrator",
+            null);
+    Instant promotedAt = Instant.parse("2026-09-03T08:30:00Z");
+    AuthenticatedUser pending =
+        googleLoginService.authenticate(firstLogin, Instant.parse("2026-09-03T08:20:00Z"));
+
+    AuthenticatedUser administrator = googleLoginService.authenticate(allowlistedLogin, promotedAt);
+
+    assertThat(pending.status()).isEqualTo(AppUserStatus.PENDING);
+    assertThat(administrator.id()).isEqualTo(pending.id());
+    assertThat(administrator.status()).isEqualTo(AppUserStatus.ACTIVE);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
+                Integer.class,
+                administrator.id()))
+        .isEqualTo(1);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from access_request where user_id = ?",
+                Integer.class,
+                administrator.id()))
+        .isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select action from admin_audit_log where user_id = ?",
+                String.class,
+                administrator.id()))
+        .isEqualTo("BOOTSTRAP_ADMIN_PROMOTED");
+  }
+
+  @Test
+  void doesNotReactivateASuspendedAccountThroughTheAdministratorAllowlist() {
+    GoogleIdentity firstLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "suspended-administrator-subject",
+            "before-suspension@example.com",
+            true,
+            "Future suspended administrator",
+            null);
+    AuthenticatedUser user =
+        googleLoginService.authenticate(firstLogin, Instant.parse("2026-09-03T08:40:00Z"));
+    jdbcTemplate.update("update app_user set status = 'SUSPENDED' where id = ?", user.id());
+    GoogleIdentity allowlistedLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "suspended-administrator-subject",
+            "suspended-owner@example.com",
+            true,
+            "Suspended administrator",
+            null);
+
+    AuthenticatedUser suspended =
+        googleLoginService.authenticate(allowlistedLogin, Instant.parse("2026-09-03T08:50:00Z"));
+
+    assertThat(suspended.status()).isEqualTo(AppUserStatus.SUSPENDED);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
+                Integer.class,
+                user.id()))
+        .isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from admin_audit_log where user_id = ?", Integer.class, user.id()))
+        .isZero();
+  }
+
+  @Test
+  void doesNotPromoteAPendingAccountFromAStaleAllowlistedLogin() {
+    GoogleIdentity currentLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "stale-administrator-subject",
+            "current-owner@example.com",
+            true,
+            "Current owner",
+            null);
+    GoogleIdentity staleAllowlistedLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "stale-administrator-subject",
+            "stale-owner@example.com",
+            true,
+            "Stale owner",
+            null);
+    AuthenticatedUser pending =
+        googleLoginService.authenticate(currentLogin, Instant.parse("2026-09-03T09:10:00Z"));
+
+    AuthenticatedUser afterStaleLogin =
+        googleLoginService.authenticate(
+            staleAllowlistedLogin, Instant.parse("2026-09-03T09:00:00Z"));
+
+    assertThat(afterStaleLogin.status()).isEqualTo(AppUserStatus.PENDING);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
+                Integer.class,
+                pending.id()))
+        .isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from access_request where user_id = ? and status = 'PENDING'",
+                Integer.class,
+                pending.id()))
+        .isEqualTo(1);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from admin_audit_log where user_id = ?",
+                Integer.class,
+                pending.id()))
+        .isZero();
+  }
+
+  @Test
+  void observesAConcurrentSuspensionBeforeAdministratorPromotion() throws Exception {
+    GoogleIdentity firstLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "racing-administrator-subject",
+            "before-race@example.com",
+            true,
+            "Racing administrator",
+            null);
+    GoogleIdentity allowlistedLogin =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "racing-administrator-subject",
+            "racing-owner@example.com",
+            true,
+            "Racing administrator",
+            null);
+    AuthenticatedUser pending =
+        googleLoginService.authenticate(firstLogin, Instant.parse("2026-09-03T09:20:00Z"));
+    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+
+    try (Connection blockingConnection = dataSource.getConnection()) {
+      blockingConnection.setAutoCommit(false);
+      try (var lockUser =
+          blockingConnection.prepareStatement("select id from app_user where id = ? for update")) {
+        lockUser.setObject(1, pending.id());
+        lockUser.executeQuery();
+      }
+
+      CompletableFuture<AuthenticatedUser> concurrentLogin =
+          CompletableFuture.supplyAsync(
+              () ->
+                  googleLoginService.authenticate(
+                      allowlistedLogin, Instant.parse("2026-09-03T09:21:00Z")),
+              executor);
+      assertThatThrownBy(() -> concurrentLogin.get(1, TimeUnit.SECONDS))
+          .isInstanceOf(TimeoutException.class);
+
+      try (var suspendUser =
+          blockingConnection.prepareStatement(
+              "update app_user set status = 'SUSPENDED' where id = ?")) {
+        suspendUser.setObject(1, pending.id());
+        suspendUser.executeUpdate();
+      }
+      blockingConnection.commit();
+
+      assertThat(concurrentLogin.get(5, TimeUnit.SECONDS).status())
+          .isEqualTo(AppUserStatus.SUSPENDED);
+    } finally {
+      executor.close();
+    }
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
+                Integer.class,
+                pending.id()))
+        .isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from admin_audit_log where user_id = ?",
+                Integer.class,
+                pending.id()))
+        .isZero();
   }
 
   @Test

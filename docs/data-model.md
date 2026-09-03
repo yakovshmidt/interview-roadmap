@@ -238,11 +238,8 @@ notification_outbox
 
 admin_audit_log
   id
-  admin_user_id
+  user_id
   action
-  target_type
-  target_id
-  details_json
   created_at
 ```
 

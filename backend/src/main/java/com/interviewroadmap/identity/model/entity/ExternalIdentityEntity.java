@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -23,6 +24,9 @@ public class ExternalIdentityEntity {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "user_id", nullable = false)
   private AppUserEntity user;
+
+  @Column(name = "user_id", insertable = false, updatable = false)
+  private UUID userId;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
@@ -56,6 +60,10 @@ public class ExternalIdentityEntity {
 
   public AppUserEntity user() {
     return user;
+  }
+
+  public UUID persistedUserId() {
+    return Objects.requireNonNull(userId, "identity must be persisted before its user ID is read");
   }
 
   public void recordLogin(String emailAtLogin) {

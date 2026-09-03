@@ -40,6 +40,11 @@ For the default local ports, register this authorized redirect URI in Google Clo
 http://127.0.0.1:5173/login/oauth2/code/google
 ```
 
+Set `ADMINISTRATOR_EMAILS` in `.env` to the comma-separated verified Google emails allowed to
+bootstrap administrators. On the next Google login, a new allowlisted account becomes active with
+the `ADMIN` role; an existing pending account is promoted without bypassing a rejected or suspended
+status.
+
 If a default port is already in use, change `POSTGRES_PORT`, `BACKEND_PORT`, or
 `FRONTEND_PORT` in `.env` before starting the stack, and substitute the configured
 frontend or backend port in the URLs above.
