@@ -1,0 +1,113 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { AuthControls } from './auth-controls';
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function renderControls() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createMemoryRouter([{ path: '*', element: <AuthControls /> }], {
+    initialEntries: ['/pending'],
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe('authentication controls', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('offers Google sign-in to an anonymous visitor', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ authenticated: false, userId: null, status: null })),
+    );
+
+    renderControls();
+
+    expect(screen.getByText('Checking access…')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute(
+      'href',
+      '/oauth2/authorization/google',
+    );
+  });
+
+  it('uses the server CSRF contract and clears an authenticated session on logout', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          authenticated: true,
+          userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+          status: 'PENDING',
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Approval pending' })).toHaveAttribute(
+      'href',
+      '/pending',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {
+      credentials: 'same-origin',
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/auth/csrf', {
+      credentials: 'same-origin',
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/v1/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-TOKEN': 'csrf-value' },
+    });
+  });
+
+  it('keeps logout retriable when the request fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse({
+            authenticated: true,
+            userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+            status: 'ACTIVE',
+          }),
+        )
+        .mockResolvedValueOnce(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 503 })),
+    );
+
+    renderControls();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+  });
+});

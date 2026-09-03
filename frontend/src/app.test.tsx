@@ -6,6 +6,7 @@ import { appRoutes } from './app/router';
 import { queryClient } from './app/query-client';
 
 const storageKey = 'interview-roadmap.prototype-0.completed';
+const anonymousSession = { authenticated: false, userId: null, status: null };
 
 const previewContent = {
   article: {
@@ -227,6 +228,7 @@ describe('Interview Roadmap routes', () => {
       structuredTopicPreviewContent,
     );
     queryClient.setQueryData(['public-tracks'], publicTracks.tracks);
+    queryClient.setQueryData(['session'], anonymousSession);
   });
 
   afterEach(() => {
@@ -660,6 +662,7 @@ describe('Interview Roadmap routes', () => {
 
   it('requests the local API and renders its API-only checkpoint', async () => {
     queryClient.clear();
+    queryClient.setQueryData(['session'], anonymousSession);
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(previewContent), {
         status: 200,
@@ -698,6 +701,7 @@ describe('Interview Roadmap routes', () => {
 
   it('loads the roadmap topic metadata from the public tracks API', async () => {
     queryClient.clear();
+    queryClient.setQueryData(['session'], anonymousSession);
     const fetchMock = vi.fn((input: string) =>
       Promise.resolve(
         jsonResponse(
@@ -721,6 +725,7 @@ describe('Interview Roadmap routes', () => {
 
   it('retries the public tracks API after a failed roadmap request', async () => {
     queryClient.clear();
+    queryClient.setQueryData(['session'], anonymousSession);
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response('', { status: 503 }))
@@ -739,6 +744,7 @@ describe('Interview Roadmap routes', () => {
 
   it('treats a malformed public tracks response as a retriable roadmap error', async () => {
     queryClient.clear();
+    queryClient.setQueryData(['session'], anonymousSession);
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ tracks: null }))
@@ -756,6 +762,7 @@ describe('Interview Roadmap routes', () => {
 
   it('shows a retriable error when the local API fails', async () => {
     queryClient.clear();
+    queryClient.setQueryData(['session'], anonymousSession);
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response('', { status: 500 }))

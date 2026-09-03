@@ -17,6 +17,7 @@ This file is the working product backlog for Interview Roadmap. Items are ordere
 - [ ] Add Google sign-in and a pending-access screen.
 - [x] Persist authenticated sessions in PostgreSQL.
 - [x] Expose session, logout, and CSRF endpoints.
+- [ ] Before production, use a dedicated ADR and security review to evaluate short-lived JWT access tokens with rotating, hashed, and revocable refresh tokens; keep server-side sessions unless the alternative demonstrates a concrete benefit.
 - [ ] Add administrator approval of registered learners and selected tracks.
 - [ ] Persist learner progress in PostgreSQL instead of only in the browser.
 - [ ] Support manual releases of materials by learner and by week/month.

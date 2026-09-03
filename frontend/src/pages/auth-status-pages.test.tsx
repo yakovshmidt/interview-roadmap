@@ -1,10 +1,24 @@
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { appRoutes } from '../app/router';
+import { queryClient } from '../app/query-client';
 
 describe('authentication status pages', () => {
+  beforeEach(() => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], {
+      authenticated: false,
+      userId: null,
+      status: null,
+    });
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+  });
+
   it('explains that a pending account is waiting for approval', () => {
     renderRoute('/pending');
 

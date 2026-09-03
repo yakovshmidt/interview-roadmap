@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { AuthControls } from '../features/auth/auth-controls';
+
 type SiteHeaderProps = {
   readonly children?: ReactNode;
 };
@@ -16,6 +18,7 @@ export function SiteHeader({ children }: SiteHeaderProps) {
           Algorithms
         </Link>
         {children}
+        <AuthControls />
       </nav>
     </header>
   );

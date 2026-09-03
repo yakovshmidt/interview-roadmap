@@ -75,7 +75,7 @@ Caddy
 └── reverse proxy
     ├── /api/*
     ├── /oauth2/*
-    └── /login/*
+    └── /login/oauth2/*
          ↓
 Spring Boot
 ├── identity
