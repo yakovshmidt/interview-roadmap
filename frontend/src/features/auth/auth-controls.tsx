@@ -29,9 +29,9 @@ export function AuthControls() {
 
   if (!sessionQuery.data.authenticated) {
     return (
-      <a className="header-action" href="/oauth2/authorization/google">
-        Sign in with Google
-      </a>
+      <Link className="header-action" to="/login">
+        Login
+      </Link>
     );
   }
 
