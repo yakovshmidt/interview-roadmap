@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { SiteHeader } from '../components/site-header';
@@ -22,11 +22,18 @@ export function AdminUsersPage() {
   const usersQuery = usePendingUsers();
   const decisionMutation = useUserDecision();
   const [announcement, setAnnouncement] = useState('');
+  const firstActionByUser = useRef(new Map<string, HTMLButtonElement>());
+  const emptyStateHeading = useRef<HTMLHeadingElement>(null);
 
   const decide = (user: AdminUser, decision: UserDecision) => {
-    if (decision === 'reject' && !window.confirm(`Reject access for ${user.email}?`)) {
+    const action = decision === 'approve' ? 'Approve' : 'Reject';
+    if (!window.confirm(`${action} access for ${user.displayName} (${user.email})?`)) {
       return;
     }
+
+    const users = usersQuery.data ?? [];
+    const currentIndex = users.findIndex((candidate) => candidate.userId === user.userId);
+    const nextUser = users[currentIndex + 1] ?? users[currentIndex - 1];
 
     setAnnouncement('');
     decisionMutation.mutate(
@@ -36,6 +43,13 @@ export function AdminUsersPage() {
           setAnnouncement(
             `${user.displayName} was ${decision === 'approve' ? 'approved' : 'rejected'}.`,
           );
+          window.requestAnimationFrame(() => {
+            if (nextUser === undefined) {
+              emptyStateHeading.current?.focus();
+            } else {
+              firstActionByUser.current.get(nextUser.userId)?.focus();
+            }
+          });
         },
       },
     );
@@ -43,11 +57,7 @@ export function AdminUsersPage() {
 
   return (
     <>
-      <SiteHeader>
-        <span className="header-current" aria-current="page">
-          Admin
-        </span>
-      </SiteHeader>
+      <SiteHeader />
       <main className="admin-page">
         <header className="admin-page-heading">
           <p className="article-kicker">Administration</p>
@@ -67,7 +77,9 @@ export function AdminUsersPage() {
           <AdminUsersError error={usersQuery.error} retry={() => void usersQuery.refetch()} />
         ) : usersQuery.data.length === 0 ? (
           <section className="admin-state">
-            <h2>No pending users</h2>
+            <h2 ref={emptyStateHeading} tabIndex={-1}>
+              No pending users
+            </h2>
             <p>New registrations will appear here.</p>
           </section>
         ) : (
@@ -76,6 +88,10 @@ export function AdminUsersPage() {
               {usersQuery.data.map((user) => {
                 const isCurrentMutation =
                   decisionMutation.isPending && decisionMutation.variables.userId === user.userId;
+                const failedDecision =
+                  decisionMutation.isError && decisionMutation.variables.userId === user.userId
+                    ? decisionMutation.variables.decision
+                    : undefined;
 
                 return (
                   <article className="admin-user" key={user.userId}>
@@ -86,12 +102,19 @@ export function AdminUsersPage() {
                     </div>
                     <div
                       className="admin-user-actions"
-                      aria-label={`Actions for ${user.displayName}`}
+                      aria-label={`Actions for ${user.displayName}, ${user.email}`}
                     >
                       <button
+                        ref={(button) => {
+                          if (button === null) {
+                            firstActionByUser.current.delete(user.userId);
+                          } else {
+                            firstActionByUser.current.set(user.userId, button);
+                          }
+                        }}
                         className="admin-action admin-action-secondary"
                         type="button"
-                        aria-label={`Reject ${user.displayName}`}
+                        aria-label={`Reject ${user.displayName}, ${user.email}`}
                         disabled={decisionMutation.isPending}
                         onClick={() => {
                           decide(user, 'reject');
@@ -104,7 +127,7 @@ export function AdminUsersPage() {
                       <button
                         className="admin-action admin-action-primary"
                         type="button"
-                        aria-label={`Approve ${user.displayName}`}
+                        aria-label={`Approve ${user.displayName}, ${user.email}`}
                         disabled={decisionMutation.isPending}
                         onClick={() => {
                           decide(user, 'approve');
@@ -115,15 +138,25 @@ export function AdminUsersPage() {
                           : 'Approve'}
                       </button>
                     </div>
+                    {failedDecision === undefined ? null : (
+                      <div className="admin-inline-error" role="alert">
+                        <span>
+                          Could not {failedDecision} {user.displayName} ({user.email}).
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            decide(user, failedDecision);
+                          }}
+                        >
+                          Try again
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
             </div>
-            {decisionMutation.isError ? (
-              <p className="admin-inline-error" role="alert">
-                The user could not be updated. Refresh the list and try again.
-              </p>
-            ) : null}
           </section>
         )}
       </main>

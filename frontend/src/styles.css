@@ -1218,7 +1218,7 @@ body.dialog-open {
   font-weight: 650;
 }
 
-.header-current {
+.admin-navigation-link {
   min-height: 44px;
   padding: 12px 0;
   color: var(--accent);
@@ -1349,12 +1349,29 @@ body.dialog-open {
 }
 
 .admin-inline-error {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-top: 18px;
   padding: 10px 12px;
   border-left: 2px solid #a23b3b;
   background: #fff7f7;
   color: #7f2929;
   font-size: 0.84rem;
+}
+
+.admin-inline-error button {
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @media (max-width: 900px) {
@@ -1396,8 +1413,8 @@ body.dialog-open {
     display: none;
   }
 
-  .header-current {
-    display: none;
+  .admin-navigation-link {
+    font-size: 0.82rem;
   }
 
   .hero {
@@ -1511,6 +1528,10 @@ body.dialog-open {
 
   .admin-action {
     flex: 1;
+  }
+
+  .admin-inline-error {
+    align-items: flex-start;
   }
 
   .next-topic {

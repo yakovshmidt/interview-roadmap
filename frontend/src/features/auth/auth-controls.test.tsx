@@ -12,17 +12,21 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function renderControls() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderControls(
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const router = createMemoryRouter([{ path: '*', element: <AuthControls /> }], {
     initialEntries: ['/pending'],
   });
 
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
+  return {
+    queryClient,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    ),
+  };
 }
 
 describe('authentication controls', () => {
@@ -61,7 +65,9 @@ describe('authentication controls', () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    renderControls();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(['admin', 'users', 'PENDING'], [{ email: 'private@example.com' }]);
+    renderControls(queryClient);
 
     expect(await screen.findByRole('link', { name: 'Approval pending' })).toHaveAttribute(
       'href',
@@ -72,6 +78,7 @@ describe('authentication controls', () => {
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument();
     });
+    expect(queryClient.getQueryData(['admin', 'users', 'PENDING'])).toBeUndefined();
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {
       credentials: 'same-origin',
     });
@@ -105,6 +112,10 @@ describe('authentication controls', () => {
 
     renderControls();
 
+    expect(await screen.findByRole('link', { name: 'Admin' })).toHaveAttribute(
+      'href',
+      '/admin/users',
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');

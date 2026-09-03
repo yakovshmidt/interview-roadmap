@@ -98,6 +98,11 @@ export function useUserDecision() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: decideUser,
+    onError: async (error) => {
+      if (error instanceof AdminUsersApiError && error.status === 409) {
+        await queryClient.invalidateQueries({ queryKey: pendingUsersQueryKey });
+      }
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: pendingUsersQueryKey });
     },

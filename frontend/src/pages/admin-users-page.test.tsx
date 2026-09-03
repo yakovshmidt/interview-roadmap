@@ -13,6 +13,8 @@ const learner = {
   createdAt: '2026-09-03T12:00:00Z',
 };
 
+const approveLearner = `Approve ${learner.displayName}, ${learner.email}`;
+
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -45,6 +47,7 @@ describe('admin users page', () => {
   });
 
   it('approves a pending user with the server CSRF token and refreshes the list', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     let listRequestCount = 0;
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -68,9 +71,12 @@ describe('admin users page', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: learner.displayName })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: `Approve ${learner.displayName}` }));
+    fireEvent.click(screen.getByRole('button', { name: approveLearner }));
 
-    expect(await screen.findByText('No pending users')).toBeInTheDocument();
+    const emptyState = await screen.findByText('No pending users');
+    await waitFor(() => {
+      expect(emptyState).toHaveFocus();
+    });
     expect(screen.getByText(`${learner.displayName} was approved.`)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/csrf', {
       credentials: 'same-origin',
@@ -97,24 +103,82 @@ describe('admin users page', () => {
   });
 
   it('keeps a failed decision visible and retriable', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ users: [learner] }))
       .mockResolvedValueOnce(
         jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
       )
-      .mockResolvedValueOnce(new Response(null, { status: 409 }));
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
     vi.stubGlobal('fetch', fetchMock);
 
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: `Approve ${learner.displayName}` }));
+    fireEvent.click(await screen.findByRole('button', { name: approveLearner }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The user could not be updated. Refresh the list and try again.',
+      `Could not approve ${learner.displayName} (${learner.email}).`,
     );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: `Approve ${learner.displayName}` })).toBeEnabled();
+      expect(screen.getByRole('button', { name: approveLearner })).toBeEnabled();
     });
+  });
+
+  it('refreshes a stale user after another administrator has decided it', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ users: [learner] }))
+      .mockResolvedValueOnce(
+        jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(jsonResponse({ users: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: approveLearner }));
+
+    expect(await screen.findByText('No pending users')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not approve when the administrator cancels confirmation', async () => {
+    const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ users: [learner] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: approveLearner }));
+
+    expect(confirmMock).toHaveBeenCalledWith(
+      `Approve access for ${learner.displayName} (${learner.email})?`,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('distinguishes action controls when two users have the same display name', async () => {
+    const otherLearner = {
+      ...learner,
+      userId: '87e9f835-cecf-411d-aea7-eb9d0eb39ab0',
+      email: 'other@example.com',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(jsonResponse({ users: [learner, otherLearner] })),
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: approveLearner })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: `Approve ${otherLearner.displayName}, ${otherLearner.email}`,
+      }),
+    ).toBeInTheDocument();
   });
 });

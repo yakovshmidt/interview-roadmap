@@ -109,6 +109,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['admin'] });
       queryClient.setQueryData(['session'], anonymousSession);
     },
   });
