@@ -1,24 +1,24 @@
 package com.interviewroadmap.identity.controller;
 
-import com.interviewroadmap.identity.service.AccessRequestDecisionConflictException;
-import com.interviewroadmap.identity.service.AccessRequestNotFoundException;
 import com.interviewroadmap.identity.service.AdministratorAccessDeniedException;
+import com.interviewroadmap.identity.service.UserNotFoundException;
+import com.interviewroadmap.identity.service.UserStatusConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = AdminAccessRequestController.class)
-public class AdminAccessRequestControllerAdvice {
+@RestControllerAdvice(assignableTypes = AdminUserController.class)
+public class AdminUserControllerAdvice {
 
-  @ExceptionHandler(AccessRequestNotFoundException.class)
-  ProblemDetail notFound(AccessRequestNotFoundException exception) {
-    return problem(HttpStatus.NOT_FOUND, "ACCESS_REQUEST_NOT_FOUND", exception.getMessage());
+  @ExceptionHandler(UserNotFoundException.class)
+  ProblemDetail notFound(UserNotFoundException exception) {
+    return problem(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", exception.getMessage());
   }
 
-  @ExceptionHandler(AccessRequestDecisionConflictException.class)
-  ProblemDetail conflict(AccessRequestDecisionConflictException exception) {
-    return problem(HttpStatus.CONFLICT, "ACCESS_REQUEST_DECISION_CONFLICT", exception.getMessage());
+  @ExceptionHandler(UserStatusConflictException.class)
+  ProblemDetail conflict(UserStatusConflictException exception) {
+    return problem(HttpStatus.CONFLICT, "USER_STATUS_CONFLICT", exception.getMessage());
   }
 
   @ExceptionHandler(AdministratorAccessDeniedException.class)

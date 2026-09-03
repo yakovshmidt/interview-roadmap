@@ -17,9 +17,9 @@ import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
-import com.interviewroadmap.identity.service.AccessRequestAdministrationService;
-import com.interviewroadmap.identity.service.AccessRequestDecisionConflictException;
 import com.interviewroadmap.identity.service.GoogleLoginService;
+import com.interviewroadmap.identity.service.UserAdministrationService;
+import com.interviewroadmap.identity.service.UserStatusConflictException;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.List;
@@ -56,21 +56,21 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
       "ADMINISTRATOR_EMAILS=admin@example.com"
     })
 @ActiveProfiles({"local", "oauth"})
-class AdminAccessRequestApplicationTest {
+class AdminUserApplicationTest {
 
   @Container @ServiceConnection
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   private final GoogleLoginService googleLoginService;
-  private final AccessRequestAdministrationService administrationService;
+  private final UserAdministrationService administrationService;
   private final JdbcTemplate jdbcTemplate;
   private final DataSource dataSource;
   private final MockMvc mockMvc;
 
   @Autowired
-  AdminAccessRequestApplicationTest(
+  AdminUserApplicationTest(
       GoogleLoginService googleLoginService,
-      AccessRequestAdministrationService administrationService,
+      UserAdministrationService administrationService,
       JdbcTemplate jdbcTemplate,
       DataSource dataSource,
       WebApplicationContext applicationContext) {
@@ -83,19 +83,17 @@ class AdminAccessRequestApplicationTest {
   }
 
   @Test
-  void listsPendingRequestsForAnActiveAdministrator() throws Exception {
+  void listsPendingUsersForAnActiveAdministrator() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = pendingLearner("list");
-    UUID requestId = requestId(learner.id());
 
     mockMvc
         .perform(
-            get("/api/v1/admin/access-requests")
-                .with(authentication(sessionAuthentication(administrator))))
+            get("/api/v1/admin/users").with(authentication(sessionAuthentication(administrator))))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.requests[*].requestId", hasItem(requestId.toString())))
-        .andExpect(jsonPath("$.requests[*].email", hasItem("list@example.com")))
-        .andExpect(jsonPath("$.requests[*].status", hasItem("PENDING")));
+        .andExpect(jsonPath("$.users[*].userId", hasItem(learner.id().toString())))
+        .andExpect(jsonPath("$.users[*].email", hasItem("list@example.com")))
+        .andExpect(jsonPath("$.users[*].status", hasItem("PENDING")));
   }
 
   @Test
@@ -104,9 +102,7 @@ class AdminAccessRequestApplicationTest {
     jdbcTemplate.update("update app_user set status = 'ACTIVE' where id = ?", learner.id());
 
     mockMvc
-        .perform(
-            get("/api/v1/admin/access-requests")
-                .with(authentication(sessionAuthentication(learner))))
+        .perform(get("/api/v1/admin/users").with(authentication(sessionAuthentication(learner))))
         .andExpect(status().isForbidden());
   }
 
@@ -114,38 +110,33 @@ class AdminAccessRequestApplicationTest {
   void approvesOnceAndRejectsAConflictingDecision() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = pendingLearner("approve");
-    UUID requestId = requestId(learner.id());
 
-    performDecision(requestId, "approve", administrator).andExpect(status().isNoContent());
-    performDecision(requestId, "approve", administrator).andExpect(status().isNoContent());
+    performDecision(learner.id(), "approve", administrator).andExpect(status().isNoContent());
+    performDecision(learner.id(), "approve", administrator).andExpect(status().isNoContent());
 
     assertThat(userStatus(learner.id())).isEqualTo("ACTIVE");
-    assertThat(requestStatus(requestId)).isEqualTo("APPROVED");
-    assertThat(requestResolver(requestId)).isEqualTo(administrator.id());
-    assertThat(auditCount("ACCESS_REQUEST_APPROVED", administrator.id(), learner.id())).isOne();
+    assertThat(auditCount("USER_APPROVED", administrator.id(), learner.id())).isOne();
 
-    performDecision(requestId, "reject", administrator)
+    performDecision(learner.id(), "reject", administrator)
         .andExpect(status().isConflict())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.code").value("ACCESS_REQUEST_DECISION_CONFLICT"));
-    assertThat(auditCount("ACCESS_REQUEST_APPROVED", administrator.id(), learner.id())).isOne();
+        .andExpect(jsonPath("$.code").value("USER_STATUS_CONFLICT"));
+    assertThat(auditCount("USER_APPROVED", administrator.id(), learner.id())).isOne();
   }
 
   @Test
-  void rejectsOnceAndApprovingARejectedRequestConflicts() throws Exception {
+  void rejectsOnceAndApprovingARejectedUserConflicts() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = pendingLearner("reject");
-    UUID requestId = requestId(learner.id());
 
-    performDecision(requestId, "reject", administrator).andExpect(status().isNoContent());
-    performDecision(requestId, "reject", administrator).andExpect(status().isNoContent());
+    performDecision(learner.id(), "reject", administrator).andExpect(status().isNoContent());
+    performDecision(learner.id(), "reject", administrator).andExpect(status().isNoContent());
 
     assertThat(userStatus(learner.id())).isEqualTo("REJECTED");
-    assertThat(requestStatus(requestId)).isEqualTo("REJECTED");
-    assertThat(auditCount("ACCESS_REQUEST_REJECTED", administrator.id(), learner.id())).isOne();
+    assertThat(auditCount("USER_REJECTED", administrator.id(), learner.id())).isOne();
 
-    performDecision(requestId, "approve", administrator).andExpect(status().isConflict());
-    assertThat(auditCount("ACCESS_REQUEST_REJECTED", administrator.id(), learner.id())).isOne();
+    performDecision(learner.id(), "approve", administrator).andExpect(status().isConflict());
+    assertThat(auditCount("USER_REJECTED", administrator.id(), learner.id())).isOne();
   }
 
   @Test
@@ -153,7 +144,6 @@ class AdminAccessRequestApplicationTest {
     AuthenticatedUser firstAdministrator = administrator();
     UUID secondAdministratorId = createDatabaseAdministrator("second-admin@example.com");
     AuthenticatedUser learner = pendingLearner("concurrent-decision");
-    UUID requestId = requestId(learner.id());
     ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     try (Connection blockingConnection = dataSource.getConnection()) {
@@ -166,10 +156,10 @@ class AdminAccessRequestApplicationTest {
 
       CompletableFuture<Throwable> approval =
           decisionFuture(
-              executor, () -> administrationService.approve(requestId, firstAdministrator.id()));
+              executor, () -> administrationService.approve(learner.id(), firstAdministrator.id()));
       CompletableFuture<Throwable> rejection =
           decisionFuture(
-              executor, () -> administrationService.reject(requestId, secondAdministratorId));
+              executor, () -> administrationService.reject(learner.id(), secondAdministratorId));
       assertStillWaiting(approval);
       assertStillWaiting(rejection);
 
@@ -184,15 +174,12 @@ class AdminAccessRequestApplicationTest {
               java.util.stream.Stream.of(approvalOutcome, rejectionOutcome)
                   .filter(Objects::nonNull))
           .singleElement()
-          .isInstanceOf(AccessRequestDecisionConflictException.class);
+          .isInstanceOf(UserStatusConflictException.class);
     } finally {
       executor.close();
     }
 
-    String finalRequestStatus = requestStatus(requestId);
-    assertThat(finalRequestStatus).isIn("APPROVED", "REJECTED");
-    assertThat(userStatus(learner.id()))
-        .isEqualTo(finalRequestStatus.equals("APPROVED") ? "ACTIVE" : "REJECTED");
+    assertThat(userStatus(learner.id())).isIn("ACTIVE", "REJECTED");
     assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from admin_audit_log where target_user_id = ?",
@@ -205,25 +192,23 @@ class AdminAccessRequestApplicationTest {
   void requiresCsrfForAStateChangingDecision() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = pendingLearner("csrf");
-    UUID requestId = requestId(learner.id());
 
     mockMvc
         .perform(
-            post("/api/v1/admin/access-requests/{requestId}/approve", requestId)
+            post("/api/v1/admin/users/{userId}/approve", learner.id())
                 .with(authentication(sessionAuthentication(administrator))))
         .andExpect(status().isForbidden());
 
     assertThat(userStatus(learner.id())).isEqualTo("PENDING");
-    assertThat(requestStatus(requestId)).isEqualTo("PENDING");
   }
 
   @Test
-  void returnsNotFoundForAnUnknownRequest() throws Exception {
+  void returnsNotFoundForAnUnknownUser() throws Exception {
     AuthenticatedUser administrator = administrator();
 
     performDecision(UUID.randomUUID(), "approve", administrator)
         .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("ACCESS_REQUEST_NOT_FOUND"));
+        .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
   }
 
   @Test
@@ -233,42 +218,35 @@ class AdminAccessRequestApplicationTest {
     mockMvc
         .perform(get("/v3/api-docs"))
         .andExpect(status().isOk())
+        .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.operationId").value("listUsers"))
+        .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.responses['200']").exists())
         .andExpect(
-            jsonPath("$.paths['/api/v1/admin/access-requests'].get.operationId")
-                .value("listAccessRequests"))
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.operationId")
+                .value("approveUser"))
         .andExpect(
-            jsonPath("$.paths['/api/v1/admin/access-requests'].get.responses['200']").exists())
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.responses['204']")
+                .exists())
         .andExpect(
-            jsonPath(
-                    "$.paths['/api/v1/admin/access-requests/{requestId}/approve'].post.operationId")
-                .value("approveAccessRequest"))
-        .andExpect(
-            jsonPath(
-                    "$.paths['/api/v1/admin/access-requests/{requestId}/approve'].post.responses['204']")
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.responses['409']")
                 .exists())
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/admin/access-requests/{requestId}/approve'].post.responses['409']")
-                .exists())
-        .andExpect(
-            jsonPath(
-                    "$.paths['/api/v1/admin/access-requests/{requestId}/approve'].post.security[0].sessionCookie")
+                    "$.paths['/api/v1/admin/users/{userId}/approve'].post.security[0].sessionCookie")
                 .isArray())
         .andExpect(
-            jsonPath(
-                    "$.paths['/api/v1/admin/access-requests/{requestId}/approve'].post.security[0].csrfToken")
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.security[0].csrfToken")
                 .isArray())
         .andExpect(
-            jsonPath("$.paths['/api/v1/admin/access-requests/{requestId}/reject'].post.operationId")
-                .value("rejectAccessRequest"))
-        .andExpect(jsonPath("$.components.schemas.AccessRequestsResponse").exists())
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/reject'].post.operationId")
+                .value("rejectUser"))
+        .andExpect(jsonPath("$.components.schemas.UsersResponse").exists())
         .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
   }
 
   private org.springframework.test.web.servlet.ResultActions performDecision(
-      UUID requestId, String decision, AuthenticatedUser administrator) throws Exception {
+      UUID userId, String decision, AuthenticatedUser administrator) throws Exception {
     return mockMvc.perform(
-        post("/api/v1/admin/access-requests/{requestId}/{decision}", requestId, decision)
+        post("/api/v1/admin/users/{userId}/{decision}", userId, decision)
             .with(authentication(sessionAuthentication(administrator)))
             .with(csrf()));
   }
@@ -291,24 +269,9 @@ class AdminAccessRequestApplicationTest {
     return googleLoginService.authenticate(identity, Instant.parse("2026-09-03T12:00:00Z"));
   }
 
-  private UUID requestId(UUID userId) {
-    return jdbcTemplate.queryForObject(
-        "select id from access_request where user_id = ?", UUID.class, userId);
-  }
-
   private String userStatus(UUID userId) {
     return jdbcTemplate.queryForObject(
         "select status from app_user where id = ?", String.class, userId);
-  }
-
-  private String requestStatus(UUID requestId) {
-    return jdbcTemplate.queryForObject(
-        "select status from access_request where id = ?", String.class, requestId);
-  }
-
-  private UUID requestResolver(UUID requestId) {
-    return jdbcTemplate.queryForObject(
-        "select resolved_by from access_request where id = ?", UUID.class, requestId);
   }
 
   private int auditCount(String action, UUID actorId, UUID targetId) {

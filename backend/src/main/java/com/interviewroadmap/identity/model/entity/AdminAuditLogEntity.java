@@ -44,14 +44,12 @@ public class AdminAuditLogEntity {
     return bootstrap("BOOTSTRAP_ADMIN_PROMOTED", administrator);
   }
 
-  public static AdminAuditLogEntity accessRequestApproved(
-      AppUserEntity administrator, AppUserEntity user) {
-    return administratorAction("ACCESS_REQUEST_APPROVED", administrator, user);
+  public static AdminAuditLogEntity userApproved(AppUserEntity administrator, AppUserEntity user) {
+    return administratorAction("USER_APPROVED", administrator, user);
   }
 
-  public static AdminAuditLogEntity accessRequestRejected(
-      AppUserEntity administrator, AppUserEntity user) {
-    return administratorAction("ACCESS_REQUEST_REJECTED", administrator, user);
+  public static AdminAuditLogEntity userRejected(AppUserEntity administrator, AppUserEntity user) {
+    return administratorAction("USER_REJECTED", administrator, user);
   }
 
   private static AdminAuditLogEntity bootstrap(String action, AppUserEntity administrator) {

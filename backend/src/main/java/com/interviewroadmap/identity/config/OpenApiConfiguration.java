@@ -42,12 +42,12 @@ class OpenApiConfiguration {
           new SecurityRequirement().addList("sessionCookie").addList("csrfToken");
       openApi
           .getPaths()
-          .get("/api/v1/admin/access-requests/{requestId}/approve")
+          .get("/api/v1/admin/users/{userId}/approve")
           .getPost()
           .setSecurity(List.of(sessionAndCsrf));
       openApi
           .getPaths()
-          .get("/api/v1/admin/access-requests/{requestId}/reject")
+          .get("/api/v1/admin/users/{userId}/reject")
           .getPost()
           .setSecurity(List.of(sessionAndCsrf));
     };

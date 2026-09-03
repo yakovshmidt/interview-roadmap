@@ -33,9 +33,9 @@ GET  /api/v1/learn/items/{assignmentItemId}/quiz-attempts/latest
 ### Administrator
 
 ```text
-GET  /api/v1/admin/access-requests?status=PENDING
-POST /api/v1/admin/access-requests/{requestId}/approve
-POST /api/v1/admin/access-requests/{requestId}/reject
+GET  /api/v1/admin/users?status=PENDING
+POST /api/v1/admin/users/{userId}/approve
+POST /api/v1/admin/users/{userId}/reject
 
 GET    /api/v1/admin/users/{userId}
 POST   /api/v1/admin/users/{userId}/track-grants
@@ -62,30 +62,25 @@ sequenceDiagram
     participant API as Spring Boot
     participant Google
     participant DB as PostgreSQL
-    participant Mail as Email worker
-    actor Admin
-
     User->>Web: Continue with Google
     Web->>API: Open /oauth2/authorization/google
     API->>Google: OIDC authorization request
     Google-->>API: Verified callback
-    API->>DB: Create PENDING user, identity, role, request, outbox event
+    API->>DB: Create PENDING user, identity, and role
     API-->>Web: 303 /pending + secure session cookie
-    Mail->>DB: Read outbox event
-    Mail-->>Admin: New access request notification
 ```
 
 The callback validates signature, issuer, audience, `state`, `nonce`, and
 `email_verified`. A repeated login reuses the same external identity and never
-creates a duplicate pending request.
+creates a duplicate user.
 
 ## Administrator approval
 
 The first bodyless approval endpoint performs these steps in one transaction:
 
 1. Verifies and locks the active administrator.
-2. Locks the target user and pending access request.
-3. Activates the user and marks the request approved with its resolver and time.
+2. Locks the target user.
+3. Changes the user status from `PENDING` to `ACTIVE`.
 4. Writes an audit record containing the administrator and target user.
 
 Repeating the same approval is safe. A conflicting decision returns `409`.

@@ -1,16 +1,15 @@
 package com.interviewroadmap.identity.config;
 
-import com.interviewroadmap.identity.repository.AccessRequestRepository;
 import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
-import com.interviewroadmap.identity.service.AccessRequestAdministrationService;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
+import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.UserRegistrationService;
-import com.interviewroadmap.identity.service.mapper.AccessRequestResponseMapper;
+import com.interviewroadmap.identity.service.mapper.UserResponseMapper;
 import java.time.Clock;
 import java.util.List;
 import java.util.Set;
@@ -27,8 +26,8 @@ class IdentityServiceConfiguration {
   }
 
   @Bean
-  AccessRequestResponseMapper accessRequestResponseMapper() {
-    return new AccessRequestResponseMapper();
+  UserResponseMapper userResponseMapper() {
+    return new UserResponseMapper();
   }
 
   @Bean
@@ -37,14 +36,12 @@ class IdentityServiceConfiguration {
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
       UserRoleRepository roleRepository,
-      AccessRequestRepository accessRequestRepository,
       AdminAuditLogRepository adminAuditLogRepository) {
     return new UserRegistrationService(
         Set.copyOf(administratorEmails),
         userRepository,
         identityRepository,
         roleRepository,
-        accessRequestRepository,
         adminAuditLogRepository);
   }
 
@@ -54,18 +51,11 @@ class IdentityServiceConfiguration {
   }
 
   @Bean
-  AccessRequestAdministrationService accessRequestAdministrationService(
-      AccessRequestRepository accessRequestRepository,
+  UserAdministrationService userAdministrationService(
       AppUserRepository userRepository,
       UserRoleRepository roleRepository,
-      AdminAuditLogRepository adminAuditLogRepository,
-      Clock applicationClock) {
-    return new AccessRequestAdministrationService(
-        accessRequestRepository,
-        userRepository,
-        roleRepository,
-        adminAuditLogRepository,
-        applicationClock);
+      AdminAuditLogRepository adminAuditLogRepository) {
+    return new UserAdministrationService(userRepository, roleRepository, adminAuditLogRepository);
   }
 
   @Bean

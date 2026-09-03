@@ -4,6 +4,7 @@ import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.UserRole;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.Lock;
@@ -30,6 +31,8 @@ public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
       @Param("id") UUID id, @Param("status") AppUserStatus status, @Param("role") UserRole role);
 
   Optional<AppUserEntity> findById(UUID id);
+
+  List<AppUserEntity> findAllByStatusOrderByCreatedAtAscIdAsc(AppUserStatus status);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select user from AppUserEntity user where user.id = :id")

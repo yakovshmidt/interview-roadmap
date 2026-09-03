@@ -21,7 +21,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -199,103 +198,10 @@ class InterviewRoadmapApplicationTest {
                 userId))
         .isEqualTo(1);
 
-    UUID accessRequestId =
-        jdbcTemplate.queryForObject(
-            """
-            insert into access_request (user_id, status)
-            values (?, 'PENDING')
-            returning id
-            """,
-            UUID.class,
-            userId);
-
-    assertThat(accessRequestId).isNotNull();
     assertThatThrownBy(
             () ->
-                jdbcTemplate.update(
-                    """
-                    insert into access_request (user_id, status)
-                    values (?, 'PENDING')
-                    """,
-                    userId))
+                jdbcTemplate.update("update app_user set status = 'APPROVED' where id = ?", userId))
         .isInstanceOf(DataIntegrityViolationException.class);
-    assertThatThrownBy(
-            () ->
-                jdbcTemplate.update(
-                    """
-                    update access_request
-                    set status = 'APPROVED', resolved_at = current_timestamp, resolved_by = ?
-                    where id = ?
-                    """,
-                    userId,
-                    accessRequestId))
-        .isInstanceOf(DataAccessException.class);
-
-    UUID nonAdminId =
-        jdbcTemplate.queryForObject(
-            """
-            insert into app_user (email, display_name, status)
-            values ('non-admin@example.com', 'Non-admin', 'ACTIVE')
-            returning id
-            """,
-            UUID.class);
-    assertThatThrownBy(
-            () ->
-                jdbcTemplate.update(
-                    """
-                    update access_request
-                    set status = 'APPROVED', resolved_at = current_timestamp, resolved_by = ?
-                    where id = ?
-                    """,
-                    nonAdminId,
-                    accessRequestId))
-        .isInstanceOf(DataAccessException.class);
-
-    UUID adminId =
-        jdbcTemplate.queryForObject(
-            """
-            insert into app_user (email, display_name, status)
-            values ('admin@example.com', 'Administrator', 'ACTIVE')
-            returning id
-            """,
-            UUID.class);
-    assertThat(
-            jdbcTemplate.update(
-                """
-                insert into user_role (user_id, role)
-                values (?, 'ADMIN')
-                """,
-                adminId))
-        .isEqualTo(1);
-    assertThat(
-            jdbcTemplate.update(
-                """
-                update access_request
-                set status = 'APPROVED', resolved_at = current_timestamp, resolved_by = ?
-                where id = ?
-                """,
-                adminId,
-                accessRequestId))
-        .isEqualTo(1);
-    assertThatThrownBy(
-            () ->
-                jdbcTemplate.update(
-                    """
-                    update access_request
-                    set user_id = ?
-                    where id = ?
-                    """,
-                    adminId,
-                    accessRequestId))
-        .isInstanceOf(DataAccessException.class);
-    assertThat(
-            jdbcTemplate.update(
-                """
-                insert into access_request (user_id, status)
-                values (?, 'PENDING')
-                """,
-                userId))
-        .isEqualTo(1);
 
     UUID secondUserId =
         jdbcTemplate.queryForObject(

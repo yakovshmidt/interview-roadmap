@@ -89,6 +89,10 @@ public class AppUserEntity {
     return displayName;
   }
 
+  public Instant createdAt() {
+    return createdAt;
+  }
+
   public void setEmail(String email) {
     this.email = email;
   }

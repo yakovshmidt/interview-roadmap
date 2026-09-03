@@ -1,7 +1,5 @@
 package com.interviewroadmap.identity.service;
 
-import com.interviewroadmap.identity.model.entity.AccessRequestEntity;
-import com.interviewroadmap.identity.model.entity.AccessRequestStatus;
 import com.interviewroadmap.identity.model.entity.AdminAuditLogEntity;
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
@@ -9,7 +7,6 @@ import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.ExternalIdentityEntity;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.model.entity.UserRoleEntity;
-import com.interviewroadmap.identity.repository.AccessRequestRepository;
 import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
@@ -26,7 +23,6 @@ public class UserRegistrationService {
   private final AppUserRepository userRepository;
   private final ExternalIdentityRepository identityRepository;
   private final UserRoleRepository roleRepository;
-  private final AccessRequestRepository accessRequestRepository;
   private final AdminAuditLogRepository adminAuditLogRepository;
 
   public UserRegistrationService(
@@ -34,7 +30,6 @@ public class UserRegistrationService {
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
       UserRoleRepository roleRepository,
-      AccessRequestRepository accessRequestRepository,
       AdminAuditLogRepository adminAuditLogRepository) {
     this.administratorEmails =
         administratorEmails.stream()
@@ -45,7 +40,6 @@ public class UserRegistrationService {
     this.userRepository = userRepository;
     this.identityRepository = identityRepository;
     this.roleRepository = roleRepository;
-    this.accessRequestRepository = accessRequestRepository;
     this.adminAuditLogRepository = adminAuditLogRepository;
   }
 
@@ -60,7 +54,6 @@ public class UserRegistrationService {
             identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt);
     saveUserAndIdentity(user, identity);
     roleRepository.save(UserRoleEntity.user(user.persistedId()));
-    accessRequestRepository.save(AccessRequestEntity.pending(user));
     return authenticatedUser(user);
   }
 
@@ -84,12 +77,7 @@ public class UserRegistrationService {
       return;
     }
     roleRepository.save(UserRoleEntity.administrator(user.persistedId()));
-    AccessRequestEntity accessRequest =
-        accessRequestRepository
-            .findByUser_IdAndStatus(user.persistedId(), AccessRequestStatus.PENDING)
-            .orElseThrow(() -> new IllegalStateException("Pending user has no pending request"));
     user.activate();
-    accessRequestRepository.delete(accessRequest);
     adminAuditLogRepository.save(AdminAuditLogEntity.administratorPromoted(user));
   }
 

@@ -44,10 +44,10 @@ paths:
           description: Session ended
         '403':
           description: CSRF token is missing or invalid
-  /api/v1/admin/access-requests:
+  /api/v1/admin/users:
     get:
-      operationId: listAccessRequests
-      summary: List access requests by status
+      operationId: listUsers
+      summary: List users by status
       security:
         - sessionCookie: []
       parameters:
@@ -55,53 +55,53 @@ paths:
           in: query
           required: false
           schema:
-            $ref: '#/components/schemas/AccessRequestStatus'
+            $ref: '#/components/schemas/AppUserStatus'
             default: PENDING
       responses:
         '200':
-          description: Matching access requests ordered by request time
+          description: Matching users ordered by registration time
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AccessRequestsResponse'
+                $ref: '#/components/schemas/UsersResponse'
         '403':
           description: An active administrator session is required
-  /api/v1/admin/access-requests/{requestId}/approve:
+  /api/v1/admin/users/{userId}/approve:
     post:
-      operationId: approveAccessRequest
-      summary: Approve a pending access request
+      operationId: approveUser
+      summary: Approve a pending user
       security:
         - sessionCookie: []
           csrfToken: []
       parameters:
-        - $ref: '#/components/parameters/AccessRequestId'
+        - $ref: '#/components/parameters/UserId'
       responses:
         '204':
-          description: The request is approved, or was already approved
+          description: The user is approved, or was already active
         '403':
           description: Administrator access or a valid CSRF token is missing
         '404':
-          description: Access request not found
+          description: User not found
         '409':
-          description: The request was already rejected
-  /api/v1/admin/access-requests/{requestId}/reject:
+          description: The user has a conflicting status
+  /api/v1/admin/users/{userId}/reject:
     post:
-      operationId: rejectAccessRequest
-      summary: Reject a pending access request
+      operationId: rejectUser
+      summary: Reject a pending user
       security:
         - sessionCookie: []
           csrfToken: []
       parameters:
-        - $ref: '#/components/parameters/AccessRequestId'
+        - $ref: '#/components/parameters/UserId'
       responses:
         '204':
-          description: The request is rejected, or was already rejected
+          description: The user is rejected, or was already rejected
         '403':
           description: Administrator access or a valid CSRF token is missing
         '404':
-          description: Access request not found
+          description: User not found
         '409':
-          description: The request was already approved
+          description: The user has a conflicting status
   /api/v1/public/tracks:
     get:
       operationId: listTracks
@@ -146,8 +146,8 @@ components:
       in: header
       name: X-CSRF-TOKEN
   parameters:
-    AccessRequestId:
-      name: requestId
+    UserId:
+      name: userId
       in: path
       required: true
       schema:
@@ -173,24 +173,21 @@ components:
         type: integer
         minimum: 1
   schemas:
-    AccessRequestStatus:
+    AppUserStatus:
       type: string
-      enum: [PENDING, APPROVED, REJECTED]
-    AccessRequestsResponse:
+      enum: [PENDING, ACTIVE, REJECTED, SUSPENDED]
+    UsersResponse:
       type: object
-      required: [requests]
+      required: [users]
       properties:
-        requests:
+        users:
           type: array
           items:
-            $ref: '#/components/schemas/AccessRequestResponse'
-    AccessRequestResponse:
+            $ref: '#/components/schemas/UserResponse'
+    UserResponse:
       type: object
-      required: [requestId, userId, email, displayName, status, requestedAt]
+      required: [userId, email, displayName, status, createdAt]
       properties:
-        requestId:
-          type: string
-          format: uuid
         userId:
           type: string
           format: uuid
@@ -200,8 +197,8 @@ components:
         displayName:
           type: string
         status:
-          $ref: '#/components/schemas/AccessRequestStatus'
-        requestedAt:
+          $ref: '#/components/schemas/AppUserStatus'
+        createdAt:
           type: string
           format: date-time
     SessionResponse:
