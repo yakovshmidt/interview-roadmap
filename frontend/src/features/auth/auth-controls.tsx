@@ -46,7 +46,7 @@ export function AuthControls() {
 
   return (
     <div className="auth-controls">
-      {sessionQuery.data.status === 'ACTIVE' ? (
+      {sessionQuery.data.administrator ? (
         <Link className="admin-navigation-link" to="/admin/users">
           Admin
         </Link>

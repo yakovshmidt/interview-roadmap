@@ -6,7 +6,12 @@ import { appRoutes } from './app/router';
 import { queryClient } from './app/query-client';
 
 const storageKey = 'interview-roadmap.prototype-0.completed';
-const anonymousSession = { authenticated: false, userId: null, status: null };
+const anonymousSession = {
+  authenticated: false,
+  userId: null,
+  status: null,
+  administrator: false,
+};
 
 const previewContent = {
   article: {

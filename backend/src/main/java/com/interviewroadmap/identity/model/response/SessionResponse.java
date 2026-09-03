@@ -5,13 +5,17 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 public record SessionResponse(
-    boolean authenticated, @Nullable UUID userId, @Nullable AppUserStatus status) {
+    boolean authenticated,
+    @Nullable UUID userId,
+    @Nullable AppUserStatus status,
+    boolean administrator) {
 
   public static SessionResponse anonymous() {
-    return new SessionResponse(false, null, null);
+    return new SessionResponse(false, null, null, false);
   }
 
-  public static SessionResponse authenticated(UUID userId, AppUserStatus status) {
-    return new SessionResponse(true, userId, status);
+  public static SessionResponse authenticated(
+      UUID userId, AppUserStatus status, boolean administrator) {
+    return new SessionResponse(true, userId, status, administrator);
   }
 }

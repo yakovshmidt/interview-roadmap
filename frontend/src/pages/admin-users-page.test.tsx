@@ -28,6 +28,7 @@ function renderPage() {
     authenticated: true,
     userId: '8f08baaa-03ba-47f2-b958-32298ee61237',
     status: 'ACTIVE',
+    administrator: true,
   });
   const router = createMemoryRouter([{ path: '/admin/users', element: <AdminUsersPage /> }], {
     initialEntries: ['/admin/users'],
@@ -142,7 +143,10 @@ describe('admin users page', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: approveLearner }));
 
-    expect(await screen.findByText('No pending users')).toBeInTheDocument();
+    const emptyState = await screen.findByText('No pending users');
+    await waitFor(() => {
+      expect(emptyState).toHaveFocus();
+    });
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 

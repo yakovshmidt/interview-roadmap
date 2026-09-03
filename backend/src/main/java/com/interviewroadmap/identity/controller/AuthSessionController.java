@@ -32,10 +32,7 @@ public class AuthSessionController {
       return SessionResponse.anonymous();
     }
     UUID userId = oidcUser.authenticatedUser().id();
-    return accountAccessService
-        .findStatus(userId)
-        .map(status -> SessionResponse.authenticated(userId, status))
-        .orElseGet(SessionResponse::anonymous);
+    return accountAccessService.findSession(userId).orElseGet(SessionResponse::anonymous);
   }
 
   @GetMapping("/csrf")

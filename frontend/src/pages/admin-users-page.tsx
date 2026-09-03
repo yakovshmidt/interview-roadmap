@@ -51,6 +51,17 @@ export function AdminUsersPage() {
             }
           });
         },
+        onError: (error) => {
+          if (error instanceof AdminUsersApiError && error.status === 409) {
+            window.requestAnimationFrame(() => {
+              if (nextUser === undefined) {
+                emptyStateHeading.current?.focus();
+              } else {
+                firstActionByUser.current.get(nextUser.userId)?.focus();
+              }
+            });
+          }
+        },
       },
     );
   };

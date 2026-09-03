@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,13 +31,21 @@ function renderControls(
 
 describe('authentication controls', () => {
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
   it('offers Google sign-in to an anonymous visitor', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ authenticated: false, userId: null, status: null })),
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          authenticated: false,
+          userId: null,
+          status: null,
+          administrator: false,
+        }),
+      ),
     );
 
     renderControls();
@@ -57,6 +65,7 @@ describe('authentication controls', () => {
           authenticated: true,
           userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
           status: 'PENDING',
+          administrator: false,
         }),
       )
       .mockResolvedValueOnce(
@@ -102,6 +111,7 @@ describe('authentication controls', () => {
             authenticated: true,
             userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
             status: 'ACTIVE',
+            administrator: true,
           }),
         )
         .mockResolvedValueOnce(
@@ -120,5 +130,24 @@ describe('authentication controls', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+  });
+
+  it('does not expose admin navigation to an active learner', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          authenticated: true,
+          userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+          status: 'ACTIVE',
+          administrator: false,
+        }),
+      ),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
 });
