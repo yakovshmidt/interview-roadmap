@@ -76,7 +76,7 @@ async function fetchSession(): Promise<AuthSession> {
   return parseAuthSession(await response.json());
 }
 
-async function fetchCsrfToken(): Promise<CsrfToken> {
+export async function fetchCsrfToken(): Promise<CsrfToken> {
   const response = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
   if (!response.ok) {
     throw new Error(`CSRF request failed with ${String(response.status)}`);
