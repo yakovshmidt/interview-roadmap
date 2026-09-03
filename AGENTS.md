@@ -65,6 +65,31 @@ Do not split an atomic cross-layer behavior merely to reduce the diff. Extract a
 prerequisite first only when it is independently useful and leaves `main` healthy. Keep
 PR descriptions laconic: why, what changed, proof, and risk plus recovery.
 
+## Efficient execution
+
+Keep agent work proportional to the change so review remains useful and execution
+does not waste time or context:
+
+- Use one independent reviewer agent by default. That pass may perform both
+  `$review-pull-request` and `$verify-quality` when both are required. Add a separate
+  security reviewer for auth, authorization, personal data, payments, secrets,
+  dependencies, or deployment. Add a separate quality/accessibility reviewer for
+  substantial user-interface changes. Use all three only for large or high-risk
+  changes. This controls reviewer-agent count; it does not waive any skill or quality
+  gate required by Role routing.
+- Run focused tests while implementing and the full applicable quality gate once
+  before handoff. Repeat only checks affected by review fixes, followed by one final
+  full gate when risk warrants it.
+- Request review after the coherent implementation is ready. Consolidate findings
+  into one fix pass and one final re-review instead of reviewing every intermediate
+  commit.
+- Inspect the changed surface first: use targeted search, the diff from `main`, and
+  directly related contracts and tests. Do not repeatedly reread unrelated files.
+- Keep progress updates concrete and short: completed result, current action, and
+  blocker if one exists. Do not repeat detailed explanations unless the owner asks.
+- Keep handoffs and PR summaries concise while preserving the mandatory evidence
+  required below.
+
 ## Clean implementation rules
 
 These rules adapt Clean Code and Clean Architecture to this modular monolith:
