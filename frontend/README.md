@@ -18,7 +18,9 @@ npm run dev
 ```
 
 Then open the URL printed by Vite. Vite proxies `/api` requests to the loopback-only backend at
-`http://127.0.0.1:8080`.
+`http://127.0.0.1:8080`. It also proxies `/oauth2` and `/login/oauth2` so Google sign-in remains
+same-origin from the browser's point of view without intercepting frontend routes such as
+`/login-error`.
 
 ## Verify
 

@@ -21,7 +21,7 @@ Browser
 ├── http://127.0.0.1:5173        Vite
 │   ├── /api/*                   proxied to Spring Boot
 │   ├── /oauth2/*                proxied to Spring Boot
-│   └── /login/*                 proxied to Spring Boot
+│   └── /login/oauth2/*          proxied to Spring Boot
 ├── http://localhost:8080        Spring Boot
 └── PostgreSQL                   Docker network / explicit localhost dev port
 ```
@@ -37,7 +37,7 @@ Internet
    ↓
 Caddy :80/:443
    ├── static React application
-   └── /api, /oauth2, /login → Spring Boot
+   └── /api, /oauth2, /login/oauth2 → Spring Boot
                                     ↓
                                 PostgreSQL
 ```
