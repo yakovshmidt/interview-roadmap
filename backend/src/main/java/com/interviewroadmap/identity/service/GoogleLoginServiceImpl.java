@@ -49,7 +49,7 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
       ExternalIdentityEntity externalIdentity, GoogleIdentity identity, Instant authenticatedAt) {
     AppUserEntity user =
         userRepository
-            .findByIdForUpdate(externalIdentity.persistedUserId())
+            .findById(externalIdentity.persistedUserId())
             .orElseThrow(() -> new IllegalStateException("External identity has no user"));
     if (user.recordLoginProfile(identity.displayName(), identity.avatarUrl(), authenticatedAt)) {
       if (user.email().equals(identity.email())

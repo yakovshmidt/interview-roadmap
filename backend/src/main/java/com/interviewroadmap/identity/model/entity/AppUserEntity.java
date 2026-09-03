@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -19,6 +20,10 @@ import org.jspecify.annotations.Nullable;
 public class AppUserEntity {
 
   @Id @GeneratedValue private UUID id;
+
+  @Version
+  @Column(nullable = false)
+  private long version;
 
   @Column(nullable = false)
   private String email;

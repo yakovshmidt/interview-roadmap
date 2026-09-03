@@ -1,12 +1,15 @@
 package com.interviewroadmap.identity.config;
 
+import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
+import com.interviewroadmap.identity.repository.TrackGrantRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
+import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.UserRegistrationService;
 import com.interviewroadmap.identity.service.mapper.UserResponseMapper;
@@ -56,6 +59,23 @@ class IdentityServiceConfiguration {
       UserRoleRepository roleRepository,
       AdminAuditLogRepository adminAuditLogRepository) {
     return new UserAdministrationService(userRepository, roleRepository, adminAuditLogRepository);
+  }
+
+  @Bean
+  TrackGrantService trackGrantService(
+      AppUserRepository userRepository,
+      UserRoleRepository roleRepository,
+      TrackGrantRepository trackGrantRepository,
+      AdminAuditLogRepository adminAuditLogRepository,
+      TrackLookupService trackLookupService,
+      Clock applicationClock) {
+    return new TrackGrantService(
+        userRepository,
+        roleRepository,
+        trackGrantRepository,
+        adminAuditLogRepository,
+        trackLookupService,
+        applicationClock);
   }
 
   @Bean

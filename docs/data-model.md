@@ -9,6 +9,7 @@ PostgreSQL enum types, which keeps future migrations simpler.
 ```text
 app_user
   id
+  version                     optimistic-lock version
   email                       unique
   display_name
   avatar_url
@@ -35,6 +36,7 @@ admin_audit_log
   actor_user_id               → app_user, null for system bootstrap
   target_user_id              → app_user
   action
+  track_id                     → learning_track, optional action context
   created_at
 ```
 
@@ -58,7 +60,6 @@ track_grant
   user_id                     → app_user
   track_id                    → learning_track
   status                      ACTIVE | REVOKED
-  source                      MANUAL | SUBSCRIPTION
   granted_by                  → app_user
   granted_at
   revoked_at

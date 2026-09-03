@@ -94,10 +94,12 @@ package remains deliberately small.
 - JPA and jOOQ are not mixed. Moving to jOOQ later requires a dedicated ADR and migration PR.
 - API DTOs and domain types are written explicitly.
 - A mutating feature service defines the transaction scope with `@Transactional`.
+- Concurrent `app_user` updates use JPA optimistic locking through the entity version.
+- Duplicate relation rows are rejected by database primary keys or unique constraints.
 - Read-heavy screens may use CQRS-lite adapters that map SQL results directly to
   application-owned read models.
-- H2 is not used in tests because it cannot validate PostgreSQL locking,
-  constraints, `timestamptz`, and production SQL behavior.
+- H2 is not used in tests because it cannot validate PostgreSQL constraints,
+  `timestamptz`, and production SQL behavior.
 
 ## Authentication and sessions
 

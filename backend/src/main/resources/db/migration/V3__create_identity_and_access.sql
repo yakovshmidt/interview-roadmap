@@ -1,5 +1,6 @@
 create table app_user (
   id uuid primary key default gen_random_uuid(),
+  version bigint not null default 0,
   email varchar(320) not null unique,
   display_name varchar(200) not null,
   avatar_url varchar(2048),
