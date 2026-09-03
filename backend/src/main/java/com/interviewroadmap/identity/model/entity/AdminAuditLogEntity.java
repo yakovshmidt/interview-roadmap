@@ -15,8 +15,6 @@ import org.hibernate.annotations.CreationTimestamp;
 @Table(name = "admin_audit_log")
 public class AdminAuditLogEntity {
 
-  private static final String APP_USER_TARGET = "APP_USER";
-
   @Id @GeneratedValue private UUID id;
 
   @ManyToOne
@@ -26,11 +24,9 @@ public class AdminAuditLogEntity {
   @Column(nullable = false)
   private String action;
 
-  @Column(name = "target_type", nullable = false)
-  private String targetType;
-
-  @Column(name = "target_id", nullable = false)
-  private UUID targetId;
+  @ManyToOne
+  @JoinColumn(name = "target_user_id", nullable = false)
+  private AppUserEntity targetUser;
 
   @CreationTimestamp
   @Column(name = "created_at", nullable = false)
@@ -50,8 +46,7 @@ public class AdminAuditLogEntity {
     AdminAuditLogEntity auditLog = new AdminAuditLogEntity();
     auditLog.administrator = administrator;
     auditLog.action = action;
-    auditLog.targetType = APP_USER_TARGET;
-    auditLog.targetId = administrator.persistedId();
+    auditLog.targetUser = administrator;
     return auditLog;
   }
 }

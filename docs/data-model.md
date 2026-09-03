@@ -240,9 +240,7 @@ admin_audit_log
   id
   admin_user_id
   action
-  target_type
-  target_id
-  details_json
+  target_user_id
   created_at
 ```
 

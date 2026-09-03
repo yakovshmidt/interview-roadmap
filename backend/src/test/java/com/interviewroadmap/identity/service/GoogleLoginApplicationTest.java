@@ -43,7 +43,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
       "GOOGLE_CLIENT_ID=test-client-id",
       "GOOGLE_CLIENT_SECRET=test-client-secret",
       "FRONTEND_BASE_URL=http://127.0.0.1:5173",
-      "ADMINISTRATOR_EMAILS=owner@example.com, promoted@example.com, suspended-owner@example.com, stale-owner@example.com, racing-owner@example.com"
+      "ADMINISTRATOR_EMAILS=Owner@Example.com, promoted@example.com, suspended-owner@example.com, stale-owner@example.com, racing-owner@example.com"
     })
 @org.springframework.test.context.ActiveProfiles("oauth")
 class GoogleLoginApplicationTest {
@@ -108,6 +108,12 @@ class GoogleLoginApplicationTest {
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_CREATED");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select target_user_id from admin_audit_log where admin_user_id = ?",
+                java.util.UUID.class,
+                administrator.id()))
+        .isEqualTo(administrator.id());
   }
 
   @Test
@@ -155,6 +161,12 @@ class GoogleLoginApplicationTest {
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_PROMOTED");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select target_user_id from admin_audit_log where admin_user_id = ?",
+                java.util.UUID.class,
+                administrator.id()))
+        .isEqualTo(administrator.id());
   }
 
   @Test

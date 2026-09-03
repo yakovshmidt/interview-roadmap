@@ -6,9 +6,12 @@ import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import com.interviewroadmap.identity.service.AccountAccessService;
+import com.interviewroadmap.identity.service.AdministratorBootstrapService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
-import com.interviewroadmap.identity.service.validator.AdministratorEmailAllowlist;
+import com.interviewroadmap.identity.service.PendingUserRegistrationService;
+import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,9 +20,30 @@ import org.springframework.context.annotation.Configuration;
 class IdentityServiceConfiguration {
 
   @Bean
-  AdministratorEmailAllowlist administratorEmailAllowlist(
-      @Value("${interview-roadmap.administrator-emails:}") String configuredEmails) {
-    return new AdministratorEmailAllowlist(configuredEmails);
+  PendingUserRegistrationService pendingUserRegistrationService(
+      AppUserRepository userRepository,
+      ExternalIdentityRepository identityRepository,
+      UserRoleRepository roleRepository,
+      AccessRequestRepository accessRequestRepository) {
+    return new PendingUserRegistrationService(
+        userRepository, identityRepository, roleRepository, accessRequestRepository);
+  }
+
+  @Bean
+  AdministratorBootstrapService administratorBootstrapService(
+      @Value("${interview-roadmap.administrator-emails:}") List<String> administratorEmails,
+      AppUserRepository userRepository,
+      ExternalIdentityRepository identityRepository,
+      UserRoleRepository roleRepository,
+      AccessRequestRepository accessRequestRepository,
+      AdminAuditLogRepository adminAuditLogRepository) {
+    return new AdministratorBootstrapService(
+        Set.copyOf(administratorEmails),
+        userRepository,
+        identityRepository,
+        roleRepository,
+        accessRequestRepository,
+        adminAuditLogRepository);
   }
 
   @Bean
@@ -31,16 +55,12 @@ class IdentityServiceConfiguration {
   GoogleLoginService googleLoginService(
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
-      UserRoleRepository roleRepository,
-      AccessRequestRepository accessRequestRepository,
-      AdminAuditLogRepository adminAuditLogRepository,
-      AdministratorEmailAllowlist administratorEmailAllowlist) {
+      PendingUserRegistrationService pendingUserRegistrationService,
+      AdministratorBootstrapService administratorBootstrapService) {
     return new GoogleLoginServiceImpl(
         userRepository,
         identityRepository,
-        roleRepository,
-        accessRequestRepository,
-        adminAuditLogRepository,
-        administratorEmailAllowlist);
+        pendingUserRegistrationService,
+        administratorBootstrapService);
   }
 }
