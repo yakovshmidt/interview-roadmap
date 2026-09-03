@@ -81,24 +81,17 @@ creates a duplicate pending request.
 
 ## Administrator approval
 
-The request body contains the tracks selected by the administrator:
+The first bodyless approval endpoint performs these steps in one transaction:
 
-```json
-{
-  "trackIds": ["algorithms-track-id"]
-}
-```
-
-In one transaction the backend:
-
-1. Locks the pending access request.
-2. Activates the user.
-3. Marks the request approved.
-4. Grants the hidden shared track and selected curriculum tracks.
-5. Assigns releases configured for approval or track grant.
-6. Writes an audit record and notification event.
+1. Verifies and locks the active administrator.
+2. Locks the target user and pending access request.
+3. Activates the user and marks the request approved with its resolver and time.
+4. Writes an audit record containing the administrator and target user.
 
 Repeating the same approval is safe. A conflicting decision returns `409`.
+
+Track grants, release assignments, and notifications remain separate follow-up
+operations, so approval does not implicitly expose a curriculum track.
 
 ## Manual release assignment
 

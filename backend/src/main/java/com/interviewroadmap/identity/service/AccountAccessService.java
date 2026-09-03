@@ -1,6 +1,7 @@
 package com.interviewroadmap.identity.service;
 
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
+import com.interviewroadmap.identity.model.entity.UserRole;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,11 @@ public class AccountAccessService {
   @Transactional(readOnly = true)
   public boolean isActive(UUID userId) {
     return userRepository.existsByIdAndStatus(userId, AppUserStatus.ACTIVE);
+  }
+
+  @Transactional(readOnly = true)
+  public boolean isActiveAdministrator(UUID userId) {
+    return userRepository.existsByIdAndStatusAndRole(userId, AppUserStatus.ACTIVE, UserRole.ADMIN);
   }
 
   @Transactional(readOnly = true)

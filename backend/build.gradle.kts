@@ -8,6 +8,7 @@ plugins {
 
 val javaVersion = providers.gradleProperty("javaVersion").map(String::toInt).get()
 val springBootVersion = providers.gradleProperty("springBootVersion").get()
+val springdocVersion = providers.gradleProperty("springdocVersion").get()
 val googleJavaFormatVersion = providers.gradleProperty("googleJavaFormatVersion").get()
 val testcontainersVersion = providers.gradleProperty("testcontainersVersion").get()
 
@@ -33,6 +34,7 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
   implementation("org.springframework.boot:spring-boot-starter-session-jdbc")
   implementation("org.springframework.boot:spring-boot-starter-web")
+  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:$springdocVersion")
   implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
   implementation("org.flywaydb:flyway-database-postgresql")
 

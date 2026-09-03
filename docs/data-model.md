@@ -238,7 +238,8 @@ notification_outbox
 
 admin_audit_log
   id
-  user_id
+  actor_user_id -> app_user.id (nullable for system bootstrap)
+  target_user_id -> app_user.id
   action
   created_at
 ```

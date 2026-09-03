@@ -2,6 +2,7 @@ package com.interviewroadmap.identity.repository;
 
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
+import com.interviewroadmap.identity.model.entity.UserRole;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,18 @@ public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
   boolean existsByEmail(String email);
 
   boolean existsByIdAndStatus(UUID id, AppUserStatus status);
+
+  @Query(
+      """
+      select (count(user) > 0)
+      from AppUserEntity user, UserRoleEntity role
+      where user.id = :id
+        and user.status = :status
+        and role.userId = user.id
+        and role.role = :role
+      """)
+  boolean existsByIdAndStatusAndRole(
+      @Param("id") UUID id, @Param("status") AppUserStatus status, @Param("role") UserRole role);
 
   Optional<AppUserEntity> findById(UUID id);
 

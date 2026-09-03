@@ -44,6 +44,64 @@ paths:
           description: Session ended
         '403':
           description: CSRF token is missing or invalid
+  /api/v1/admin/access-requests:
+    get:
+      operationId: listAccessRequests
+      summary: List access requests by status
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AccessRequestStatus'
+            default: PENDING
+      responses:
+        '200':
+          description: Matching access requests ordered by request time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessRequestsResponse'
+        '403':
+          description: An active administrator session is required
+  /api/v1/admin/access-requests/{requestId}/approve:
+    post:
+      operationId: approveAccessRequest
+      summary: Approve a pending access request
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/AccessRequestId'
+      responses:
+        '204':
+          description: The request is approved, or was already approved
+        '403':
+          description: Administrator access or a valid CSRF token is missing
+        '404':
+          description: Access request not found
+        '409':
+          description: The request was already rejected
+  /api/v1/admin/access-requests/{requestId}/reject:
+    post:
+      operationId: rejectAccessRequest
+      summary: Reject a pending access request
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/AccessRequestId'
+      responses:
+        '204':
+          description: The request is rejected, or was already rejected
+        '403':
+          description: Administrator access or a valid CSRF token is missing
+        '404':
+          description: Access request not found
+        '409':
+          description: The request was already approved
   /api/v1/public/tracks:
     get:
       operationId: listTracks
@@ -83,7 +141,18 @@ components:
       type: apiKey
       in: cookie
       name: SESSION
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
   parameters:
+    AccessRequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     TrackKey:
       name: trackKey
       in: path
@@ -104,6 +173,37 @@ components:
         type: integer
         minimum: 1
   schemas:
+    AccessRequestStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED]
+    AccessRequestsResponse:
+      type: object
+      required: [requests]
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessRequestResponse'
+    AccessRequestResponse:
+      type: object
+      required: [requestId, userId, email, displayName, status, requestedAt]
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        status:
+          $ref: '#/components/schemas/AccessRequestStatus'
+        requestedAt:
+          type: string
+          format: date-time
     SessionResponse:
       type: object
       required: [authenticated, userId, status]

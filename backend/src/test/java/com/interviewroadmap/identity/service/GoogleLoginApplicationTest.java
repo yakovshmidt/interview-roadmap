@@ -107,7 +107,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select action from admin_audit_log where user_id = ?",
+                "select action from admin_audit_log where target_user_id = ?",
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_CREATED");
@@ -178,7 +178,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select action from admin_audit_log where user_id = ?",
+                "select action from admin_audit_log where target_user_id = ?",
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_PROMOTED");
@@ -218,7 +218,9 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where user_id = ?", Integer.class, user.id()))
+                "select count(*) from admin_audit_log where target_user_id = ?",
+                Integer.class,
+                user.id()))
         .isZero();
   }
 
@@ -262,7 +264,7 @@ class GoogleLoginApplicationTest {
         .isEqualTo(1);
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where user_id = ?",
+                "select count(*) from admin_audit_log where target_user_id = ?",
                 Integer.class,
                 pending.id()))
         .isZero();
@@ -329,7 +331,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where user_id = ?",
+                "select count(*) from admin_audit_log where target_user_id = ?",
                 Integer.class,
                 pending.id()))
         .isZero();
