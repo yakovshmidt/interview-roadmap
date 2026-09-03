@@ -35,6 +35,7 @@ admin_audit_log
   actor_user_id               → app_user, null for system bootstrap
   target_user_id              → app_user
   action
+  track_id                     → learning_track, optional action context
   created_at
 ```
 

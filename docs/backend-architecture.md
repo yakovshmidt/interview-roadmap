@@ -94,6 +94,9 @@ package remains deliberately small.
 - JPA and jOOQ are not mixed. Moving to jOOQ later requires a dedicated ADR and migration PR.
 - API DTOs and domain types are written explicitly.
 - A mutating feature service defines the transaction scope with `@Transactional`.
+- Access-grant transactions lock administrator and target users in UUID order, then
+  lock the learning track. Future mutations spanning these records must preserve
+  this order so authorization and availability are rechecked without deadlocks.
 - Read-heavy screens may use CQRS-lite adapters that map SQL results directly to
   application-owned read models.
 - H2 is not used in tests because it cannot validate PostgreSQL locking,

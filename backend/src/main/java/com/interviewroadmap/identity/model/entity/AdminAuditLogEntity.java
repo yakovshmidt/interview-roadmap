@@ -30,6 +30,10 @@ public class AdminAuditLogEntity {
   @Column(nullable = false)
   private String action;
 
+  @Nullable
+  @Column(name = "track_id")
+  private UUID trackId;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
@@ -50,6 +54,13 @@ public class AdminAuditLogEntity {
 
   public static AdminAuditLogEntity userRejected(AppUserEntity administrator, AppUserEntity user) {
     return administratorAction("USER_REJECTED", administrator, user);
+  }
+
+  public static AdminAuditLogEntity trackGranted(
+      AppUserEntity administrator, AppUserEntity user, UUID trackId) {
+    AdminAuditLogEntity auditLog = administratorAction("TRACK_GRANTED", administrator, user);
+    auditLog.trackId = trackId;
+    return auditLog;
   }
 
   private static AdminAuditLogEntity bootstrap(String action, AppUserEntity administrator) {

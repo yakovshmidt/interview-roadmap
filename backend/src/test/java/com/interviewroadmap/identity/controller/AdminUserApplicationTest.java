@@ -13,13 +13,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.interviewroadmap.catalog.service.ActiveTrackNotFoundException;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.GoogleLoginService;
+import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.UserStatusConflictException;
+import com.interviewroadmap.identity.service.UserTrackGrantConflictException;
 import java.sql.Connection;
 import java.time.Instant;
 import java.util.List;
@@ -64,6 +67,7 @@ class AdminUserApplicationTest {
 
   private final GoogleLoginService googleLoginService;
   private final UserAdministrationService administrationService;
+  private final TrackGrantService trackGrantService;
   private final JdbcTemplate jdbcTemplate;
   private final DataSource dataSource;
   private final MockMvc mockMvc;
@@ -72,11 +76,13 @@ class AdminUserApplicationTest {
   AdminUserApplicationTest(
       GoogleLoginService googleLoginService,
       UserAdministrationService administrationService,
+      TrackGrantService trackGrantService,
       JdbcTemplate jdbcTemplate,
       DataSource dataSource,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.administrationService = administrationService;
+    this.trackGrantService = trackGrantService;
     this.jdbcTemplate = jdbcTemplate;
     this.dataSource = dataSource;
     this.mockMvc =
@@ -138,6 +144,186 @@ class AdminUserApplicationTest {
 
     performDecision(learner.id(), "approve", administrator).andExpect(status().isConflict());
     assertThat(auditCount("USER_REJECTED", administrator.id(), learner.id())).isOne();
+  }
+
+  @Test
+  void grantsAnActiveTrackOnceToAnActiveUser() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("track-grant");
+    administrationService.approve(learner.id(), administrator.id());
+
+    performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+    performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from track_grant grant_record
+                join learning_track track on track.id = grant_record.track_id
+                where grant_record.user_id = ?
+                  and track.key = 'algorithms'
+                  and grant_record.status = 'ACTIVE'
+                  and grant_record.source = 'MANUAL'
+                  and grant_record.granted_by = ?
+                """,
+                Integer.class,
+                learner.id(),
+                administrator.id()))
+        .isOne();
+    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isOne();
+  }
+
+  @Test
+  void serializesConcurrentTrackGrantRetries() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("concurrent-track-grant");
+    administrationService.approve(learner.id(), administrator.id());
+    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+
+    try (Connection blockingConnection = dataSource.getConnection()) {
+      blockingConnection.setAutoCommit(false);
+      try (var lockUser =
+          blockingConnection.prepareStatement("select id from app_user where id = ? for update")) {
+        lockUser.setObject(1, learner.id());
+        lockUser.executeQuery();
+      }
+
+      CompletableFuture<Throwable> firstGrant =
+          decisionFuture(
+              executor,
+              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
+      CompletableFuture<Throwable> retryGrant =
+          decisionFuture(
+              executor,
+              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
+      assertStillWaiting(firstGrant);
+      assertStillWaiting(retryGrant);
+
+      blockingConnection.commit();
+
+      assertThat(firstGrant.get(5, TimeUnit.SECONDS)).isNull();
+      assertThat(retryGrant.get(5, TimeUnit.SECONDS)).isNull();
+    } finally {
+      executor.close();
+    }
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
+        .isOne();
+    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isOne();
+  }
+
+  @Test
+  void rechecksUserStatusAfterAConcurrentSuspension() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("suspended-during-track-grant");
+    administrationService.approve(learner.id(), administrator.id());
+    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+
+    try (Connection blockingConnection = dataSource.getConnection()) {
+      blockingConnection.setAutoCommit(false);
+      try (var suspendUser =
+          blockingConnection.prepareStatement(
+              "update app_user set status = 'SUSPENDED' where id = ?")) {
+        suspendUser.setObject(1, learner.id());
+        suspendUser.executeUpdate();
+      }
+
+      CompletableFuture<Throwable> grant =
+          decisionFuture(
+              executor,
+              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
+      assertStillWaiting(grant);
+
+      blockingConnection.commit();
+
+      assertThat(grant.get(5, TimeUnit.SECONDS))
+          .isInstanceOf(UserTrackGrantConflictException.class);
+    } finally {
+      executor.close();
+    }
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
+        .isZero();
+    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isZero();
+  }
+
+  @Test
+  void rechecksTrackAvailabilityAfterAConcurrentArchival() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("archived-during-track-grant");
+    administrationService.approve(learner.id(), administrator.id());
+    ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+
+    try (Connection blockingConnection = dataSource.getConnection()) {
+      blockingConnection.setAutoCommit(false);
+      try (var archiveTrack =
+          blockingConnection.prepareStatement(
+              "update learning_track set availability = 'ARCHIVED' where key = 'algorithms'")) {
+        archiveTrack.executeUpdate();
+      }
+
+      CompletableFuture<Throwable> grant =
+          decisionFuture(
+              executor,
+              () -> trackGrantService.grant(learner.id(), "algorithms", administrator.id()));
+      assertStillWaiting(grant);
+
+      blockingConnection.commit();
+
+      assertThat(grant.get(5, TimeUnit.SECONDS)).isInstanceOf(ActiveTrackNotFoundException.class);
+    } finally {
+      executor.close();
+      jdbcTemplate.update(
+          "update learning_track set availability = 'ACTIVE' where key = 'algorithms'");
+    }
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
+        .isZero();
+    assertThat(trackAuditCount(administrator.id(), learner.id(), "algorithms")).isZero();
+  }
+
+  @Test
+  void rejectsATrackGrantForAPendingUser() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("pending-track-grant");
+
+    performTrackGrant(learner.id(), "algorithms", administrator)
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("USER_NOT_ACTIVE"));
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
+        .isZero();
+  }
+
+  @Test
+  void returnsNotFoundForAnUnknownTrackGrant() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("unknown-track-grant");
+    administrationService.approve(learner.id(), administrator.id());
+
+    performTrackGrant(learner.id(), "unknown-track", administrator)
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("TRACK_NOT_FOUND"));
+  }
+
+  @Test
+  void rejectsAnInvalidTrackKey() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("invalid-track-key");
+    administrationService.approve(learner.id(), administrator.id());
+
+    performTrackGrant(learner.id(), "Not A Slug", administrator)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_TRACK_KEY"));
   }
 
   @Test
@@ -234,6 +420,26 @@ class AdminUserApplicationTest {
   }
 
   @Test
+  void requiresCsrfForATrackGrant() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("track-grant-csrf");
+    administrationService.approve(learner.id(), administrator.id());
+
+    mockMvc
+        .perform(
+            post("/api/v1/admin/users/{userId}/track-grants", learner.id())
+                .with(authentication(sessionAuthentication(administrator)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"trackKey\":\"algorithms\"}"))
+        .andExpect(status().isForbidden());
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
+        .isZero();
+  }
+
+  @Test
   void returnsNotFoundForAnUnknownUser() throws Exception {
     AuthenticatedUser administrator = administrator();
 
@@ -270,6 +476,28 @@ class AdminUserApplicationTest {
         .andExpect(
             jsonPath("$.paths['/api/v1/admin/users/{userId}/reject'].post.operationId")
                 .value("rejectUser"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.operationId")
+                .value("grantTrack"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.security.length()")
+                .value(1))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/track-grants'].post.security[0].sessionCookie")
+                .isArray())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/track-grants'].post.security[0].csrfToken")
+                .isArray())
+        .andExpect(jsonPath("$.components.schemas.GrantTrackRequest").exists())
+        .andExpect(jsonPath("$.components.schemas.GrantTrackRequest.required[0]").value("trackKey"))
+        .andExpect(
+            jsonPath("$.components.schemas.GrantTrackRequest.properties.trackKey.maxLength")
+                .value(100))
+        .andExpect(
+            jsonPath("$.components.schemas.GrantTrackRequest.properties.trackKey.pattern")
+                .value("^[a-z0-9]+(?:-[a-z0-9]+)*$"))
         .andExpect(jsonPath("$.components.schemas.UsersResponse").exists())
         .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
   }
@@ -280,6 +508,16 @@ class AdminUserApplicationTest {
         post("/api/v1/admin/users/{userId}/{decision}", userId, decision)
             .with(authentication(sessionAuthentication(administrator)))
             .with(csrf()));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions performTrackGrant(
+      UUID userId, String trackKey, AuthenticatedUser administrator) throws Exception {
+    return mockMvc.perform(
+        post("/api/v1/admin/users/{userId}/track-grants", userId)
+            .with(authentication(sessionAuthentication(administrator)))
+            .with(csrf())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"trackKey\":\"%s\"}".formatted(trackKey)));
   }
 
   private AuthenticatedUser administrator() {
@@ -315,6 +553,23 @@ class AdminUserApplicationTest {
         action,
         actorId,
         targetId);
+  }
+
+  private int trackAuditCount(UUID actorId, UUID targetId, String trackKey) {
+    return jdbcTemplate.queryForObject(
+        """
+        select count(*)
+        from admin_audit_log audit
+        join learning_track track on track.id = audit.track_id
+        where audit.action = 'TRACK_GRANTED'
+          and audit.actor_user_id = ?
+          and audit.target_user_id = ?
+          and track.key = ?
+        """,
+        Integer.class,
+        actorId,
+        targetId,
+        trackKey);
   }
 
   private UUID createDatabaseAdministrator(String email) {
