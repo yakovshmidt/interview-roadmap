@@ -238,13 +238,9 @@ notification_outbox
   available_at
   sent_at
 
-admin_audit_log
-  id
-  actor_user_id -> app_user.id (nullable for system bootstrap)
-  target_user_id -> app_user.id
-  action
-  created_at
 ```
+
+`admin_audit_log` is defined under Identity and access above.
 
 ## Deferred tables
 
