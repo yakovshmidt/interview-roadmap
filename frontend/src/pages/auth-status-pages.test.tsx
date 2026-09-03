@@ -29,6 +29,17 @@ describe('authentication status pages', () => {
     expect(screen.getByText(/administrator approves your account/i)).toBeInTheDocument();
   });
 
+  it('offers Google login and marks credentials as coming soon', () => {
+    renderRoute('/login');
+
+    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /continue with google/i })).toHaveAttribute(
+      'href',
+      '/oauth2/authorization/google',
+    );
+    expect(screen.getByRole('button', { name: /email and password.*coming soon/i })).toBeDisabled();
+  });
+
   it('shows a retry-safe message when Google sign-in fails', () => {
     renderRoute('/login-error');
 

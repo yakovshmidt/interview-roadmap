@@ -35,7 +35,7 @@ describe('authentication controls', () => {
     vi.restoreAllMocks();
   });
 
-  it('offers Google sign-in to an anonymous visitor', async () => {
+  it('links an anonymous visitor to the login choices', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -51,10 +51,7 @@ describe('authentication controls', () => {
     renderControls();
 
     expect(screen.getByText('Checking access…')).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: 'Sign in with Google' })).toHaveAttribute(
-      'href',
-      '/oauth2/authorization/google',
-    );
+    expect(await screen.findByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
   });
 
   it('uses the server CSRF contract and clears an authenticated session on logout', async () => {
@@ -85,7 +82,7 @@ describe('authentication controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Sign in with Google' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
     });
     expect(queryClient.getQueryData(['admin', 'users', 'PENDING'])).toBeUndefined();
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {

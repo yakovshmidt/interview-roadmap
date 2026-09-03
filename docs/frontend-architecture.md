@@ -31,6 +31,7 @@ answers.
 
 ```text
 /                                      Public landing
+/login                                Login method selection
 /auth/complete                         OAuth completion state
 /pending                               Waiting for approval
 /learn                                 Shared Start here + track choice

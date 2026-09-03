@@ -148,6 +148,80 @@ a.auth-status:hover {
   font-size: 0.74rem;
 }
 
+.login-page {
+  width: min(100% - 40px, 620px);
+  margin: 0 auto;
+  padding: 72px 0;
+}
+
+.login-page h1 {
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: clamp(2.4rem, 7vw, 3.2rem);
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.login-introduction {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.login-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.login-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  min-height: 76px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+
+.login-option strong,
+.login-option-description {
+  display: block;
+}
+
+.login-option strong {
+  margin-bottom: 4px;
+  font-size: 0.94rem;
+}
+
+.login-option-description {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.login-option-available:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.login-option-unavailable {
+  cursor: not-allowed;
+  opacity: 0.68;
+}
+
+.login-coming-soon {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
 .curriculum-button {
   display: none;
   min-height: 44px;
@@ -1411,6 +1485,11 @@ body.dialog-open {
 
   .auth-status {
     display: none;
+  }
+
+  .login-page {
+    width: min(100% - 32px, 620px);
+    padding: 48px 0;
   }
 
   .admin-navigation-link {
