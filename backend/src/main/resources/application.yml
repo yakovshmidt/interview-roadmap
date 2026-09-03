@@ -29,3 +29,6 @@ server:
       cookie:
         http-only: true
         same-site: lax
+
+interview-roadmap:
+  administrator-emails: ${ADMINISTRATOR_EMAILS:}
