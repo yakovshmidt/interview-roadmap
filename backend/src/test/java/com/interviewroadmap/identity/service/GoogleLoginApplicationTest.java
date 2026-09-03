@@ -52,6 +52,7 @@ class GoogleLoginApplicationTest {
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   private final GoogleLoginService googleLoginService;
+  private final UserRegistrationService userRegistrationService;
   private final JdbcTemplate jdbcTemplate;
   private final DataSource dataSource;
   private final MockMvc mockMvc;
@@ -59,10 +60,12 @@ class GoogleLoginApplicationTest {
   @Autowired
   GoogleLoginApplicationTest(
       GoogleLoginService googleLoginService,
+      UserRegistrationService userRegistrationService,
       JdbcTemplate jdbcTemplate,
       DataSource dataSource,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
+    this.userRegistrationService = userRegistrationService;
     this.jdbcTemplate = jdbcTemplate;
     this.dataSource = dataSource;
     this.mockMvc =
@@ -104,16 +107,34 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select action from admin_audit_log where admin_user_id = ?",
+                "select action from admin_audit_log where user_id = ?",
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_CREATED");
+  }
+
+  @Test
+  void refusesDirectAdministratorRegistrationForAnEmailOutsideTheAllowlist() {
+    GoogleIdentity identity =
+        GoogleIdentity.verified(
+            "https://accounts.google.com",
+            "unauthorized-administrator-subject",
+            "unauthorized-administrator@example.com",
+            true,
+            "Unauthorized administrator",
+            null);
+
+    assertThatThrownBy(
+            () ->
+                userRegistrationService.registerAdministrator(
+                    identity, Instant.parse("2026-09-03T08:10:00Z")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Email is not configured for administrator bootstrap");
+
     assertThat(
             jdbcTemplate.queryForObject(
-                "select target_user_id from admin_audit_log where admin_user_id = ?",
-                java.util.UUID.class,
-                administrator.id()))
-        .isEqualTo(administrator.id());
+                "select count(*) from app_user where email = ?", Integer.class, identity.email()))
+        .isZero();
   }
 
   @Test
@@ -157,16 +178,10 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select action from admin_audit_log where admin_user_id = ?",
+                "select action from admin_audit_log where user_id = ?",
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_PROMOTED");
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select target_user_id from admin_audit_log where admin_user_id = ?",
-                java.util.UUID.class,
-                administrator.id()))
-        .isEqualTo(administrator.id());
   }
 
   @Test
@@ -203,9 +218,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where admin_user_id = ?",
-                Integer.class,
-                user.id()))
+                "select count(*) from admin_audit_log where user_id = ?", Integer.class, user.id()))
         .isZero();
   }
 
@@ -249,7 +262,7 @@ class GoogleLoginApplicationTest {
         .isEqualTo(1);
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where admin_user_id = ?",
+                "select count(*) from admin_audit_log where user_id = ?",
                 Integer.class,
                 pending.id()))
         .isZero();
@@ -316,7 +329,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where admin_user_id = ?",
+                "select count(*) from admin_audit_log where user_id = ?",
                 Integer.class,
                 pending.id()))
         .isZero();

@@ -15,18 +15,15 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
 
   private final AppUserRepository userRepository;
   private final ExternalIdentityRepository identityRepository;
-  private final PendingUserRegistrationService pendingUserRegistrationService;
-  private final AdministratorBootstrapService administratorBootstrapService;
+  private final UserRegistrationService userRegistrationService;
 
   public GoogleLoginServiceImpl(
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
-      PendingUserRegistrationService pendingUserRegistrationService,
-      AdministratorBootstrapService administratorBootstrapService) {
+      UserRegistrationService userRegistrationService) {
     this.userRepository = userRepository;
     this.identityRepository = identityRepository;
-    this.pendingUserRegistrationService = pendingUserRegistrationService;
-    this.administratorBootstrapService = administratorBootstrapService;
+    this.userRegistrationService = userRegistrationService;
   }
 
   @Override
@@ -42,10 +39,10 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
     if (userRepository.existsByEmail(identity.email())) {
       throw new GoogleEmailAlreadyRegisteredException();
     }
-    if (administratorBootstrapService.accepts(identity.email())) {
-      return administratorBootstrapService.register(identity, authenticatedAt);
+    if (userRegistrationService.isAdministratorEmail(identity.email())) {
+      return userRegistrationService.registerAdministrator(identity, authenticatedAt);
     }
-    return pendingUserRegistrationService.register(identity, authenticatedAt);
+    return userRegistrationService.registerPendingUser(identity, authenticatedAt);
   }
 
   private AuthenticatedUser recordExistingLogin(
@@ -60,7 +57,7 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
         user.setEmail(identity.email());
       }
       externalIdentity.recordLogin(identity.email());
-      administratorBootstrapService.promoteIfEligible(user, identity.email());
+      userRegistrationService.promotePendingAdministratorIfEligible(user, identity.email());
     }
     return new AuthenticatedUser(user.persistedId(), user.status());
   }

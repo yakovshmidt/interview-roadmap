@@ -6,10 +6,9 @@ import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import com.interviewroadmap.identity.service.AccountAccessService;
-import com.interviewroadmap.identity.service.AdministratorBootstrapService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
-import com.interviewroadmap.identity.service.PendingUserRegistrationService;
+import com.interviewroadmap.identity.service.UserRegistrationService;
 import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,24 +19,14 @@ import org.springframework.context.annotation.Configuration;
 class IdentityServiceConfiguration {
 
   @Bean
-  PendingUserRegistrationService pendingUserRegistrationService(
-      AppUserRepository userRepository,
-      ExternalIdentityRepository identityRepository,
-      UserRoleRepository roleRepository,
-      AccessRequestRepository accessRequestRepository) {
-    return new PendingUserRegistrationService(
-        userRepository, identityRepository, roleRepository, accessRequestRepository);
-  }
-
-  @Bean
-  AdministratorBootstrapService administratorBootstrapService(
+  UserRegistrationService userRegistrationService(
       @Value("${interview-roadmap.administrator-emails:}") List<String> administratorEmails,
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
       UserRoleRepository roleRepository,
       AccessRequestRepository accessRequestRepository,
       AdminAuditLogRepository adminAuditLogRepository) {
-    return new AdministratorBootstrapService(
+    return new UserRegistrationService(
         Set.copyOf(administratorEmails),
         userRepository,
         identityRepository,
@@ -55,12 +44,7 @@ class IdentityServiceConfiguration {
   GoogleLoginService googleLoginService(
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
-      PendingUserRegistrationService pendingUserRegistrationService,
-      AdministratorBootstrapService administratorBootstrapService) {
-    return new GoogleLoginServiceImpl(
-        userRepository,
-        identityRepository,
-        pendingUserRegistrationService,
-        administratorBootstrapService);
+      UserRegistrationService userRegistrationService) {
+    return new GoogleLoginServiceImpl(userRepository, identityRepository, userRegistrationService);
   }
 }

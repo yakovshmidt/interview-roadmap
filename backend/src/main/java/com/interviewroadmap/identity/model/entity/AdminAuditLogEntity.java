@@ -18,15 +18,11 @@ public class AdminAuditLogEntity {
   @Id @GeneratedValue private UUID id;
 
   @ManyToOne
-  @JoinColumn(name = "admin_user_id", nullable = false)
-  private AppUserEntity administrator;
+  @JoinColumn(name = "user_id", nullable = false)
+  private AppUserEntity user;
 
   @Column(nullable = false)
   private String action;
-
-  @ManyToOne
-  @JoinColumn(name = "target_user_id", nullable = false)
-  private AppUserEntity targetUser;
 
   @CreationTimestamp
   @Column(name = "created_at", nullable = false)
@@ -44,9 +40,8 @@ public class AdminAuditLogEntity {
 
   private static AdminAuditLogEntity create(String action, AppUserEntity administrator) {
     AdminAuditLogEntity auditLog = new AdminAuditLogEntity();
-    auditLog.administrator = administrator;
+    auditLog.user = administrator;
     auditLog.action = action;
-    auditLog.targetUser = administrator;
     return auditLog;
   }
 }

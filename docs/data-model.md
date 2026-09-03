@@ -238,9 +238,8 @@ notification_outbox
 
 admin_audit_log
   id
-  admin_user_id
+  user_id
   action
-  target_user_id
   created_at
 ```
 

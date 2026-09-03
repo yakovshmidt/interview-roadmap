@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
-public class AdministratorBootstrapService {
+public class UserRegistrationService {
 
   private final Set<String> administratorEmails;
   private final AppUserRepository userRepository;
@@ -29,7 +29,7 @@ public class AdministratorBootstrapService {
   private final AccessRequestRepository accessRequestRepository;
   private final AdminAuditLogRepository adminAuditLogRepository;
 
-  public AdministratorBootstrapService(
+  public UserRegistrationService(
       Set<String> administratorEmails,
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
@@ -49,27 +49,38 @@ public class AdministratorBootstrapService {
     this.adminAuditLogRepository = adminAuditLogRepository;
   }
 
-  public boolean accepts(String verifiedEmail) {
+  public boolean isAdministratorEmail(String verifiedEmail) {
     return administratorEmails.contains(verifiedEmail);
   }
 
   @Transactional
-  public AuthenticatedUser register(GoogleIdentity identity, Instant authenticatedAt) {
+  public AuthenticatedUser registerPendingUser(GoogleIdentity identity, Instant authenticatedAt) {
     AppUserEntity user =
-        userRepository.save(
-            AppUserEntity.active(
-                identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt));
-    identityRepository.save(
-        ExternalIdentityEntity.google(
-            user, identity.issuer(), identity.subject(), identity.email()));
-    roleRepository.save(UserRoleEntity.administrator(user.persistedId()));
-    adminAuditLogRepository.save(AdminAuditLogEntity.administratorCreated(user));
-    return new AuthenticatedUser(user.persistedId(), user.status());
+        AppUserEntity.pending(
+            identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt);
+    saveUserAndIdentity(user, identity);
+    roleRepository.save(UserRoleEntity.user(user.persistedId()));
+    accessRequestRepository.save(AccessRequestEntity.pending(user));
+    return authenticatedUser(user);
   }
 
   @Transactional
-  public void promoteIfEligible(AppUserEntity user, String verifiedEmail) {
-    if (user.status() != AppUserStatus.PENDING || !accepts(verifiedEmail)) {
+  public AuthenticatedUser registerAdministrator(GoogleIdentity identity, Instant authenticatedAt) {
+    if (!isAdministratorEmail(identity.email())) {
+      throw new IllegalArgumentException("Email is not configured for administrator bootstrap");
+    }
+    AppUserEntity user =
+        AppUserEntity.active(
+            identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt);
+    saveUserAndIdentity(user, identity);
+    roleRepository.save(UserRoleEntity.administrator(user.persistedId()));
+    adminAuditLogRepository.save(AdminAuditLogEntity.administratorCreated(user));
+    return authenticatedUser(user);
+  }
+
+  @Transactional
+  public void promotePendingAdministratorIfEligible(AppUserEntity user, String verifiedEmail) {
+    if (user.status() != AppUserStatus.PENDING || !isAdministratorEmail(verifiedEmail)) {
       return;
     }
     roleRepository.save(UserRoleEntity.administrator(user.persistedId()));
@@ -80,5 +91,16 @@ public class AdministratorBootstrapService {
     user.activate();
     accessRequestRepository.delete(accessRequest);
     adminAuditLogRepository.save(AdminAuditLogEntity.administratorPromoted(user));
+  }
+
+  private void saveUserAndIdentity(AppUserEntity user, GoogleIdentity identity) {
+    userRepository.save(user);
+    identityRepository.save(
+        ExternalIdentityEntity.google(
+            user, identity.issuer(), identity.subject(), identity.email()));
+  }
+
+  private static AuthenticatedUser authenticatedUser(AppUserEntity user) {
+    return new AuthenticatedUser(user.persistedId(), user.status());
   }
 }
