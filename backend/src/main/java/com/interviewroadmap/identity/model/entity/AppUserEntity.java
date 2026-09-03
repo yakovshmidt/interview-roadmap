@@ -85,6 +85,14 @@ public class AppUserEntity {
     return email;
   }
 
+  public String displayName() {
+    return displayName;
+  }
+
+  public Instant createdAt() {
+    return createdAt;
+  }
+
   public void setEmail(String email) {
     this.email = email;
   }
@@ -94,6 +102,13 @@ public class AppUserEntity {
       throw new IllegalStateException("Only a pending user can be activated");
     }
     status = AppUserStatus.ACTIVE;
+  }
+
+  public void reject() {
+    if (status != AppUserStatus.PENDING) {
+      throw new IllegalStateException("Only a pending user can be rejected");
+    }
+    status = AppUserStatus.REJECTED;
   }
 
   public boolean recordLoginProfile(

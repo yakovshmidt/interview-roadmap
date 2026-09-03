@@ -50,7 +50,7 @@ unfinished screens.
 
 ### Pending user
 
-- Sees that the access request was received.
+- Sees that the account is waiting for approval.
 - Cannot access shared or track content yet.
 - Receives access after manual administrator approval.
 
@@ -179,7 +179,7 @@ them in a release.
                                Reading, task, or quiz view
 /learn/:trackKey/releases/:releaseId
                                One assigned week or month
-/admin/requests                Pending registrations
+/admin/users                   Pending registrations
 /admin/users/:userId           User access and assigned releases
 /admin/releases                Release management
 ```
@@ -203,7 +203,7 @@ AppShell
 │   ├── Quiz
 │   └── PreviousNextNavigation
 └── AdminShell
-    ├── AccessRequestTable
+    ├── PendingUserTable
     ├── UserAccessEditor
     └── ReleaseEditor
 ```

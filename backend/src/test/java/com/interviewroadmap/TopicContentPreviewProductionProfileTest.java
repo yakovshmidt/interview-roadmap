@@ -23,6 +23,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class TopicContentPreviewProductionProfileTest {
 
   private final URI previewEndpoint;
+  private final URI openApiEndpoint;
 
   @Container @ServiceConnection
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
@@ -33,6 +34,7 @@ class TopicContentPreviewProductionProfileTest {
             "http://localhost:"
                 + port
                 + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1");
+    this.openApiEndpoint = URI.create("http://localhost:" + port + "/v3/api-docs");
   }
 
   @Test
@@ -42,6 +44,18 @@ class TopicContentPreviewProductionProfileTest {
         HttpClient.newHttpClient()
             .send(
                 HttpRequest.newBuilder(previewEndpoint).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+    assertThat(response.statusCode()).isEqualTo(404);
+  }
+
+  @Test
+  void doesNotExposeOpenApiWhenTheProductionProfileIsActive()
+      throws IOException, InterruptedException {
+    HttpResponse<String> response =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(openApiEndpoint).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
 
     assertThat(response.statusCode()).isEqualTo(404);

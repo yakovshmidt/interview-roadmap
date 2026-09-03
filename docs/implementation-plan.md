@@ -234,8 +234,8 @@ feat(admin): approve users and grant tracks
 
 Scope:
 
-- Access requests
-- Minimal admin request list
+- Account status as the approval source of truth
+- Minimal pending-user list
 - Approve/reject use cases
 - Shared and Algorithms grants
 - Audit records

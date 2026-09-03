@@ -101,13 +101,7 @@ class GoogleLoginApplicationTest {
         .isEqualTo(1);
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from access_request where user_id = ?",
-                Integer.class,
-                administrator.id()))
-        .isZero();
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select action from admin_audit_log where user_id = ?",
+                "select action from admin_audit_log where target_user_id = ?",
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_CREATED");
@@ -172,13 +166,7 @@ class GoogleLoginApplicationTest {
         .isEqualTo(1);
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from access_request where user_id = ?",
-                Integer.class,
-                administrator.id()))
-        .isZero();
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select action from admin_audit_log where user_id = ?",
+                "select action from admin_audit_log where target_user_id = ?",
                 String.class,
                 administrator.id()))
         .isEqualTo("BOOTSTRAP_ADMIN_PROMOTED");
@@ -218,7 +206,9 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where user_id = ?", Integer.class, user.id()))
+                "select count(*) from admin_audit_log where target_user_id = ?",
+                Integer.class,
+                user.id()))
         .isZero();
   }
 
@@ -256,13 +246,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from access_request where user_id = ? and status = 'PENDING'",
-                Integer.class,
-                pending.id()))
-        .isEqualTo(1);
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where user_id = ?",
+                "select count(*) from admin_audit_log where target_user_id = ?",
                 Integer.class,
                 pending.id()))
         .isZero();
@@ -329,7 +313,7 @@ class GoogleLoginApplicationTest {
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
-                "select count(*) from admin_audit_log where user_id = ?",
+                "select count(*) from admin_audit_log where target_user_id = ?",
                 Integer.class,
                 pending.id()))
         .isZero();
@@ -555,10 +539,10 @@ class GoogleLoginApplicationTest {
   }
 
   @Test
-  void rollsBackEveryAccountRowWhenThePendingRequestFails() {
+  void rollsBackEveryAccountRowWhenRoleCreationFails() {
     jdbcTemplate.execute(
         """
-        create function fail_rollback_test_access_request()
+        create function fail_rollback_test_user_role()
         returns trigger
         language plpgsql
         as $$
@@ -567,7 +551,7 @@ class GoogleLoginApplicationTest {
             select 1 from app_user
             where id = new.user_id and email = 'rollback@example.com'
           ) then
-            raise exception 'forced access request failure';
+            raise exception 'forced user role failure';
           end if;
           return new;
         end;
@@ -575,9 +559,9 @@ class GoogleLoginApplicationTest {
         """);
     jdbcTemplate.execute(
         """
-        create trigger fail_rollback_test_access_request
-        before insert on access_request
-        for each row execute function fail_rollback_test_access_request()
+        create trigger fail_rollback_test_user_role
+        before insert on user_role
+        for each row execute function fail_rollback_test_user_role()
         """);
 
     try {
@@ -595,8 +579,8 @@ class GoogleLoginApplicationTest {
                   googleLoginService.authenticate(identity, Instant.parse("2026-09-01T13:00:00Z")))
           .isInstanceOf(DataAccessException.class);
     } finally {
-      jdbcTemplate.execute("drop trigger fail_rollback_test_access_request on access_request");
-      jdbcTemplate.execute("drop function fail_rollback_test_access_request()");
+      jdbcTemplate.execute("drop trigger fail_rollback_test_user_role on user_role");
+      jdbcTemplate.execute("drop function fail_rollback_test_user_role()");
     }
 
     assertThat(
@@ -614,15 +598,6 @@ class GoogleLoginApplicationTest {
                 """
                 select count(*) from user_role role
                 join app_user app_user on app_user.id = role.user_id
-                where app_user.email = 'rollback@example.com'
-                """,
-                Integer.class))
-        .isZero();
-    assertThat(
-            jdbcTemplate.queryForObject(
-                """
-                select count(*) from access_request request
-                join app_user app_user on app_user.id = request.user_id
                 where app_user.email = 'rollback@example.com'
                 """,
                 Integer.class))
@@ -649,12 +624,6 @@ class GoogleLoginApplicationTest {
     assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from user_role where user_id = ? and role = 'USER'",
-                Integer.class,
-                authenticatedUser.id()))
-        .isEqualTo(expectedCount);
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from access_request where user_id = ? and status = 'PENDING'",
                 Integer.class,
                 authenticatedUser.id()))
         .isEqualTo(expectedCount);

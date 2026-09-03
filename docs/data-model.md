@@ -30,15 +30,17 @@ user_role
   role                        USER | ADMIN
   primary key(user_id, role)
 
-access_request
+admin_audit_log
   id
-  user_id                     → app_user
-  status                      PENDING | APPROVED | REJECTED
-  requested_at
-  resolved_at
-  resolved_by                 → app_user
-  decision_note
+  actor_user_id               → app_user, null for system bootstrap
+  target_user_id              → app_user
+  action
+  created_at
 ```
+
+For the first release, `app_user.status` is the source of truth for pending,
+approved, rejected, and suspended access. Administrator decisions are retained
+as append-only audit entries; a separate request workflow is intentionally absent.
 
 ## Tracks and content
 
@@ -236,12 +238,9 @@ notification_outbox
   available_at
   sent_at
 
-admin_audit_log
-  id
-  user_id
-  action
-  created_at
 ```
+
+`admin_audit_log` is defined under Identity and access above.
 
 ## Deferred tables
 

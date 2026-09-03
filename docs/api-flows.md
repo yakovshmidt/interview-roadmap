@@ -33,9 +33,9 @@ GET  /api/v1/learn/items/{assignmentItemId}/quiz-attempts/latest
 ### Administrator
 
 ```text
-GET  /api/v1/admin/access-requests?status=PENDING
-POST /api/v1/admin/access-requests/{requestId}/approve
-POST /api/v1/admin/access-requests/{requestId}/reject
+GET  /api/v1/admin/users?status=PENDING
+POST /api/v1/admin/users/{userId}/approve
+POST /api/v1/admin/users/{userId}/reject
 
 GET    /api/v1/admin/users/{userId}
 POST   /api/v1/admin/users/{userId}/track-grants
@@ -62,43 +62,31 @@ sequenceDiagram
     participant API as Spring Boot
     participant Google
     participant DB as PostgreSQL
-    participant Mail as Email worker
-    actor Admin
-
     User->>Web: Continue with Google
     Web->>API: Open /oauth2/authorization/google
     API->>Google: OIDC authorization request
     Google-->>API: Verified callback
-    API->>DB: Create PENDING user, identity, role, request, outbox event
+    API->>DB: Create PENDING user, identity, and role
     API-->>Web: 303 /pending + secure session cookie
-    Mail->>DB: Read outbox event
-    Mail-->>Admin: New access request notification
 ```
 
 The callback validates signature, issuer, audience, `state`, `nonce`, and
 `email_verified`. A repeated login reuses the same external identity and never
-creates a duplicate pending request.
+creates a duplicate user.
 
 ## Administrator approval
 
-The request body contains the tracks selected by the administrator:
+The first bodyless approval endpoint performs these steps in one transaction:
 
-```json
-{
-  "trackIds": ["algorithms-track-id"]
-}
-```
-
-In one transaction the backend:
-
-1. Locks the pending access request.
-2. Activates the user.
-3. Marks the request approved.
-4. Grants the hidden shared track and selected curriculum tracks.
-5. Assigns releases configured for approval or track grant.
-6. Writes an audit record and notification event.
+1. Verifies and locks the active administrator.
+2. Locks the target user.
+3. Changes the user status from `PENDING` to `ACTIVE`.
+4. Writes an audit record containing the administrator and target user.
 
 Repeating the same approval is safe. A conflicting decision returns `409`.
+
+Track grants, release assignments, and notifications remain separate follow-up
+operations, so approval does not implicitly expose a curriculum track.
 
 ## Manual release assignment
 

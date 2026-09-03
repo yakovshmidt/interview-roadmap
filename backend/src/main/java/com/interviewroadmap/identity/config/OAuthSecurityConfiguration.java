@@ -1,6 +1,7 @@
 package com.interviewroadmap.identity.config;
 
 import com.interviewroadmap.identity.security.ActiveAccountAuthorizationManager;
+import com.interviewroadmap.identity.security.AdministratorAuthorizationManager;
 import com.interviewroadmap.identity.security.GoogleLoginHandler;
 import com.interviewroadmap.identity.security.GoogleOidcUserService;
 import com.interviewroadmap.identity.service.AccountAccessService;
@@ -27,6 +28,7 @@ class OAuthSecurityConfiguration {
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
       ActiveAccountAuthorizationManager activeAccountAuthorizationManager,
+      AdministratorAuthorizationManager administratorAuthorizationManager,
       LogoutSuccessHandler logoutSuccessHandler,
       ObjectProvider<GoogleOidcUserService> oidcUserServiceProvider,
       ObjectProvider<GoogleLoginHandler> loginHandlerProvider)
@@ -35,7 +37,13 @@ class OAuthSecurityConfiguration {
         authorize ->
             authorize
                 .requestMatchers(
-                    "/error", "/actuator/health", "/api/v1/public/**", "/api/v1/preview/**")
+                    "/error",
+                    "/actuator/health",
+                    "/api/v1/public/**",
+                    "/api/v1/preview/**",
+                    "/v3/api-docs/**",
+                    "/swagger-ui.html",
+                    "/swagger-ui/**")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/session", "/api/v1/auth/csrf")
                 .permitAll()
@@ -43,6 +51,8 @@ class OAuthSecurityConfiguration {
                 .permitAll()
                 .requestMatchers("/oauth2/**", "/login/**")
                 .permitAll()
+                .requestMatchers("/api/v1/admin/**")
+                .access(administratorAuthorizationManager)
                 .anyRequest()
                 .access(activeAccountAuthorizationManager));
     http.logout(
@@ -73,14 +83,14 @@ class OAuthSecurityConfiguration {
   }
 
   @Bean
-  LogoutSuccessHandler logoutSuccessHandler() {
-    return new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT);
+  AdministratorAuthorizationManager administratorAuthorizationManager(
+      AccountAccessService accountAccessService) {
+    return new AdministratorAuthorizationManager(accountAccessService);
   }
 
   @Bean
-  @Profile("oauth")
-  Clock googleLoginClock() {
-    return Clock.systemUTC();
+  LogoutSuccessHandler logoutSuccessHandler() {
+    return new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT);
   }
 
   @Bean
@@ -94,8 +104,8 @@ class OAuthSecurityConfiguration {
   GoogleOidcUserService googleOidcUserService(
       OidcUserService oidcUserService,
       GoogleLoginService googleLoginService,
-      Clock googleLoginClock) {
-    return new GoogleOidcUserService(oidcUserService, googleLoginService, googleLoginClock);
+      Clock applicationClock) {
+    return new GoogleOidcUserService(oidcUserService, googleLoginService, applicationClock);
   }
 
   @Bean

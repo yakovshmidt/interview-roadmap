@@ -129,7 +129,7 @@ revisits, revocation, and future subscriptions difficult to implement safely.
 
 ```mermaid
 flowchart TD
-    Login[Google sign-in] --> Pending[PENDING access request]
+    Login[Google sign-in] --> Pending[PENDING user]
     Pending --> Approval[Administrator approval]
     Approval --> Shared[Shared Start here release]
     Approval --> Grant[Algorithms track grant]

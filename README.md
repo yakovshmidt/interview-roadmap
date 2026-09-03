@@ -49,6 +49,20 @@ If a default port is already in use, change `POSTGRES_PORT`, `BACKEND_PORT`, or
 `FRONTEND_PORT` in `.env` before starting the stack, and substitute the configured
 frontend or backend port in the URLs above.
 
+### Use the local admin API
+
+After signing in with an administrator account, open
+`http://127.0.0.1:8080/swagger-ui/index.html`. The Swagger UI is enabled only
+with the `local` Spring profile.
+
+To call `POST` endpoints without disabling CSRF protection:
+
+1. Execute `GET /api/v1/auth/csrf`.
+2. Copy the returned `token` value.
+3. Select **Authorize** and paste it into `csrfToken`.
+4. Execute the approve or reject endpoint. The existing `SESSION` cookie is
+   sent automatically by the browser.
+
 Stop the stack with `docker compose down`. PostgreSQL data remains in the named volume.
 
 ## Planning documents
