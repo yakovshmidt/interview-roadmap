@@ -4,8 +4,11 @@ import com.interviewroadmap.identity.model.response.CsrfTokenResponse;
 import com.interviewroadmap.identity.model.response.SessionResponse;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.AccountAccessService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,8 +39,14 @@ public class AuthSessionController {
   }
 
   @GetMapping("/csrf")
-  public CsrfTokenResponse csrf(CsrfToken csrfToken) {
-    return new CsrfTokenResponse(
-        csrfToken.getToken(), csrfToken.getHeaderName(), csrfToken.getParameterName());
+  public ResponseEntity<CsrfTokenResponse> csrf(
+      @Nullable Authentication authentication, HttpServletRequest request) {
+    if (authentication == null || !(authentication.getPrincipal() instanceof ProvisionedOidcUser)) {
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+    CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+    return ResponseEntity.ok(
+        new CsrfTokenResponse(
+            csrfToken.getToken(), csrfToken.getHeaderName(), csrfToken.getParameterName()));
   }
 }
