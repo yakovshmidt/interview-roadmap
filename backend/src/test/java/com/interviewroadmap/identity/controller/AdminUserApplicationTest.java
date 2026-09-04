@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -155,6 +156,45 @@ class AdminUserApplicationTest {
   }
 
   @Test
+  void listsActiveTracksAndTheirGrantStateForAnActiveUser() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("list-track-grants");
+    administrationService.approve(learner.id(), administrator.id());
+    performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/track-grants", learner.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks[0].trackKey").value("algorithms"))
+        .andExpect(jsonPath("$.tracks[0].title").value("Algorithms"))
+        .andExpect(jsonPath("$.tracks[0].granted").value(true))
+        .andExpect(jsonPath("$.tracks.length()").value(1));
+  }
+
+  @Test
+  void revokesAndReactivatesATrackGrant() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("revoke-track-grant");
+    administrationService.approve(learner.id(), administrator.id());
+    performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+
+    performTrackRevoke(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+    performTrackRevoke(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+
+    assertThat(trackGrantStatus(learner.id(), "algorithms")).isEqualTo("REVOKED");
+    assertThat(trackAuditCount("TRACK_REVOKED", administrator.id(), learner.id(), "algorithms"))
+        .isOne();
+
+    performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+
+    assertThat(trackGrantStatus(learner.id(), "algorithms")).isEqualTo("ACTIVE");
+    assertThat(trackAuditCount("TRACK_GRANTED", administrator.id(), learner.id(), "algorithms"))
+        .isEqualTo(2);
+  }
+
+  @Test
   void rejectsATrackGrantForAPendingUser() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = pendingLearner("pending-track-grant");
@@ -226,6 +266,25 @@ class AdminUserApplicationTest {
   }
 
   @Test
+  void requiresCsrfForATrackRevoke() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = pendingLearner("track-revoke-csrf");
+    administrationService.approve(learner.id(), administrator.id());
+    performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(
+            delete(
+                    "/api/v1/admin/users/{userId}/track-grants/{trackKey}",
+                    learner.id(),
+                    "algorithms")
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isForbidden());
+
+    assertThat(trackGrantStatus(learner.id(), "algorithms")).isEqualTo("ACTIVE");
+  }
+
+  @Test
   void returnsNotFoundForAnUnknownUser() throws Exception {
     AuthenticatedUser administrator = administrator();
 
@@ -266,6 +325,17 @@ class AdminUserApplicationTest {
             jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.operationId")
                 .value("grantTrack"))
         .andExpect(
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].get.operationId")
+                .value("listTrackGrants"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/track-grants/{trackKey}'].delete.operationId")
+                .value("revokeTrack"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/track-grants/{trackKey}'].delete.security[0].csrfToken")
+                .isArray())
+        .andExpect(
             jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.security.length()")
                 .value(1))
         .andExpect(
@@ -277,6 +347,7 @@ class AdminUserApplicationTest {
                     "$.paths['/api/v1/admin/users/{userId}/track-grants'].post.security[0].csrfToken")
                 .isArray())
         .andExpect(jsonPath("$.components.schemas.GrantTrackRequest").exists())
+        .andExpect(jsonPath("$.components.schemas.TrackGrantOptionsResponse").exists())
         .andExpect(jsonPath("$.components.schemas.GrantTrackRequest.required[0]").value("trackKey"))
         .andExpect(
             jsonPath("$.components.schemas.GrantTrackRequest.properties.trackKey.maxLength")
@@ -304,6 +375,14 @@ class AdminUserApplicationTest {
             .with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"trackKey\":\"%s\"}".formatted(trackKey)));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions performTrackRevoke(
+      UUID userId, String trackKey, AuthenticatedUser administrator) throws Exception {
+    return mockMvc.perform(
+        delete("/api/v1/admin/users/{userId}/track-grants/{trackKey}", userId, trackKey)
+            .with(authentication(sessionAuthentication(administrator)))
+            .with(csrf()));
   }
 
   private AuthenticatedUser administrator() {
@@ -341,18 +420,36 @@ class AdminUserApplicationTest {
         targetId);
   }
 
+  private String trackGrantStatus(UUID userId, String trackKey) {
+    return jdbcTemplate.queryForObject(
+        """
+        select grant_record.status
+        from track_grant grant_record
+        join track track on track.id = grant_record.track_id
+        where grant_record.user_id = ? and track.key = ?
+        """,
+        String.class,
+        userId,
+        trackKey);
+  }
+
   private int trackAuditCount(UUID actorId, UUID targetId, String trackKey) {
+    return trackAuditCount("TRACK_GRANTED", actorId, targetId, trackKey);
+  }
+
+  private int trackAuditCount(String action, UUID actorId, UUID targetId, String trackKey) {
     return jdbcTemplate.queryForObject(
         """
         select count(*)
         from admin_audit_log audit
         join track track on track.id = audit.track_id
-        where audit.action = 'TRACK_GRANTED'
+        where audit.action = ?
           and audit.actor_user_id = ?
           and audit.target_user_id = ?
           and track.key = ?
         """,
         Integer.class,
+        action,
         actorId,
         targetId,
         trackKey);

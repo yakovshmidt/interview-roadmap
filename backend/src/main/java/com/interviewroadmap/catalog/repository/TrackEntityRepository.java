@@ -14,4 +14,6 @@ public interface TrackEntityRepository extends Repository<TrackEntity, UUID> {
 
   List<TrackEntity> findAllByIdInAndAvailabilityOrderByPositionAsc(
       Collection<UUID> ids, TrackAvailability availability);
+
+  List<TrackEntity> findAllByAvailabilityOrderByPositionAsc(TrackAvailability availability);
 }

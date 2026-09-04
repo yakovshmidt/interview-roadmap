@@ -42,6 +42,6 @@ public class TrackEntity {
   }
 
   public TrackReference reference() {
-    return new TrackReference(id, key);
+    return new TrackReference(id, key, title);
   }
 }

@@ -44,6 +44,7 @@ GET  /api/v1/admin/users?status=PENDING
 POST /api/v1/admin/users/{userId}/approve
 POST /api/v1/admin/users/{userId}/reject
 
+GET    /api/v1/admin/users/{userId}/track-grants
 POST   /api/v1/admin/users/{userId}/track-grants
 DELETE /api/v1/admin/users/{userId}/track-grants/{trackKey}
 ```

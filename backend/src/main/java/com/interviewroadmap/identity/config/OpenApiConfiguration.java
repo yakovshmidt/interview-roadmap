@@ -46,6 +46,11 @@ class OpenApiConfiguration {
               "/api/v1/admin/users/{userId}/track-grants")
           .forEach(
               path -> openApi.getPaths().get(path).getPost().setSecurity(List.of(sessionAndCsrf)));
+      openApi
+          .getPaths()
+          .get("/api/v1/admin/users/{userId}/track-grants/{trackKey}")
+          .getDelete()
+          .setSecurity(List.of(sessionAndCsrf));
     };
   }
 }
