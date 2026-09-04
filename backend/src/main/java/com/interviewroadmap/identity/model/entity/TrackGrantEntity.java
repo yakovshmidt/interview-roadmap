@@ -54,4 +54,8 @@ public class TrackGrantEntity {
   public TrackGrantStatus status() {
     return status;
   }
+
+  public UUID trackId() {
+    return trackId;
+  }
 }

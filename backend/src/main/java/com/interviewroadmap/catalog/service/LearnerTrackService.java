@@ -1,6 +1,6 @@
 package com.interviewroadmap.catalog.service;
 
-import com.interviewroadmap.catalog.model.entity.Topic;
+import com.interviewroadmap.catalog.mapper.TrackEntityMapper;
 import com.interviewroadmap.catalog.model.entity.TopicEntity;
 import com.interviewroadmap.catalog.model.entity.Track;
 import com.interviewroadmap.catalog.model.entity.TrackAvailability;
@@ -19,14 +19,17 @@ public class LearnerTrackService {
   private final TrackAccessRepository trackAccessRepository;
   private final TrackEntityRepository trackRepository;
   private final TopicEntityRepository topicRepository;
+  private final TrackEntityMapper trackMapper;
 
   public LearnerTrackService(
       TrackAccessRepository trackAccessRepository,
       TrackEntityRepository trackRepository,
-      TopicEntityRepository topicRepository) {
+      TopicEntityRepository topicRepository,
+      TrackEntityMapper trackMapper) {
     this.trackAccessRepository = trackAccessRepository;
     this.trackRepository = trackRepository;
     this.topicRepository = topicRepository;
+    this.trackMapper = trackMapper;
   }
 
   @Transactional(readOnly = true)
@@ -43,25 +46,17 @@ public class LearnerTrackService {
     if (activeTrackIds.isEmpty()) {
       return List.of();
     }
-    Map<UUID, List<Topic>> topicsByTrackId =
+    Map<UUID, List<TopicEntity>> topicsByTrackId =
         topicRepository
-            .findAllByTrackIdsAndAvailability(activeTrackIds, TrackAvailability.ACTIVE)
+            .findAllByTrack_IdInAndAvailabilityOrderByTrack_PositionAscPositionAsc(
+                activeTrackIds, TrackAvailability.ACTIVE)
             .stream()
-            .collect(
-                Collectors.groupingBy(
-                    TopicEntity::trackId, Collectors.mapping(this::toTopic, Collectors.toList())));
+            .collect(Collectors.groupingBy(TopicEntity::trackId));
 
     return tracks.stream()
         .map(
             track ->
-                new Track(
-                    track.key(),
-                    track.title(),
-                    topicsByTrackId.getOrDefault(track.id(), List.of())))
+                trackMapper.toTrack(track, topicsByTrackId.getOrDefault(track.id(), List.of())))
         .toList();
-  }
-
-  private Topic toTopic(TopicEntity topic) {
-    return new Topic(topic.key(), topic.title(), topic.description(), topic.position());
   }
 }
