@@ -137,10 +137,94 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.components.schemas.TracksResponse").exists());
   }
 
+  @Test
+  void requiresAnActiveUserSessionForTopicContent() throws Exception {
+    AuthenticatedUser pending = createUser("pending-content", AppUserStatus.PENDING);
+
+    mockMvc
+        .perform(get("/api/v1/learn/tracks/algorithms/topics/arrays-and-lists"))
+        .andExpect(status().isForbidden());
+    performContent(pending, "algorithms", "arrays-and-lists").andExpect(status().isForbidden());
+  }
+
+  @Test
+  void returnsGrantedActiveTopicContent() throws Exception {
+    AuthenticatedUser learner = createUser("content", AppUserStatus.ACTIVE);
+    grant(learner.id(), trackId("algorithms"), "ACTIVE");
+
+    performContent(learner, "algorithms", "arrays-and-lists")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.article.title").value("Arrays & Lists"))
+        .andExpect(jsonPath("$.problems").isArray())
+        .andExpect(jsonPath("$.quiz.title").value("Arrays & Lists knowledge check"));
+  }
+
+  @Test
+  void hidesTopicContentWithoutTheMatchingActiveGrant() throws Exception {
+    AuthenticatedUser noGrant = createUser("content-no-grant", AppUserStatus.ACTIVE);
+    AuthenticatedUser revoked = createUser("content-revoked", AppUserStatus.ACTIVE);
+    AuthenticatedUser differentGrant = createUser("content-different", AppUserStatus.ACTIVE);
+    UUID algorithmsTrackId = trackId("algorithms");
+    UUID javaTrackId = createTrack("java-content", "Java Content", "ACTIVE", 20);
+    grant(revoked.id(), algorithmsTrackId, "REVOKED");
+    grant(differentGrant.id(), javaTrackId, "ACTIVE");
+
+    performContent(noGrant, "algorithms", "arrays-and-lists").andExpect(status().isNotFound());
+    performContent(revoked, "algorithms", "arrays-and-lists").andExpect(status().isNotFound());
+    performContent(differentGrant, "algorithms", "arrays-and-lists")
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void hidesUnavailableOrMismatchedTopicContent() throws Exception {
+    AuthenticatedUser learner = createUser("hidden-content", AppUserStatus.ACTIVE);
+    UUID algorithmsTrackId = trackId("algorithms");
+    grant(learner.id(), algorithmsTrackId, "ACTIVE");
+    UUID otherTrackId = createTrack("other-content", "Other Content", "ACTIVE", 21);
+    createTopic(otherTrackId, "arrays-and-lists-copy", "Arrays copy", "ACTIVE", 1);
+
+    performContent(learner, "algorithms", "strings").andExpect(status().isNotFound());
+    performContent(learner, "other-content", "arrays-and-lists-copy")
+        .andExpect(status().isNotFound());
+    performContent(learner, "algorithms", "arrays-and-lists-copy").andExpect(status().isNotFound());
+  }
+
+  @Test
+  void rejectsInvalidTopicContentKeys() throws Exception {
+    AuthenticatedUser learner = createUser("invalid-content-key", AppUserStatus.ACTIVE);
+
+    performContent(learner, "Algorithms", "arrays-and-lists").andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void exposesTheLearnerTopicContentContractInLocalOpenApi() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/learn/tracks/{trackKey}/topics/{topicKey}'].get.operationId")
+                .value("getLearnerTopicContent"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/learn/tracks/{trackKey}/topics/{topicKey}'].get.security[0].sessionCookie")
+                .isArray())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/learn/tracks/{trackKey}/topics/{topicKey}'].get.responses['404']")
+                .exists());
+  }
+
   private org.springframework.test.web.servlet.ResultActions performList(AuthenticatedUser user)
       throws Exception {
     return mockMvc.perform(
         get("/api/v1/learn/tracks").with(authentication(sessionAuthentication(user))));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions performContent(
+      AuthenticatedUser user, String trackKey, String topicKey) throws Exception {
+    return mockMvc.perform(
+        get("/api/v1/learn/tracks/{trackKey}/topics/{topicKey}", trackKey, topicKey)
+            .with(authentication(sessionAuthentication(user))));
   }
 
   private AuthenticatedUser createUser(String key, AppUserStatus status) {

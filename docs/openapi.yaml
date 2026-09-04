@@ -196,6 +196,28 @@ paths:
                 $ref: '#/components/schemas/TracksResponse'
         '403':
           description: Active user session required
+  /api/v1/learn/tracks/{trackKey}/topics/{topicKey}:
+    get:
+      operationId: getLearnerTopicContent
+      summary: Read a topic from the current learner's granted tracks
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+      responses:
+        '200':
+          description: Granted active topic content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopicContentPreviewResponse'
+        '400':
+          description: Invalid track key or topic key
+        '403':
+          description: Active user session required
+        '404':
+          description: Topic is not accessible
   /api/v1/preview/tracks/{trackKey}/topics/{topicKey}:
     get:
       operationId: getTopicContentPreview

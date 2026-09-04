@@ -19,7 +19,14 @@ public interface TrackGrantRepository
         .toList();
   }
 
+  @Override
+  default boolean hasAccessToTrack(UUID userId, UUID trackId) {
+    return existsByUserIdAndTrackIdAndStatus(userId, trackId, TrackGrantStatus.ACTIVE);
+  }
+
   List<TrackGrantEntity> findAllByUserIdAndStatus(UUID userId, TrackGrantStatus status);
+
+  boolean existsByUserIdAndTrackIdAndStatus(UUID userId, UUID trackId, TrackGrantStatus status);
 
   Optional<TrackGrantEntity> findById(TrackGrantId id);
 

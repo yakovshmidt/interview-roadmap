@@ -64,4 +64,8 @@ public class TopicEntity {
   public int position() {
     return position;
   }
+
+  public TopicContentReference contentReference() {
+    return new TopicContentReference(track.key(), key, contentReference, contentSha256);
+  }
 }
