@@ -63,6 +63,13 @@ public class AdminAuditLogEntity {
     return auditLog;
   }
 
+  public static AdminAuditLogEntity trackRevoked(
+      AppUserEntity administrator, AppUserEntity user, UUID trackId) {
+    AdminAuditLogEntity auditLog = administratorAction("TRACK_REVOKED", administrator, user);
+    auditLog.trackId = trackId;
+    return auditLog;
+  }
+
   private static AdminAuditLogEntity bootstrap(String action, AppUserEntity administrator) {
     AdminAuditLogEntity auditLog = new AdminAuditLogEntity();
     auditLog.action = action;

@@ -58,4 +58,16 @@ public class TrackGrantEntity {
   public UUID trackId() {
     return trackId;
   }
+
+  public void reactivate(UUID administratorId, Instant now) {
+    status = TrackGrantStatus.ACTIVE;
+    grantedBy = administratorId;
+    grantedAt = now;
+    revokedAt = null;
+  }
+
+  public void revoke(Instant now) {
+    status = TrackGrantStatus.REVOKED;
+    revokedAt = now;
+  }
 }

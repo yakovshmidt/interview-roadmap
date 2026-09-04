@@ -103,6 +103,26 @@ paths:
         '409':
           description: The user has a conflicting status
   /api/v1/admin/users/{userId}/track-grants:
+    get:
+      operationId: listTrackGrants
+      summary: List active tracks and grant state for an active user
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Active tracks and grant state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackGrantOptionsResponse'
+        '403':
+          description: Active administrator session required
+        '404':
+          description: User not found
+        '409':
+          description: The user is not active
     post:
       operationId: grantTrack
       summary: Grant a learning track to an active user
@@ -120,6 +140,27 @@ paths:
       responses:
         '204':
           description: The track is granted, or the grant was already active
+        '400':
+          description: The track key is invalid
+        '403':
+          description: Administrator access or a valid CSRF token is missing
+        '404':
+          description: User or active track not found
+        '409':
+          description: The user is not active
+  /api/v1/admin/users/{userId}/track-grants/{trackKey}:
+    delete:
+      operationId: revokeTrack
+      summary: Revoke a learning track from an active user
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TrackKey'
+      responses:
+        '204':
+          description: The track is revoked, or was already absent
         '400':
           description: The track key is invalid
         '403':
@@ -217,6 +258,24 @@ components:
           type: string
           pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
           maxLength: 100
+    TrackGrantOptionsResponse:
+      type: object
+      required: [tracks]
+      properties:
+        tracks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackGrantOptionResponse'
+    TrackGrantOptionResponse:
+      type: object
+      required: [trackKey, title, granted]
+      properties:
+        trackKey:
+          type: string
+        title:
+          type: string
+        granted:
+          type: boolean
     UsersResponse:
       type: object
       required: [users]

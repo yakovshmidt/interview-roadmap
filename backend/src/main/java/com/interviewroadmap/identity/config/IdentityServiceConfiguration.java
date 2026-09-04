@@ -12,6 +12,7 @@ import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
 import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.UserRegistrationService;
+import com.interviewroadmap.identity.service.mapper.TrackGrantResponseMapper;
 import com.interviewroadmap.identity.service.mapper.UserResponseMapper;
 import java.time.Clock;
 import java.util.List;
@@ -31,6 +32,11 @@ class IdentityServiceConfiguration {
   @Bean
   UserResponseMapper userResponseMapper() {
     return new UserResponseMapper();
+  }
+
+  @Bean
+  TrackGrantResponseMapper trackGrantResponseMapper() {
+    return new TrackGrantResponseMapper();
   }
 
   @Bean
