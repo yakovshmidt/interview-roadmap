@@ -140,6 +140,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TracksResponse'
+  /api/v1/learn/tracks:
+    get:
+      operationId: listLearnerTracks
+      summary: List the current learner's granted tracks
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Granted active tracks and topics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TracksResponse'
+        '403':
+          description: Active user session required
   /api/v1/preview/tracks/{trackKey}/topics/{topicKey}:
     get:
       operationId: getTopicContentPreview
