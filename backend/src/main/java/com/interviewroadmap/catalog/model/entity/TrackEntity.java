@@ -9,8 +9,8 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 
 @Entity
-@Table(name = "learning_track")
-public class LearningTrackEntity {
+@Table(name = "track")
+public class TrackEntity {
 
   @Id private UUID id;
 
@@ -21,9 +21,9 @@ public class LearningTrackEntity {
   @Column(nullable = false)
   private TrackAvailability availability;
 
-  protected LearningTrackEntity() {}
+  protected TrackEntity() {}
 
-  public LearningTrackReference reference() {
-    return new LearningTrackReference(id, key);
+  public TrackReference reference() {
+    return new TrackReference(id, key);
   }
 }

@@ -1,20 +1,20 @@
 package com.interviewroadmap.catalog.service;
 
-import com.interviewroadmap.catalog.model.entity.LearningTrackReference;
 import com.interviewroadmap.catalog.model.entity.TrackAvailability;
-import com.interviewroadmap.catalog.repository.LearningTrackRepository;
+import com.interviewroadmap.catalog.model.entity.TrackReference;
+import com.interviewroadmap.catalog.repository.TrackEntityRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 public class TrackLookupService {
 
-  private final LearningTrackRepository trackRepository;
+  private final TrackEntityRepository trackRepository;
 
-  public TrackLookupService(LearningTrackRepository trackRepository) {
+  public TrackLookupService(TrackEntityRepository trackRepository) {
     this.trackRepository = trackRepository;
   }
 
   @Transactional(readOnly = true)
-  public LearningTrackReference requireActive(String trackKey) {
+  public TrackReference requireActive(String trackKey) {
     return trackRepository
         .findByKeyAndAvailability(trackKey, TrackAvailability.ACTIVE)
         .map(track -> track.reference())

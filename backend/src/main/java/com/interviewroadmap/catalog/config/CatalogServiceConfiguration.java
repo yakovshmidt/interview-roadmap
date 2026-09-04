@@ -1,8 +1,8 @@
 package com.interviewroadmap.catalog.config;
 
-import com.interviewroadmap.catalog.repository.LearningTrackRepository;
+import com.interviewroadmap.catalog.repository.TopicContentReferenceRepository;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
-import com.interviewroadmap.catalog.repository.TopicContentVersionRepository;
+import com.interviewroadmap.catalog.repository.TrackEntityRepository;
 import com.interviewroadmap.catalog.repository.TrackRepository;
 import com.interviewroadmap.catalog.service.TopicContentService;
 import com.interviewroadmap.catalog.service.TrackLookupService;
@@ -25,16 +25,16 @@ class CatalogServiceConfiguration {
   }
 
   @Bean
-  TrackLookupService trackLookupService(LearningTrackRepository learningTrackRepository) {
-    return new TrackLookupService(learningTrackRepository);
+  TrackLookupService trackLookupService(TrackEntityRepository trackEntityRepository) {
+    return new TrackLookupService(trackEntityRepository);
   }
 
   @Bean
   TopicContentService topicContentService(
       TopicContentRepository topicContentRepository,
-      TopicContentVersionRepository topicContentVersionRepository,
+      TopicContentReferenceRepository topicContentReferenceRepository,
       TopicContentValidator validator) {
     return new TopicContentService(
-        topicContentRepository, topicContentVersionRepository, validator);
+        topicContentRepository, topicContentReferenceRepository, validator);
   }
 }

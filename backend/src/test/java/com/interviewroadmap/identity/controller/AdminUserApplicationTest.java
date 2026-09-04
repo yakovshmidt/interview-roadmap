@@ -141,7 +141,7 @@ class AdminUserApplicationTest {
                 """
                 select count(*)
                 from track_grant grant_record
-                join learning_track track on track.id = grant_record.track_id
+                join track track on track.id = grant_record.track_id
                 where grant_record.user_id = ?
                   and track.key = 'algorithms'
                   and grant_record.status = 'ACTIVE'
@@ -346,7 +346,7 @@ class AdminUserApplicationTest {
         """
         select count(*)
         from admin_audit_log audit
-        join learning_track track on track.id = audit.track_id
+        join track track on track.id = audit.track_id
         where audit.action = 'TRACK_GRANTED'
           and audit.actor_user_id = ?
           and audit.target_user_id = ?

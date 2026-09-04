@@ -2,4 +2,4 @@ package com.interviewroadmap.catalog.model.entity;
 
 import java.util.UUID;
 
-public record LearningTrackReference(UUID id, String key) {}
+public record TrackReference(UUID id, String key) {}

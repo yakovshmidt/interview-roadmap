@@ -1,5 +1,4 @@
 schemaVersion: 1
-version: 1
 id: material-time-complexity
 key: time-complexity
 title: Time Complexity and Big O Notation

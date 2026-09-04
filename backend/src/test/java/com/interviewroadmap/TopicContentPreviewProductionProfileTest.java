@@ -33,7 +33,7 @@ class TopicContentPreviewProductionProfileTest {
         URI.create(
             "http://localhost:"
                 + port
-                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1");
+                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists");
     this.openApiEndpoint = URI.create("http://localhost:" + port + "/v3/api-docs");
   }
 

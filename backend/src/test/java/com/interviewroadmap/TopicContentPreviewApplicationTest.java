@@ -32,7 +32,7 @@ class TopicContentPreviewApplicationTest {
         URI.create(
             "http://localhost:"
                 + port
-                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1");
+                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists");
   }
 
   @Test

@@ -62,7 +62,6 @@ class CurriculumResourceValidatorTest {
       String problemId, String resourceId, String requirement, String problemUrl) {
     return new MaterialFile(
         1,
-        1,
         "material",
         "topic",
         "Topic",

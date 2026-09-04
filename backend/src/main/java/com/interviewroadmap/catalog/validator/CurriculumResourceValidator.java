@@ -9,7 +9,7 @@ import com.interviewroadmap.catalog.model.entity.CurriculumResource.QuizQuestion
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.ResourceFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackReference;
-import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.model.entity.TopicContentReference;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
@@ -73,39 +73,33 @@ public final class CurriculumResourceValidator {
     require(reference != null, "missing material reference");
     require(material != null, "missing material resource");
     require(material.schemaVersion() == 1, "material schema version");
-    require(material.version() > 0, "material version");
     requireKey(material.key());
     requireText(material.title());
     requireText(material.summary());
     require(reference.key().equals(material.key()), "material key mismatch");
-    require(
-        reference.path().equals(material.key() + "/v" + material.version() + "/material.yaml"),
-        "material version path mismatch");
+    require(reference.path().equals(material.key() + "/material.yaml"), "material path mismatch");
   }
 
-  public void validateClasspathLocation(TopicContentVersion version) {
-    require(version != null, "missing topic content version");
+  public void validateClasspathLocation(TopicContentReference reference) {
+    require(reference != null, "missing topic content reference");
     require(
-        version.contentReference() != null
-            && version
+        reference.contentReference() != null
+            && reference
                 .contentReference()
                 .equals(
                     CURRICULUM_ROOT
-                        + version.trackKey()
+                        + reference.trackKey()
                         + "/"
-                        + version.topicKey()
-                        + "/v"
-                        + version.version()
+                        + reference.topicKey()
                         + "/material.yaml"),
         "topic content reference mismatch");
   }
 
-  public void validate(TopicContentVersion version, MaterialFile material) {
-    require(version != null, "missing topic content version");
+  public void validate(TopicContentReference reference, MaterialFile material) {
+    require(reference != null, "missing topic content reference");
     require(material != null, "missing material resource");
     require(material.schemaVersion() == 1, "material schema version");
-    require(material.version() == version.version(), "material version mismatch");
-    require(version.topicKey().equals(material.key()), "material key mismatch");
+    require(reference.topicKey().equals(material.key()), "material key mismatch");
     requireText(material.title());
     requireText(material.summary());
     requireKey(material.id());

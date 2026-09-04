@@ -9,7 +9,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.interviewroadmap.catalog.model.entity.ContentRequirement;
 import com.interviewroadmap.catalog.model.entity.TopicArticle;
 import com.interviewroadmap.catalog.model.entity.TopicContent;
-import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.model.entity.TopicContentReference;
 import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
@@ -27,23 +27,22 @@ import org.springframework.core.io.ClassPathResource;
 class ClasspathTopicContentRepositoryTest {
 
   private static final String ARRAYS_CONTENT_REFERENCE =
-      "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
+      "curriculum/algorithms/arrays-and-lists/material.yaml";
   private static final String ARRAYS_CONTENT_SHA256 =
-      "dce3fb7e867fbf91745927ff03166e1b82a41cbb9323d4b76a038e4ff5bab380";
+      "7af51de185c76370dbefed636c850934adfa6c0d1555d76c44486fe4e8bfc92b";
 
   @Test
-  void readsTheCompleteVersionedTopicContentInLearnerOrder() {
+  void readsTheCompleteTopicContentInLearnerOrder() {
     ClasspathTopicContentRepository repository =
         repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
 
-    TopicContent result = repository.findContent(arraysContentVersion());
+    TopicContent result = repository.findContent(arraysContentReference());
 
     assertThat(result.article())
         .satisfies(
             article -> {
               assertThat(article.trackKey()).isEqualTo("algorithms");
               assertThat(article.topicKey()).isEqualTo("arrays-and-lists");
-              assertThat(article.version()).isEqualTo(1);
               assertThat(article.title()).isEqualTo("Arrays & Lists");
               assertThat(article.articleMarkdown()).contains("## Arrays", "## What is a list?");
             });
@@ -136,7 +135,7 @@ class ClasspathTopicContentRepositoryTest {
         .containsExactly("article", "problems", "quiz", "outroMarkdown", "resources");
     assertThat(TopicArticle.class.getRecordComponents())
         .extracting(java.lang.reflect.RecordComponent::getName)
-        .containsExactly("trackKey", "topicKey", "version", "title", "summary", "articleMarkdown");
+        .containsExactly("trackKey", "topicKey", "title", "summary", "articleMarkdown");
   }
 
   @Test
@@ -156,13 +155,13 @@ class ClasspathTopicContentRepositoryTest {
 
     for (Map.Entry<String, Integer> expected : expectedProblemCounts.entrySet()) {
       String topicKey = expected.getKey();
-      String contentReference = "curriculum/algorithms/" + topicKey + "/v1/material.yaml";
+      String contentReference = "curriculum/algorithms/" + topicKey + "/material.yaml";
       String manifest =
           new ClassPathResource(contentReference).getContentAsString(StandardCharsets.UTF_8);
       TopicContent result =
           repository.findContent(
-              new TopicContentVersion(
-                  "algorithms", topicKey, 1, contentReference, sha256(manifest)));
+              new TopicContentReference(
+                  "algorithms", topicKey, contentReference, sha256(manifest)));
 
       assertThat(result.problems())
           .hasSize(expected.getValue())
@@ -184,13 +183,13 @@ class ClasspathTopicContentRepositoryTest {
 
     for (Map.Entry<String, Integer> expected : expectedResourceCounts.entrySet()) {
       String topicKey = expected.getKey();
-      String contentReference = "curriculum/algorithms/" + topicKey + "/v1/material.yaml";
+      String contentReference = "curriculum/algorithms/" + topicKey + "/material.yaml";
       String manifest =
           new ClassPathResource(contentReference).getContentAsString(StandardCharsets.UTF_8);
       TopicContent result =
           repository.findContent(
-              new TopicContentVersion(
-                  "algorithms", topicKey, 1, contentReference, sha256(manifest)));
+              new TopicContentReference(
+                  "algorithms", topicKey, contentReference, sha256(manifest)));
 
       assertThat(result.resources())
           .hasSize(expected.getValue())
@@ -275,14 +274,17 @@ class ClasspathTopicContentRepositoryTest {
   }
 
   @Test
-  void rejectsAContentVersionThatDoesNotMatchTheContentReference() {
+  void rejectsAContentReferenceThatDoesNotMatchTheTopic() {
     ClasspathTopicContentRepository repository =
         repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
-    TopicContentVersion mismatchedVersion =
-        new TopicContentVersion(
-            "algorithms", "arrays-and-lists", 2, ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);
+    TopicContentReference mismatchedReference =
+        new TopicContentReference(
+            "algorithms",
+            "arrays-and-lists",
+            "curriculum/algorithms/map/material.yaml",
+            ARRAYS_CONTENT_SHA256);
 
-    assertThatThrownBy(() -> repository.findContent(mismatchedVersion))
+    assertThatThrownBy(() -> repository.findContent(mismatchedReference))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("topic content reference mismatch");
   }
@@ -291,21 +293,20 @@ class ClasspathTopicContentRepositoryTest {
   void rejectsAResourceWhoseChecksumDoesNotMatch() {
     ClasspathTopicContentRepository repository =
         repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
-    TopicContentVersion mismatchedVersion =
-        new TopicContentVersion(
-            "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, "0".repeat(64));
+    TopicContentReference mismatchedReference =
+        new TopicContentReference(
+            "algorithms", "arrays-and-lists", ARRAYS_CONTENT_REFERENCE, "0".repeat(64));
 
-    assertThatThrownBy(() -> repository.findContent(mismatchedVersion))
+    assertThatThrownBy(() -> repository.findContent(mismatchedReference))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("content checksum mismatch");
   }
 
   @Test
-  void rejectsMarkdownPathsOutsideTheVersionedMaterialDirectory() {
+  void rejectsMarkdownPathsOutsideTheMaterialDirectory() {
     String manifest =
         """
         schemaVersion: 1
-        version: 1
         id: material-array-list
         key: arrays-and-lists
         title: Arrays & Lists
@@ -327,7 +328,6 @@ class ClasspathTopicContentRepositoryTest {
     String manifest =
         """
         schemaVersion: 1
-        version: 1
         id: material-array-list
         key: arrays-and-lists
         title: Arrays & Lists
@@ -363,14 +363,13 @@ class ClasspathTopicContentRepositoryTest {
             Map.of(
                 ARRAYS_CONTENT_REFERENCE,
                 manifest,
-                "curriculum/algorithms/arrays-and-lists/v1/quiz.yaml",
+                "curriculum/algorithms/arrays-and-lists/quiz.yaml",
                 quiz));
 
     assertThatThrownBy(() -> repository.findContent(versionFor(manifest)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(
-            "Missing curriculum resource: "
-                + "curriculum/algorithms/arrays-and-lists/v1/article.md");
+            "Missing curriculum resource: " + "curriculum/algorithms/arrays-and-lists/article.md");
   }
 
   @Test
@@ -378,7 +377,6 @@ class ClasspathTopicContentRepositoryTest {
     String manifest =
         """
         schemaVersion: 1
-        version: 1
         id: material-array-list
         key: arrays-and-lists
         title: Arrays & Lists
@@ -392,7 +390,7 @@ class ClasspathTopicContentRepositoryTest {
             Map.of(
                 ARRAYS_CONTENT_REFERENCE,
                 manifest,
-                "curriculum/algorithms/arrays-and-lists/v1/article.md",
+                "curriculum/algorithms/arrays-and-lists/article.md",
                 "## Article\n\nRead this material."));
 
     TopicContent result = repository.findContent(versionFor(manifest));
@@ -404,14 +402,14 @@ class ClasspathTopicContentRepositoryTest {
     assertThat(result.resources()).isEmpty();
   }
 
-  private TopicContentVersion arraysContentVersion() {
-    return new TopicContentVersion(
-        "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);
+  private TopicContentReference arraysContentReference() {
+    return new TopicContentReference(
+        "algorithms", "arrays-and-lists", ARRAYS_CONTENT_REFERENCE, ARRAYS_CONTENT_SHA256);
   }
 
-  private TopicContentVersion versionFor(String manifest) {
-    return new TopicContentVersion(
-        "algorithms", "arrays-and-lists", 1, ARRAYS_CONTENT_REFERENCE, sha256(manifest));
+  private TopicContentReference versionFor(String manifest) {
+    return new TopicContentReference(
+        "algorithms", "arrays-and-lists", ARRAYS_CONTENT_REFERENCE, sha256(manifest));
   }
 
   private String sha256(String content) {

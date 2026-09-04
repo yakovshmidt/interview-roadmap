@@ -106,7 +106,7 @@ class ClasspathTrackRepositoryTest {
                 title: Private track
                 materials:
                   - key: arrays-and-lists
-                    path: arrays-and-lists/v1/material.yaml
+                    path: arrays-and-lists/material.yaml
                     position: 1
                 """));
 
@@ -129,13 +129,12 @@ class ClasspathTrackRepositoryTest {
                 title: Algorithms
                 materials:
                   - key: arrays-and-lists
-                    path: arrays-and-lists/v1/material.yaml
+                    path: arrays-and-lists/material.yaml
                     position: 1
                 """,
-                "curriculum/algorithms/arrays-and-lists/v1/material.yaml",
+                "curriculum/algorithms/arrays-and-lists/material.yaml",
                 """
                 schemaVersion: 1
-                version: 1
                 key: arrays-and-lists
                 title: Arrays & Lists
                 """));
@@ -146,7 +145,7 @@ class ClasspathTrackRepositoryTest {
   }
 
   @Test
-  void rejectsMaterialVersionThatDoesNotMatchItsPath() {
+  void rejectsMaterialThatDoesNotUseTheCanonicalPath() {
     ClasspathTrackRepository repository =
         repositoryWith(
             Map.of(
@@ -165,7 +164,6 @@ class ClasspathTrackRepositoryTest {
                 "curriculum/algorithms/arrays-and-lists/v2/material.yaml",
                 """
                 schemaVersion: 1
-                version: 1
                 key: arrays-and-lists
                 title: Arrays & Lists
                 summary: Learn the trade-offs.
@@ -173,7 +171,7 @@ class ClasspathTrackRepositoryTest {
 
     assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("material version path mismatch");
+        .hasMessageContaining("material path mismatch");
   }
 
   private ClasspathTrackRepository repositoryWithIndex(String indexYaml) {

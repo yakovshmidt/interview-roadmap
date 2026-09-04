@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.QuizFile;
 import com.interviewroadmap.catalog.model.entity.TopicContent;
-import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.model.entity.TopicContentReference;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
 import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
@@ -26,17 +26,17 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
   }
 
   @Override
-  public TopicContent findContent(TopicContentVersion version) {
-    validator.validateClasspathLocation(version);
-    byte[] manifestBytes = reader.readBytes(version.contentReference());
-    if (!reader.sha256(manifestBytes).equals(version.contentSha256())) {
+  public TopicContent findContent(TopicContentReference reference) {
+    validator.validateClasspathLocation(reference);
+    byte[] manifestBytes = reader.readBytes(reference.contentReference());
+    if (!reader.sha256(manifestBytes).equals(reference.contentSha256())) {
       throw new IllegalStateException("Invalid curriculum resource: content checksum mismatch");
     }
 
     MaterialFile material =
-        reader.readYaml(manifestBytes, version.contentReference(), new TypeReference<>() {});
-    validator.validate(version, material);
-    String materialDirectory = directoryOf(version.contentReference());
+        reader.readYaml(manifestBytes, reference.contentReference(), new TypeReference<>() {});
+    validator.validate(reference, material);
+    String materialDirectory = directoryOf(reference.contentReference());
     @Nullable QuizFile quiz =
         material.quizPath() == null
             ? null
@@ -48,7 +48,7 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
     validator.validateUniqueContentIds(material, quiz);
 
     return mapper.toTopicContent(
-        version.trackKey(),
+        reference.trackKey(),
         material,
         quiz,
         reader.readText(materialDirectory + "/" + material.articlePath()),

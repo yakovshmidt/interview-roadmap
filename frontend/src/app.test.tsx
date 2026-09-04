@@ -212,26 +212,29 @@ describe('Interview Roadmap routes', () => {
           jsonResponse(
             input === '/api/v1/public/tracks'
               ? publicTracks
-              : input ===
-                  '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving/versions/1'
+              : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
                 ? foundationPreviewContent
                 : previewContent,
           ),
         ),
       ),
     );
+    queryClient.setQueryData(['preview-content', 'algorithms', 'arrays-and-lists'], previewContent);
     queryClient.setQueryData(
-      ['preview-content', 'algorithms', 'arrays-and-lists', 1],
-      previewContent,
-    );
-    queryClient.setQueryData(
-      ['preview-content', 'algorithms', 'leetcode-problem-solving', 1],
+      ['preview-content', 'algorithms', 'leetcode-problem-solving'],
       foundationPreviewContent,
     );
     queryClient.setQueryData(
-      ['preview-content', 'algorithms', 'map', 1],
+      ['preview-content', 'algorithms', 'map'],
       structuredTopicPreviewContent,
     );
+    queryClient.setQueryData(['preview-content', 'algorithms', 'time-complexity'], {
+      ...foundationPreviewContent,
+      article: {
+        ...foundationPreviewContent.article,
+        title: 'Time Complexity and Big O Notation',
+      },
+    });
     queryClient.setQueryData(['public-tracks'], publicTracks.tracks);
     queryClient.setQueryData(['session'], anonymousSession);
   });
@@ -681,7 +684,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByRole('heading', { name: 'Loading Arrays & Lists' })).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Arrays & Lists' });
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1',
+      '/api/v1/preview/tracks/algorithms/topics/arrays-and-lists',
     );
 
     fireEvent.click(screen.getByRole('checkbox', { name: '238. Product of Array Except Self' }));
@@ -712,8 +715,7 @@ describe('Interview Roadmap routes', () => {
         jsonResponse(
           input === '/api/v1/public/tracks'
             ? publicTracks
-            : input ===
-                '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving/versions/1'
+            : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
               ? foundationPreviewContent
               : previewContent,
         ),

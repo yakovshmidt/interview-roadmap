@@ -43,11 +43,7 @@ function ReadingOnlyTopic({
   useDocumentTitle(`${material.title} | Interview Roadmap`);
 
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
-  const contentQuery = useTopicContentPreview(
-    material.trackKey,
-    material.topicKey,
-    material.version,
-  );
+  const contentQuery = useTopicContentPreview(material.trackKey, material.topicKey);
   const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
   const toItemCheckpointId = (itemId: string) => getScopedTopicCheckpointId(material.id, itemId);
   const topicCheckpoints =

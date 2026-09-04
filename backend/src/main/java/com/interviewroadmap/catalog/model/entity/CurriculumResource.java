@@ -24,7 +24,6 @@ public final class CurriculumResource {
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record MaterialFile(
       int schemaVersion,
-      int version,
       String id,
       String key,
       String title,

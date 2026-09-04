@@ -8,7 +8,6 @@ export type LearningMaterial = {
 export type ReadingOnlyMaterial = LearningMaterial & {
   readonly trackKey: string;
   readonly topicKey: string;
-  readonly version: number;
   readonly section: string;
   readonly next: {
     readonly title: string;
@@ -164,7 +163,6 @@ function readingOnlyMaterial(
     path: `/algorithms/${topicKey}`,
     trackKey: 'algorithms',
     topicKey,
-    version: 1,
     section,
     next: {
       title: nextTitle,
