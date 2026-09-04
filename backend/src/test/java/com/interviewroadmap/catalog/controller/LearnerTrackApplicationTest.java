@@ -1,0 +1,220 @@
+package com.interviewroadmap.catalog.controller;
+
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.interviewroadmap.identity.model.entity.AppUserStatus;
+import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
+import com.interviewroadmap.identity.security.ProvisionedOidcUser;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+@Testcontainers
+@SpringBootTest
+@ActiveProfiles("local")
+class LearnerTrackApplicationTest {
+
+  @Container @ServiceConnection
+  static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
+
+  private final JdbcTemplate jdbcTemplate;
+  private final MockMvc mockMvc;
+
+  @Autowired
+  LearnerTrackApplicationTest(JdbcTemplate jdbcTemplate, WebApplicationContext applicationContext) {
+    this.jdbcTemplate = jdbcTemplate;
+    this.mockMvc =
+        MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
+  }
+
+  @Test
+  void requiresAnActiveUserSession() throws Exception {
+    AuthenticatedUser pending = createUser("pending", AppUserStatus.PENDING);
+    AuthenticatedUser suspended = createUser("suspended", AppUserStatus.SUSPENDED);
+
+    mockMvc.perform(get("/api/v1/learn/tracks")).andExpect(status().isForbidden());
+    performList(pending).andExpect(status().isForbidden());
+    performList(suspended).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void returnsAnEmptyListWithoutAnActiveGrant() throws Exception {
+    AuthenticatedUser learner = createUser("no-grant", AppUserStatus.ACTIVE);
+    AuthenticatedUser anotherLearner = createUser("other-grant", AppUserStatus.ACTIVE);
+    grant(anotherLearner.id(), trackId("algorithms"), "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks").isArray())
+        .andExpect(jsonPath("$.tracks").isEmpty());
+  }
+
+  @Test
+  void returnsGrantedActiveTracksAndTopicsInGlobalOrder() throws Exception {
+    AuthenticatedUser learner = createUser("ordered", AppUserStatus.ACTIVE);
+    UUID trackId = trackId("algorithms");
+    grant(learner.id(), trackId, "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].key").value("algorithms"))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(14))
+        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("leetcode-problem-solving"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("time-complexity"))
+        .andExpect(jsonPath("$.tracks[0].topics[*].key", not(hasItem("strings"))));
+  }
+
+  @Test
+  void ignoresARevokedGrant() throws Exception {
+    AuthenticatedUser learner = createUser("revoked", AppUserStatus.ACTIVE);
+    grant(learner.id(), trackId("algorithms"), "REVOKED");
+
+    performList(learner).andExpect(status().isOk()).andExpect(jsonPath("$.tracks").isEmpty());
+  }
+
+  @Test
+  void returnsOnlyTheGrantedTrackAndItsActiveTopics() throws Exception {
+    AuthenticatedUser learner = createUser("java", AppUserStatus.ACTIVE);
+    UUID javaTrackId = createTrack("java-backend", "Java Backend", "ACTIVE", 2);
+    createTopic(javaTrackId, "spring", "Spring", "ACTIVE", 2);
+    createTopic(javaTrackId, "java-core", "Java Core", "ACTIVE", 1);
+    createTopic(javaTrackId, "jvm-internals", "JVM Internals", "COMING_SOON", 3);
+    grant(learner.id(), javaTrackId, "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].key").value("java-backend"))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(2))
+        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("java-core"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("spring"));
+  }
+
+  @Test
+  void ignoresAnUnavailableGrantedTrack() throws Exception {
+    AuthenticatedUser learner = createUser("unavailable", AppUserStatus.ACTIVE);
+    UUID trackId = createTrack("system-design", "System Design", "COMING_SOON", 3);
+    createTopic(trackId, "foundations", "Foundations", "ACTIVE", 1);
+    grant(learner.id(), trackId, "ACTIVE");
+
+    performList(learner).andExpect(status().isOk()).andExpect(jsonPath("$.tracks").isEmpty());
+  }
+
+  @Test
+  void exposesTheLearnerTrackContractInLocalOpenApi() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/learn/tracks'].get.operationId").value("listLearnerTracks"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/learn/tracks'].get.security[0].sessionCookie").isArray())
+        .andExpect(jsonPath("$.paths['/api/v1/learn/tracks'].get.responses['200']").exists())
+        .andExpect(jsonPath("$.components.schemas.TracksResponse").exists());
+  }
+
+  private org.springframework.test.web.servlet.ResultActions performList(AuthenticatedUser user)
+      throws Exception {
+    return mockMvc.perform(
+        get("/api/v1/learn/tracks").with(authentication(sessionAuthentication(user))));
+  }
+
+  private AuthenticatedUser createUser(String key, AppUserStatus status) {
+    UUID id =
+        jdbcTemplate.queryForObject(
+            """
+            insert into app_user (email, display_name, status)
+            values (?, ?, ?)
+            returning id
+            """,
+            UUID.class,
+            key + "-" + UUID.randomUUID() + "@example.com",
+            "Learner " + key,
+            status.name());
+    return new AuthenticatedUser(id, status);
+  }
+
+  private UUID createTrack(String key, String title, String availability, int position) {
+    return jdbcTemplate.queryForObject(
+        """
+        insert into track (key, title, availability, position)
+        values (?, ?, ?, ?)
+        returning id
+        """,
+        UUID.class,
+        key,
+        title,
+        availability,
+        position);
+  }
+
+  private void createTopic(
+      UUID trackId, String key, String title, String availability, int position) {
+    jdbcTemplate.update(
+        """
+        insert into topic (
+          track_id, key, title, description, availability, position,
+          resource_path, resource_sha256
+        ) values (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        trackId,
+        key,
+        title,
+        title + " summary",
+        availability,
+        position,
+        "curriculum/test/" + key + "/material.yaml",
+        "a".repeat(64));
+  }
+
+  private UUID trackId(String key) {
+    return jdbcTemplate.queryForObject("select id from track where key = ?", UUID.class, key);
+  }
+
+  private void grant(UUID userId, UUID trackId, String status) {
+    Instant grantedAt = Instant.parse("2026-09-04T12:00:00Z");
+    jdbcTemplate.update(
+        """
+        insert into track_grant (
+          user_id, track_id, status, granted_by, granted_at, revoked_at
+        ) values (?, ?, ?, ?, ?, ?)
+        """,
+        userId,
+        trackId,
+        status,
+        userId,
+        Timestamp.from(grantedAt),
+        "REVOKED".equals(status) ? Timestamp.from(grantedAt.plusSeconds(60)) : null);
+  }
+
+  private TestingAuthenticationToken sessionAuthentication(AuthenticatedUser user) {
+    OidcUser delegate = mock();
+    when(delegate.getAuthorities()).thenReturn(List.of());
+    ProvisionedOidcUser principal = new ProvisionedOidcUser(delegate, user);
+    return new TestingAuthenticationToken(principal, null, principal.getAuthorities());
+  }
+}

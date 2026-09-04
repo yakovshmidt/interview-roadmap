@@ -1,9 +1,13 @@
 package com.interviewroadmap.catalog.config;
 
+import com.interviewroadmap.catalog.mapper.TrackEntityMapper;
 import com.interviewroadmap.catalog.repository.TopicContentReferenceRepository;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
+import com.interviewroadmap.catalog.repository.TopicEntityRepository;
+import com.interviewroadmap.catalog.repository.TrackAccessRepository;
 import com.interviewroadmap.catalog.repository.TrackEntityRepository;
 import com.interviewroadmap.catalog.repository.TrackRepository;
+import com.interviewroadmap.catalog.service.LearnerTrackService;
 import com.interviewroadmap.catalog.service.TopicContentService;
 import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.catalog.service.TrackService;
@@ -13,6 +17,21 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 class CatalogServiceConfiguration {
+
+  @Bean
+  TrackEntityMapper trackEntityMapper() {
+    return new TrackEntityMapper();
+  }
+
+  @Bean
+  LearnerTrackService learnerTrackService(
+      TrackAccessRepository trackAccessRepository,
+      TrackEntityRepository trackEntityRepository,
+      TopicEntityRepository topicEntityRepository,
+      TrackEntityMapper trackEntityMapper) {
+    return new LearnerTrackService(
+        trackAccessRepository, trackEntityRepository, topicEntityRepository, trackEntityMapper);
+  }
 
   @Bean
   TopicContentValidator topicContentValidator() {
