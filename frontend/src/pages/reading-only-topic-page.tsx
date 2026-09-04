@@ -11,7 +11,11 @@ import {
   type ArticleHeading,
   extractMarkdownHeadings,
 } from '../features/content/markdown-headings';
-import { useTopicContentPreview } from '../features/content/topic-content-preview';
+import {
+  type TopicContentAccess,
+  TopicContentApiError,
+  useTopicContent,
+} from '../features/content/topic-content-preview';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
 import {
@@ -24,7 +28,11 @@ import { NotFoundPage } from './not-found-page';
 
 const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
 
-export function ReadingOnlyTopicPage() {
+export function ReadingOnlyTopicPage({
+  contentAccess = { kind: 'preview' },
+}: {
+  readonly contentAccess?: TopicContentAccess;
+}) {
   const { topicKey } = useParams();
   const material = readingOnlyMaterials.find((candidate) => candidate.topicKey === topicKey);
 
@@ -32,18 +40,21 @@ export function ReadingOnlyTopicPage() {
     return <NotFoundPage />;
   }
 
-  return <ReadingOnlyTopic material={material} />;
+  return <ReadingOnlyTopic material={material} contentAccess={contentAccess} />;
 }
 
 function ReadingOnlyTopic({
   material,
+  contentAccess,
 }: {
   readonly material: (typeof readingOnlyMaterials)[number];
+  readonly contentAccess: TopicContentAccess;
 }) {
   useDocumentTitle(`${material.title} | Interview Roadmap`);
 
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
-  const contentQuery = useTopicContentPreview(material.trackKey, material.topicKey);
+  const stateHeadingRef = useRef<HTMLHeadingElement>(null);
+  const contentQuery = useTopicContent(contentAccess, material.trackKey, material.topicKey);
   const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
   const toItemCheckpointId = (itemId: string) => getScopedTopicCheckpointId(material.id, itemId);
   const topicCheckpoints =
@@ -71,6 +82,12 @@ function ReadingOnlyTopic({
   }, [contentQuery.data]);
 
   useEffect(() => {
+    if (contentQuery.isError) {
+      window.requestAnimationFrame(() => stateHeadingRef.current?.focus());
+    }
+  }, [contentQuery.isError]);
+
+  useEffect(() => {
     if (contentQuery.data !== undefined) {
       setCompleted(topicCompletionCheckpointId, isTopicComplete);
     }
@@ -79,20 +96,36 @@ function ReadingOnlyTopic({
   if (contentQuery.isPending) {
     return (
       <main className="content-state" aria-busy="true">
-        <h1 tabIndex={-1}>Loading foundation article</h1>
+        <h1 ref={stateHeadingRef} tabIndex={-1}>
+          Loading foundation article
+        </h1>
         <p>Loading lesson content…</p>
       </main>
     );
   }
 
   if (contentQuery.isError) {
+    const inaccessible =
+      contentAccess.kind === 'learner' &&
+      contentQuery.error instanceof TopicContentApiError &&
+      contentQuery.error.status === 404;
     return (
       <main className="content-state" role="alert">
-        <h1 tabIndex={-1}>Foundation article unavailable</h1>
-        <p>Start the local backend with the local profile, then try again.</p>
-        <button type="button" onClick={() => void contentQuery.refetch()}>
-          Try again
-        </button>
+        <h1 ref={stateHeadingRef} tabIndex={-1}>
+          Foundation article unavailable
+        </h1>
+        <p>
+          {inaccessible
+            ? 'This topic is not available in your roadmap.'
+            : 'Lesson content could not be loaded. Try again.'}
+        </p>
+        {inaccessible ? (
+          <Link to="/">Return to your roadmap</Link>
+        ) : (
+          <button type="button" onClick={() => void contentQuery.refetch()}>
+            Try again
+          </button>
+        )}
       </main>
     );
   }
@@ -286,7 +319,7 @@ function ReadingOnlyTopic({
               Algorithms roadmap
             </span>
           </Link>
-          <Link to={material.next.path}>
+          <Link to={topicPath(material.next.path, contentAccess)}>
             <span>
               <small>Next topic</small>
               {material.next.title}
@@ -297,4 +330,11 @@ function ReadingOnlyTopic({
       </main>
     </>
   );
+}
+
+function topicPath(path: string, contentAccess: TopicContentAccess): string {
+  if (contentAccess.kind === 'preview' || !path.startsWith('/algorithms/')) {
+    return path;
+  }
+  return `/learn/algorithms/topics/${path.slice('/algorithms/'.length)}`;
 }

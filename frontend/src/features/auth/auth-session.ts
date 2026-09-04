@@ -121,6 +121,7 @@ export function useLogout() {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['admin'] });
       queryClient.removeQueries({ queryKey: ['tracks', 'mine'] });
+      queryClient.removeQueries({ queryKey: ['learner-content'] });
       queryClient.setQueryData(['session'], anonymousSession);
     },
   });

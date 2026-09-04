@@ -11,7 +11,11 @@ import {
   type ArticleHeading,
   createMarkdownHeadingExtractor,
 } from '../features/content/markdown-headings';
-import { useArraysAndListsContent } from '../features/content/topic-content-preview';
+import {
+  type TopicContentAccess,
+  TopicContentApiError,
+  useTopicContent,
+} from '../features/content/topic-content-preview';
 import { CurriculumNavigation } from '../features/curriculum/curriculum-navigation';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
@@ -24,14 +28,19 @@ import { useLocalProgress } from '../features/progress/use-local-progress';
 
 const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
 
-export function ArraysAndListsPage() {
+export function ArraysAndListsPage({
+  contentAccess = { kind: 'preview' },
+}: {
+  readonly contentAccess?: TopicContentAccess;
+}) {
   useDocumentTitle('Arrays & Lists | Interview Roadmap');
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const curriculumButtonRef = useRef<HTMLButtonElement>(null);
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const stateHeadingRef = useRef<HTMLHeadingElement>(null);
   const [isCurriculumOpen, setCurriculumOpen] = useState(false);
-  const contentQuery = useArraysAndListsContent();
+  const contentQuery = useTopicContent(contentAccess, 'algorithms', 'arrays-and-lists');
   const topicCheckpoints =
     contentQuery.data === undefined
       ? { all: [], required: [], optional: [] }
@@ -104,6 +113,12 @@ export function ArraysAndListsPage() {
   }, [contentQuery.data]);
 
   useEffect(() => {
+    if (contentQuery.isError) {
+      window.requestAnimationFrame(() => stateHeadingRef.current?.focus());
+    }
+  }, [contentQuery.isError]);
+
+  useEffect(() => {
     if (contentQuery.data !== undefined) {
       setCompleted(topicCompletionCheckpointId, isTopicComplete);
     }
@@ -112,23 +127,36 @@ export function ArraysAndListsPage() {
   if (contentQuery.isPending) {
     return (
       <main className="content-state" aria-busy="true">
-        <h1 tabIndex={-1}>Loading Arrays &amp; Lists</h1>
+        <h1 ref={stateHeadingRef} tabIndex={-1}>
+          Loading Arrays &amp; Lists
+        </h1>
         <p>Loading lesson content…</p>
       </main>
     );
   }
 
   if (contentQuery.isError) {
+    const inaccessible =
+      contentAccess.kind === 'learner' &&
+      contentQuery.error instanceof TopicContentApiError &&
+      contentQuery.error.status === 404;
     return (
       <main className="content-state" role="alert">
-        <h1 tabIndex={-1}>Arrays &amp; Lists unavailable</h1>
+        <h1 ref={stateHeadingRef} tabIndex={-1}>
+          Arrays &amp; Lists unavailable
+        </h1>
         <p>
-          Lesson content could not be loaded. Start the local backend with the local profile, then
-          try again.
+          {inaccessible
+            ? 'This topic is not available in your roadmap.'
+            : 'Lesson content could not be loaded. Try again.'}
         </p>
-        <button type="button" onClick={() => void contentQuery.refetch()}>
-          Try again
-        </button>
+        {inaccessible ? (
+          <Link to="/">Return to your roadmap</Link>
+        ) : (
+          <button type="button" onClick={() => void contentQuery.refetch()}>
+            Try again
+          </button>
+        )}
       </main>
     );
   }
@@ -358,7 +386,13 @@ export function ArraysAndListsPage() {
                 Algorithms roadmap
               </span>
             </Link>
-            <Link to="/algorithms/map">
+            <Link
+              to={
+                contentAccess.kind === 'learner'
+                  ? '/learn/algorithms/topics/map'
+                  : '/algorithms/map'
+              }
+            >
               <span>
                 <small>Next topic</small>
                 Map

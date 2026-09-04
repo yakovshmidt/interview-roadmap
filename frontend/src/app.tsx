@@ -170,6 +170,8 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
           {tracks.map((track) => (
             <section
               className="roadmap-group"
+              id={track.key}
+              tabIndex={-1}
               aria-labelledby={`track-${track.key}-title`}
               key={track.key}
             >
@@ -190,7 +192,7 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
                       id={checkpointId}
                       title={topic.title}
                       description={topic.summary}
-                      path={`/algorithms/${topic.key}`}
+                      path={`/learn/${track.key}/topics/${topic.key}`}
                       checked={completedIds.has(checkpointId)}
                       onCheckedChange={setCompleted}
                     />
