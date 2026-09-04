@@ -4,9 +4,7 @@ This guide is for manually maintaining the reviewed Algorithms curriculum before
 administrator content UI exists. The checked-in curriculum resources are the source of
 truth for article text and learner-facing metadata.
 
-The version-free layout below is the target accepted by ADR 0007. Until the catalogue refactor is
-merged, the checked-in `/v1` directories and version fields remain transitional implementation
-details and should not be extended.
+The version-free layout below implements the current resource model accepted by ADR 0007.
 
 ## File layout
 

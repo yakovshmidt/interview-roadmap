@@ -10,17 +10,23 @@ import jakarta.persistence.Table;
 import java.util.UUID;
 
 @Entity
-@Table(name = "learning_module")
-public class LearningTopicEntity {
+@Table(name = "topic")
+public class TopicEntity {
 
   @Id private UUID id;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "track_id", nullable = false)
-  private LearningTrackEntity track;
+  private TrackEntity track;
 
   @Column(name = "key", nullable = false)
   private String key;
 
-  protected LearningTopicEntity() {}
+  @Column(name = "resource_path", nullable = false)
+  private String contentReference;
+
+  @Column(name = "resource_sha256", nullable = false)
+  private String contentSha256;
+
+  protected TopicEntity() {}
 }

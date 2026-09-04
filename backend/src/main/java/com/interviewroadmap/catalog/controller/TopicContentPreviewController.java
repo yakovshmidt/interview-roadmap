@@ -14,7 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Profile("local & !production")
 @RestController
-@RequestMapping("/api/v1/preview/tracks/{trackKey}/topics/{topicKey}/versions/{versionNumber}")
+@RequestMapping("/api/v1/preview/tracks/{trackKey}/topics/{topicKey}")
 public class TopicContentPreviewController {
 
   private final TopicContentService topicContentService;
@@ -28,12 +28,10 @@ public class TopicContentPreviewController {
 
   @GetMapping
   public TopicContentPreviewResponse getTopicContent(
-      @PathVariable String trackKey,
-      @PathVariable String topicKey,
-      @PathVariable int versionNumber) {
+      @PathVariable String trackKey, @PathVariable String topicKey) {
     try {
       return topicContentService
-          .findContent(trackKey, topicKey, versionNumber)
+          .findContent(trackKey, topicKey)
           .map(responseMapper::toResponse)
           .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     } catch (InvalidTopicContentLookupException exception) {

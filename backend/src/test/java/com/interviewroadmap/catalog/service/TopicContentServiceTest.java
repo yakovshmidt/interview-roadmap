@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.interviewroadmap.catalog.model.entity.TopicArticle;
 import com.interviewroadmap.catalog.model.entity.TopicContent;
-import com.interviewroadmap.catalog.model.entity.TopicContentVersion;
+import com.interviewroadmap.catalog.model.entity.TopicContentReference;
 import com.interviewroadmap.catalog.model.entity.TopicQuiz;
+import com.interviewroadmap.catalog.repository.TopicContentReferenceRepository;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
-import com.interviewroadmap.catalog.repository.TopicContentVersionRepository;
 import com.interviewroadmap.catalog.validator.TopicContentValidator;
 import java.util.List;
 import java.util.Optional;
@@ -17,58 +17,57 @@ import org.junit.jupiter.api.Test;
 class TopicContentServiceTest {
 
   private static final String CONTENT_REFERENCE =
-      "curriculum/algorithms/arrays-and-lists/v1/material.yaml";
+      "curriculum/algorithms/arrays-and-lists/material.yaml";
   private static final String CONTENT_SHA256 = "a".repeat(64);
 
   @Test
-  void validatesAndLoadsTheRequestedContentVersion() {
+  void validatesAndLoadsTheRequestedContentReference() {
     TopicContent content = content();
-    TopicContentVersion version = validVersion();
-    TopicContentRepository repository = requestedVersion -> content;
-    TopicContentVersionRepository versionRepository = (track, topic, number) -> Optional.empty();
+    TopicContentReference reference = validReference();
+    TopicContentRepository repository = requestedReference -> content;
+    TopicContentReferenceRepository referenceRepository = (track, topic) -> Optional.empty();
     TopicContentService service =
-        new TopicContentService(repository, versionRepository, new TopicContentValidator());
+        new TopicContentService(repository, referenceRepository, new TopicContentValidator());
 
-    assertThat(service.getContent(version)).isSameAs(content);
+    assertThat(service.getContent(reference)).isSameAs(content);
   }
 
   @Test
-  void resolvesAndLoadsAnExactContentVersion() {
+  void resolvesAndLoadsTopicContent() {
     TopicContent content = content();
-    TopicContentVersion version = validVersion();
-    TopicContentRepository repository = requestedVersion -> content;
-    TopicContentVersionRepository versionRepository =
-        (track, topic, number) -> Optional.of(version);
+    TopicContentReference reference = validReference();
+    TopicContentRepository repository = requestedReference -> content;
+    TopicContentReferenceRepository referenceRepository = (track, topic) -> Optional.of(reference);
     TopicContentService service =
-        new TopicContentService(repository, versionRepository, new TopicContentValidator());
+        new TopicContentService(repository, referenceRepository, new TopicContentValidator());
 
-    assertThat(service.findContent("algorithms", "arrays-and-lists", 1)).containsSame(content);
+    assertThat(service.findContent("algorithms", "arrays-and-lists")).containsSame(content);
   }
 
   @Test
-  void returnsEmptyWhenTheRequestedContentVersionDoesNotExist() {
+  void returnsEmptyWhenTheRequestedTopicDoesNotExist() {
     TopicContentRepository repository =
         ignored -> {
-          throw new AssertionError("Content repository must not be called for a missing version");
+          throw new AssertionError("Content repository must not be called for a missing topic");
         };
-    TopicContentVersionRepository versionRepository = (track, topic, number) -> Optional.empty();
+    TopicContentReferenceRepository versionRepository = (track, topic) -> Optional.empty();
     TopicContentService service =
         new TopicContentService(repository, versionRepository, new TopicContentValidator());
 
-    assertThat(service.findContent("algorithms", "arrays-and-lists", 2)).isEmpty();
+    assertThat(service.findContent("algorithms", "arrays-and-lists")).isEmpty();
   }
 
   @Test
-  void rejectsInvalidLookupBeforeCallingTheVersionRepository() {
+  void rejectsInvalidLookupBeforeCallingTheReferenceRepository() {
     TopicContentRepository repository = ignored -> content();
-    TopicContentVersionRepository versionRepository =
-        (track, topic, number) -> {
-          throw new AssertionError("Version repository must not be called for invalid input");
+    TopicContentReferenceRepository versionRepository =
+        (track, topic) -> {
+          throw new AssertionError("Reference repository must not be called for invalid input");
         };
     TopicContentService service =
         new TopicContentService(repository, versionRepository, new TopicContentValidator());
 
-    assertThatThrownBy(() -> service.findContent("Algorithms", "arrays-and-lists", 1))
+    assertThatThrownBy(() -> service.findContent("Algorithms", "arrays-and-lists"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("keys are invalid");
   }
@@ -79,32 +78,27 @@ class TopicContentServiceTest {
         ignored -> {
           throw new AssertionError("Repository must not be called for invalid content");
         };
-    TopicContentVersionRepository versionRepository = (track, topic, number) -> Optional.empty();
+    TopicContentReferenceRepository versionRepository = (track, topic) -> Optional.empty();
     TopicContentService service =
         new TopicContentService(repository, versionRepository, new TopicContentValidator());
-    TopicContentVersion invalidVersion =
-        new TopicContentVersion(
-            "Algorithms", "arrays-and-lists", 1, CONTENT_REFERENCE, CONTENT_SHA256);
+    TopicContentReference invalidReference =
+        new TopicContentReference(
+            "Algorithms", "arrays-and-lists", CONTENT_REFERENCE, CONTENT_SHA256);
 
-    assertThatThrownBy(() -> service.getContent(invalidVersion))
+    assertThatThrownBy(() -> service.getContent(invalidReference))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("keys are invalid");
   }
 
-  private TopicContentVersion validVersion() {
-    return new TopicContentVersion(
-        "algorithms", "arrays-and-lists", 1, CONTENT_REFERENCE, CONTENT_SHA256);
+  private TopicContentReference validReference() {
+    return new TopicContentReference(
+        "algorithms", "arrays-and-lists", CONTENT_REFERENCE, CONTENT_SHA256);
   }
 
   private TopicContent content() {
     TopicArticle article =
         new TopicArticle(
-            "algorithms",
-            "arrays-and-lists",
-            1,
-            "Arrays & Lists",
-            "Learn the trade-offs.",
-            "Article");
+            "algorithms", "arrays-and-lists", "Arrays & Lists", "Learn the trade-offs.", "Article");
     return new TopicContent(
         article,
         List.of(),

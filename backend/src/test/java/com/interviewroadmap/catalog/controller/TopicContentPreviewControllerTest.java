@@ -12,8 +12,8 @@ import com.interviewroadmap.catalog.model.entity.TopicProblem;
 import com.interviewroadmap.catalog.model.entity.TopicQuiz;
 import com.interviewroadmap.catalog.model.entity.TopicQuizQuestion;
 import com.interviewroadmap.catalog.model.entity.TopicResource;
+import com.interviewroadmap.catalog.repository.TopicContentReferenceRepository;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
-import com.interviewroadmap.catalog.repository.TopicContentVersionRepository;
 import com.interviewroadmap.catalog.service.TopicContentService;
 import com.interviewroadmap.catalog.validator.TopicContentValidator;
 import java.util.List;
@@ -28,14 +28,13 @@ class TopicContentPreviewControllerTest {
 
   @Test
   void returnsTheSelectedLocalPreviewContent() throws Exception {
-    TopicContentVersionRepository versionRepository =
-        (trackKey, topicKey, versionNumber) ->
+    TopicContentReferenceRepository versionRepository =
+        (trackKey, topicKey) ->
             Optional.of(
-                new com.interviewroadmap.catalog.model.entity.TopicContentVersion(
+                new com.interviewroadmap.catalog.model.entity.TopicContentReference(
                     trackKey,
                     topicKey,
-                    versionNumber,
-                    "curriculum/algorithms/arrays-and-lists/v1/material.yaml",
+                    "curriculum/algorithms/arrays-and-lists/material.yaml",
                     "a".repeat(64)));
     TopicContentRepository contentRepository = version -> previewContent();
     MockMvc mockMvc =
@@ -47,7 +46,7 @@ class TopicContentPreviewControllerTest {
             .build();
 
     mockMvc
-        .perform(get("/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1"))
+        .perform(get("/api/v1/preview/tracks/algorithms/topics/arrays-and-lists"))
         .andExpect(status().isOk())
         .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
         .andExpect(
@@ -102,9 +101,8 @@ class TopicContentPreviewControllerTest {
   }
 
   @Test
-  void returnsNotFoundWhenTheVersionDoesNotExist() throws Exception {
-    TopicContentVersionRepository versionRepository =
-        (trackKey, topicKey, versionNumber) -> Optional.empty();
+  void returnsNotFoundWhenTheTopicDoesNotExist() throws Exception {
+    TopicContentReferenceRepository versionRepository = (trackKey, topicKey) -> Optional.empty();
     TopicContentRepository contentRepository = version -> previewContent();
     MockMvc mockMvc =
         MockMvcBuilders.standaloneSetup(
@@ -115,20 +113,19 @@ class TopicContentPreviewControllerTest {
             .build();
 
     mockMvc
-        .perform(get("/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/2"))
+        .perform(get("/api/v1/preview/tracks/algorithms/topics/arrays-and-lists"))
         .andExpect(status().isNotFound());
   }
 
   @Test
   void returnsNullSectionsForAReadingOnlyMaterial() throws Exception {
-    TopicContentVersionRepository versionRepository =
-        (trackKey, topicKey, versionNumber) ->
+    TopicContentReferenceRepository versionRepository =
+        (trackKey, topicKey) ->
             Optional.of(
-                new com.interviewroadmap.catalog.model.entity.TopicContentVersion(
+                new com.interviewroadmap.catalog.model.entity.TopicContentReference(
                     trackKey,
                     topicKey,
-                    versionNumber,
-                    "curriculum/algorithms/leetcode-problem-solving/v1/material.yaml",
+                    "curriculum/algorithms/leetcode-problem-solving/material.yaml",
                     "a".repeat(64)));
     TopicContentRepository contentRepository =
         version ->
@@ -136,7 +133,6 @@ class TopicContentPreviewControllerTest {
                 new TopicArticle(
                     "algorithms",
                     "leetcode-problem-solving",
-                    1,
                     "How to solve LeetCode problems effectively",
                     "A repeatable problem-solving process.",
                     "# Article"),
@@ -153,8 +149,7 @@ class TopicContentPreviewControllerTest {
             .build();
 
     mockMvc
-        .perform(
-            get("/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving/versions/1"))
+        .perform(get("/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving"))
         .andExpect(status().isOk())
         .andExpect(
             content()
@@ -177,8 +172,7 @@ class TopicContentPreviewControllerTest {
 
   @Test
   void returnsBadRequestForInvalidPathVariables() throws Exception {
-    TopicContentVersionRepository versionRepository =
-        (trackKey, topicKey, versionNumber) -> Optional.empty();
+    TopicContentReferenceRepository versionRepository = (trackKey, topicKey) -> Optional.empty();
     TopicContentRepository contentRepository = version -> previewContent();
     MockMvc mockMvc =
         MockMvcBuilders.standaloneSetup(
@@ -189,10 +183,7 @@ class TopicContentPreviewControllerTest {
             .build();
 
     mockMvc
-        .perform(get("/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/0"))
-        .andExpect(status().isBadRequest());
-    mockMvc
-        .perform(get("/api/v1/preview/tracks/not_valid/topics/arrays-and-lists/versions/1"))
+        .perform(get("/api/v1/preview/tracks/not_valid/topics/arrays-and-lists"))
         .andExpect(status().isBadRequest());
   }
 
@@ -201,7 +192,6 @@ class TopicContentPreviewControllerTest {
         new TopicArticle(
             "algorithms",
             "arrays-and-lists",
-            1,
             "Arrays & Lists",
             "Compare their trade-offs.",
             "# Arrays"),

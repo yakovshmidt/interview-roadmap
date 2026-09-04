@@ -38,10 +38,6 @@ public class TrackGrantEntity {
   @Column(name = "revoked_at")
   private Instant revokedAt;
 
-  @Nullable
-  @Column(name = "expires_at")
-  private Instant expiresAt;
-
   protected TrackGrantEntity() {}
 
   public static TrackGrantEntity manual(

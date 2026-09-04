@@ -1,156 +1,38 @@
-with module_catalog (
-  key, title, description, position, resource_path, resource_sha256
+with topic_catalog (
+  key, title, description, availability, position, resource_path, resource_sha256
 ) as (
   values
-    (
-      'leetcode-problem-solving',
-      'How to Solve LeetCode Problems Effectively',
-      'Use a repeatable framework to understand, plan, code, debug, and review coding interview problems.',
-      1,
-      'curriculum/algorithms/leetcode-problem-solving/v1/material.yaml',
-      'ec4ecb00130ee412be28ab99f03f5b4803e3eee05df582fc0fe645b31d772475'
-    ),
-    (
-      'time-complexity',
-      'Time Complexity and Big O Notation',
-      'Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.',
-      2,
-      'curriculum/algorithms/time-complexity/v1/material.yaml',
-      'ce65dbfdd18e1b5791afbf50f266470ab342a4cb8f9b8070a073ef9e99db8805'
-    ),
-    (
-      'space-complexity',
-      'Space Complexity',
-      'Measure an algorithm''s memory usage and reason about auxiliary space and time-space trade-offs.',
-      3,
-      'curriculum/algorithms/space-complexity/v1/material.yaml',
-      'b60b29caa20ee05f74d7f9519c0301db5e4d32d10bd3b4d08e13f370d4935afd'
-    ),
-    (
-      'coding-mocks',
-      'Coding Mocks',
-      'Run realistic two-way coding mocks and practise both the interviewer and interviewee roles.',
-      4,
-      'curriculum/algorithms/coding-mocks/v1/material.yaml',
-      '40eb92b71d76555a1035e57fab20a1b6de8b0229a04e94be435c3ceadf34a70a'
-    ),
-    (
-      'arrays-and-lists',
-      'Arrays & Lists',
-      'Learn the trade-offs between arrays and linked lists before practising their common interview problems.',
-      5,
-      'curriculum/algorithms/arrays-and-lists/v1/material.yaml',
-      'dce3fb7e867fbf91745927ff03166e1b82a41cbb9323d4b76a038e4ff5bab380'
-    ),
-    (
-      'map',
-      'Map',
-      'Understand map implementations, their complexity, and the interview patterns built on key-value lookup.',
-      6,
-      'curriculum/algorithms/map/v1/material.yaml',
-      'a84d46a724e6d4b4cba0af866466d18e4f199b3d153339d742513589836fb015'
-    ),
-    (
-      'stack-and-queue',
-      'Stack and Queue',
-      'Learn stacks, queues, deques, and the monotonic structures used in common interview patterns.',
-      7,
-      'curriculum/algorithms/stack-and-queue/v1/material.yaml',
-      'd644752da0f253f60dbd82c843afbac5bdaacf7002e7d6d226a31edace1e72ee'
-    ),
-    (
-      'heap-priority-queue',
-      'Heap (Priority Queue)',
-      'Use min-heaps and max-heaps to maintain priority and retrieve extreme values efficiently.',
-      8,
-      'curriculum/algorithms/heap-priority-queue/v1/material.yaml',
-      '4e64fa8d190760e27f31c41bb49091a19724fdf32494a4e67433af3ae16ab4ac'
-    ),
-    (
-      'trees',
-      'Trees',
-      'Explore tree structure, DFS and BFS traversals, binary search trees, and their complexity.',
-      9,
-      'curriculum/algorithms/trees/v1/material.yaml',
-      'e8799d7d588112ee4e7fdffffe0d10585de6de01dc825bd74d6d06853bcbdaa1'
-    ),
-    (
-      'graphs',
-      'Graphs',
-      'Represent and traverse graphs, find shortest paths, order dependencies, and detect cycles.',
-      10,
-      'curriculum/algorithms/graphs/v1/material.yaml',
-      '41668dd648daffad37d534e325c309d1d341c0a1d64ea65efb44628fa25949b6'
-    ),
-    (
-      'tries',
-      'Tries (Prefix Trees)',
-      'Build prefix trees for efficient word insertion, lookup, deletion, and prefix search.',
-      11,
-      'curriculum/algorithms/tries/v1/material.yaml',
-      '10fc594a08afeb2af0415e06a482350d9e68503c6cdf1d03293a2b2ce5721cb5'
-    ),
-    (
-      'strings',
-      'Strings',
-      'This topic is planned and will be added when its learning material is ready.',
-      12,
-      'curriculum/algorithms/strings/v1/material.yaml',
-      'b039768978d5ece323233c60c05a06d2eea87dcec8002f3d75355bf875c19050'
-    ),
-    (
-      'backtracking',
-      'Backtracking',
-      'Explore choices systematically with choose, explore, unchoose, and early pruning.',
-      13,
-      'curriculum/algorithms/backtracking/v1/material.yaml',
-      '55659d8c3d0ad936e688a435395a031c69ea68f990a272262c750fb800c21676'
-    ),
-    (
-      'greedy',
-      'Greedy',
-      'Recognize when locally optimal choices produce a globally optimal solution.',
-      14,
-      'curriculum/algorithms/greedy/v1/material.yaml',
-      'd09df8fc915ceb6d8cc1d5c3cf524fba7c8103b0ae48dc438a96e90afea5c2a3'
-    ),
-    (
-      'dynamic-programming',
-      'Dynamic Programming (optional)',
-      'Solve overlapping subproblems once and reuse their results across common dynamic-programming patterns.',
-      15,
-      'curriculum/algorithms/dynamic-programming/v1/material.yaml',
-      '2ef20ed637075958b3bf647df1bca546474e8b44bb8d61f87972b195f4863b06'
-    )
+    ('leetcode-problem-solving', 'How to Solve LeetCode Problems Effectively', 'Use a repeatable framework to understand, plan, code, debug, and review coding interview problems.', 'ACTIVE', 1, 'curriculum/algorithms/leetcode-problem-solving/material.yaml', '23014e3a000686cacce2e5b6f1030a370c6872d81a85e45cc040818f54439087'),
+    ('time-complexity', 'Time Complexity and Big O Notation', 'Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.', 'ACTIVE', 2, 'curriculum/algorithms/time-complexity/material.yaml', '82d90546c4fbe630ea28607845db4909391192ec61e0e5372671220671dbef19'),
+    ('space-complexity', 'Space Complexity', 'Measure an algorithm''s memory usage and reason about auxiliary space and time-space trade-offs.', 'ACTIVE', 3, 'curriculum/algorithms/space-complexity/material.yaml', '486a99868ba5b1a53ae7a3f5d396deb1367eadcad6d7dac799a199f2b03aa731'),
+    ('coding-mocks', 'Coding Mocks', 'Run realistic two-way coding mocks and practise both the interviewer and interviewee roles.', 'ACTIVE', 4, 'curriculum/algorithms/coding-mocks/material.yaml', 'edc7790631a23f2b0e8319e055a39b395dbec7d51cf41f22a971376377084b32'),
+    ('arrays-and-lists', 'Arrays & Lists', 'Learn the trade-offs between arrays and linked lists before practising their common interview problems.', 'ACTIVE', 5, 'curriculum/algorithms/arrays-and-lists/material.yaml', '7af51de185c76370dbefed636c850934adfa6c0d1555d76c44486fe4e8bfc92b'),
+    ('map', 'Map', 'Understand map implementations, their complexity, and the interview patterns built on key-value lookup.', 'ACTIVE', 6, 'curriculum/algorithms/map/material.yaml', '54b9f013d287cbd95abf3e3a10bad51c2fddf8b1b29b78590c7be0a981e810a6'),
+    ('stack-and-queue', 'Stack and Queue', 'Learn stacks, queues, deques, and the monotonic structures used in common interview patterns.', 'ACTIVE', 7, 'curriculum/algorithms/stack-and-queue/material.yaml', 'afe976851c8ddddb8a68e65f937b2e4f4912eaadc71f9c1c6c87eb48be895813'),
+    ('heap-priority-queue', 'Heap (Priority Queue)', 'Use min-heaps and max-heaps to maintain priority and retrieve extreme values efficiently.', 'ACTIVE', 8, 'curriculum/algorithms/heap-priority-queue/material.yaml', 'c73e8e617252ad51e8ed6b03ccddf6fd74ae9dd59a135305549b8eff2f280c83'),
+    ('trees', 'Trees', 'Explore tree structure, DFS and BFS traversals, binary search trees, and their complexity.', 'ACTIVE', 9, 'curriculum/algorithms/trees/material.yaml', '230a1585c9adf491878764e929dea3f472f54d3c30219943f9833e4915af7e55'),
+    ('graphs', 'Graphs', 'Represent and traverse graphs, find shortest paths, order dependencies, and detect cycles.', 'ACTIVE', 10, 'curriculum/algorithms/graphs/material.yaml', '4377edd7cb5044c9b7f79fe9edcf5e48b7ddabd434cfb19c8141acf435aca06e'),
+    ('tries', 'Tries (Prefix Trees)', 'Build prefix trees for efficient word insertion, lookup, deletion, and prefix search.', 'ACTIVE', 11, 'curriculum/algorithms/tries/material.yaml', '9e77543aef3b4589db865c7694f075449f6379b4b8b677b9ec4ae40bf2b56876'),
+    ('strings', 'Strings', 'This topic is planned and will be added when its learning material is ready.', 'COMING_SOON', 12, 'curriculum/algorithms/strings/material.yaml', '087f419ed7e2fe687ebf9c9cbc0a41e4b447cf4d426ba752d267a4597bc6ff63'),
+    ('backtracking', 'Backtracking', 'Explore choices systematically with choose, explore, unchoose, and early pruning.', 'ACTIVE', 13, 'curriculum/algorithms/backtracking/material.yaml', 'd5d7c773e891926ea02723e115e60c588be5748860df532edcce3f0de405351d'),
+    ('greedy', 'Greedy', 'Recognize when locally optimal choices produce a globally optimal solution.', 'ACTIVE', 14, 'curriculum/algorithms/greedy/material.yaml', 'b6490a37161bc6eefec062be192bfe9b597aa00d9924de6a0ae4cc5bd0ff6895'),
+    ('dynamic-programming', 'Dynamic Programming (optional)', 'Solve overlapping subproblems once and reuse their results across common dynamic-programming patterns.', 'ACTIVE', 15, 'curriculum/algorithms/dynamic-programming/material.yaml', 'c2f8d120eeffda3d811ec70c727bf0d0113a619603359ab4156d5575a5dd8e56')
 ), algorithms_track as (
-  insert into learning_track (
-    key, title, kind, availability, position, visible_in_selector
-  ) values (
-    'algorithms', 'Algorithms', 'CURRICULUM', 'ACTIVE', 1, true
-  )
+  insert into track (key, title, availability, position)
+  values ('algorithms', 'Algorithms', 'ACTIVE', 1)
   returning id
-), algorithm_modules as (
-  insert into learning_module (
-    track_id, key, title, description, position
-  )
-  select
-    algorithms_track.id,
-    module_catalog.key,
-    module_catalog.title,
-    module_catalog.description,
-    module_catalog.position
-  from algorithms_track
-  cross join module_catalog
-  returning id, key
 )
-insert into learning_module_version (
-  module_id, version_number, status, resource_path, resource_sha256
+insert into topic (
+  track_id, key, title, description, availability, position, resource_path, resource_sha256
 )
 select
-  algorithm_modules.id,
-  1,
-  'DRAFT',
-  module_catalog.resource_path,
-  module_catalog.resource_sha256
-from algorithm_modules
-join module_catalog using (key);
+  algorithms_track.id,
+  topic_catalog.key,
+  topic_catalog.title,
+  topic_catalog.description,
+  topic_catalog.availability,
+  topic_catalog.position,
+  topic_catalog.resource_path,
+  topic_catalog.resource_sha256
+from algorithms_track
+cross join topic_catalog;

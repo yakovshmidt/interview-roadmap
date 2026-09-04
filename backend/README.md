@@ -24,7 +24,7 @@ docker compose -f ../compose.yaml down
 ```
 
 `postgres-data` persists between restarts. Flyway applies the checked-in schema migrations
-and the draft Algorithms catalogue reference when Spring Boot starts. To intentionally
+and the Algorithms catalogue seed when Spring Boot starts. To intentionally
 remove local database data, run
 `docker compose -f ../compose.yaml down --volumes`.
 
@@ -43,7 +43,7 @@ The health endpoint is available at `http://localhost:8080/actuator/health`.
 With the local-only `local` profile, the reviewed Arrays & Lists content is available at:
 
 ```text
-http://localhost:8080/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1
+http://localhost:8080/api/v1/preview/tracks/algorithms/topics/arrays-and-lists
 ```
 
 This route deliberately does not exist without the `local` profile. That profile binds the local
@@ -60,5 +60,4 @@ container through Testcontainers.
 ./gradlew spotlessCheck check bootJar
 ```
 
-The backend now connects to PostgreSQL and applies the catalogue schema through Flyway.
-Authentication and HTTP product APIs remain separate reviewable slices.
+The backend connects to PostgreSQL and applies the catalogue schema through Flyway.

@@ -25,12 +25,7 @@ public final class TopicContentResourceMapper {
       @Nullable String outroMarkdown) {
     TopicArticle article =
         new TopicArticle(
-            trackKey,
-            material.key(),
-            material.version(),
-            material.title(),
-            material.summary(),
-            articleMarkdown);
+            trackKey, material.key(), material.title(), material.summary(), articleMarkdown);
     return new TopicContent(
         article,
         material.items().stream()

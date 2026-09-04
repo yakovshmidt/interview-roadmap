@@ -71,7 +71,7 @@ class InterviewRoadmapApplicationTest {
                         URI.create(
                             "http://localhost:"
                                 + healthEndpoint.getPort()
-                                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists/versions/1"))
+                                + "/api/v1/preview/tracks/algorithms/topics/arrays-and-lists"))
                     .GET()
                     .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -84,14 +84,11 @@ class InterviewRoadmapApplicationTest {
     List<SeededResource> seededResources =
         jdbcTemplate.query(
             """
-            select version.resource_path, version.resource_sha256
-            from learning_module_version version
-            join learning_module module on module.id = version.module_id
-            join learning_track track on track.id = module.track_id
+            select topic.resource_path, topic.resource_sha256
+            from topic
+            join track on track.id = topic.track_id
             where track.key = 'algorithms'
-              and version.version_number = 1
-              and version.status = 'DRAFT'
-            order by module.position
+            order by topic.position
             """,
             (resultSet, rowNumber) ->
                 new SeededResource(
@@ -106,49 +103,42 @@ class InterviewRoadmapApplicationTest {
     UUID trackId =
         jdbcTemplate.queryForObject(
             """
-            insert into learning_track (key, title, kind, availability, position)
-            values ('test-algorithms', 'Test Algorithms', 'CURRICULUM', 'ACTIVE', 1)
+            insert into track (key, title, availability, position)
+            values ('test-algorithms', 'Test Algorithms', 'ACTIVE', 2)
             returning id
             """,
             UUID.class);
 
     assertThat(trackId).isNotNull();
-    UUID moduleId =
-        jdbcTemplate.queryForObject(
-            """
-            insert into learning_module (track_id, key, title, description, position)
-            values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 1)
-            returning id
-            """,
-            UUID.class,
-            trackId);
-
-    assertThat(moduleId).isNotNull();
     assertThatThrownBy(
             () ->
                 jdbcTemplate.update(
                     """
-                    insert into learning_module_version (
-                      module_id, version_number, status, resource_path, resource_sha256
-                    ) values (?, 1, 'DRAFT', 'curriculum/../application.yml', ?)
+                    insert into topic (
+                      track_id, key, title, description, availability, position,
+                      resource_path, resource_sha256
+                    ) values (?, 'unsafe-topic', 'Unsafe', 'Unsafe path', 'ACTIVE', 1,
+                      'curriculum/../application.yml', ?)
                     """,
-                    moduleId,
+                    trackId,
                     "a".repeat(64)))
         .isInstanceOf(DataIntegrityViolationException.class);
 
-    UUID versionId =
+    UUID topicId =
         jdbcTemplate.queryForObject(
             """
-            insert into learning_module_version (
-              module_id, version_number, status, resource_path, resource_sha256
-            ) values (?, 1, 'DRAFT', 'curriculum/algorithms/arrays-and-lists/v1/material.yaml', ?)
+            insert into topic (
+              track_id, key, title, description, availability, position,
+              resource_path, resource_sha256
+            ) values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 'ACTIVE', 1,
+              'curriculum/test-algorithms/arrays-and-lists/material.yaml', ?)
             returning id
             """,
             UUID.class,
-            moduleId,
+            trackId,
             "a".repeat(64));
 
-    assertThat(versionId).isNotNull();
+    assertThat(topicId).isNotNull();
   }
 
   @Test
@@ -224,8 +214,8 @@ class InterviewRoadmapApplicationTest {
   }
 
   @Test
-  void loadsTheSeededTopicContentByExactVersion() {
-    assertThat(topicContentService.findContent("algorithms", "leetcode-problem-solving", 1))
+  void loadsTheSeededTopicContent() {
+    assertThat(topicContentService.findContent("algorithms", "leetcode-problem-solving"))
         .hasValueSatisfying(
             content -> {
               assertThat(content.article().title())
@@ -235,14 +225,14 @@ class InterviewRoadmapApplicationTest {
               assertThat(content.outroMarkdown()).isNull();
               assertThat(content.resources()).isEmpty();
             });
-    assertThat(topicContentService.findContent("algorithms", "arrays-and-lists", 1))
+    assertThat(topicContentService.findContent("algorithms", "arrays-and-lists"))
         .hasValueSatisfying(
             content -> {
               assertThat(content.article().title()).isEqualTo("Arrays & Lists");
               assertThat(content.problems()).hasSize(19);
               assertThat(content.quiz().questions()).hasSize(4);
             });
-    assertThat(topicContentService.findContent("algorithms", "arrays-and-lists", 2)).isEmpty();
+    assertThat(topicContentService.findContent("algorithms", "unknown-topic")).isEmpty();
   }
 
   private String sha256ClassPathResource(String path) throws IOException, NoSuchAlgorithmException {

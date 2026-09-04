@@ -26,17 +26,16 @@ class CurriculumResourcesTest {
   void includesTheReviewedAlgorithmsCurriculum() throws IOException {
     Map<String, Object> track = readYaml("curriculum/algorithms/track.yaml");
     Map<String, Object> foundation =
-        readYaml("curriculum/algorithms/leetcode-problem-solving/v1/material.yaml");
-    Map<String, Object> material =
-        readYaml("curriculum/algorithms/arrays-and-lists/v1/material.yaml");
-    Map<String, Object> quiz = readYaml("curriculum/algorithms/arrays-and-lists/v1/quiz.yaml");
+        readYaml("curriculum/algorithms/leetcode-problem-solving/material.yaml");
+    Map<String, Object> material = readYaml("curriculum/algorithms/arrays-and-lists/material.yaml");
+    Map<String, Object> quiz = readYaml("curriculum/algorithms/arrays-and-lists/quiz.yaml");
 
     assertThat(track).containsEntry("schemaVersion", 1).containsEntry("key", "algorithms");
     List<Map<String, Object>> materials = maps(track.get("materials"));
     assertThat(materials).hasSize(15);
     assertThat(materials.getFirst())
         .containsEntry("key", "leetcode-problem-solving")
-        .containsEntry("path", "leetcode-problem-solving/v1/material.yaml")
+        .containsEntry("path", "leetcode-problem-solving/material.yaml")
         .containsEntry("position", 1);
     assertThat(materials)
         .extracting(materialReference -> materialReference.get("key"))
@@ -58,9 +57,9 @@ class CurriculumResourcesTest {
     String catalogueSeed = readText("db/migration/V2__seed_algorithms_resource_catalogue.sql");
     for (Map<String, Object> materialReference : materials) {
       String materialPath = "curriculum/algorithms/" + materialReference.get("path");
-      String expectedSeedEntry =
-          "'" + materialPath + "',\n      '" + sha256(readText(materialPath)) + "'";
-      assertThat(catalogueSeed).contains(expectedSeedEntry);
+      assertThat(catalogueSeed)
+          .contains("'" + materialPath + "'")
+          .contains("'" + sha256(readText(materialPath)) + "'");
     }
     List<String> importedArticleKeys =
         List.of(
@@ -89,11 +88,11 @@ class CurriculumResourcesTest {
     Map<String, Integer> structuredResourceCounts = Map.of("graphs", 3, "time-complexity", 5);
     for (String key : importedArticleKeys) {
       Map<String, Object> importedMaterial =
-          readYaml("curriculum/algorithms/" + key + "/v1/material.yaml");
+          readYaml("curriculum/algorithms/" + key + "/material.yaml");
       assertThat(importedMaterial)
           .containsEntry("key", key)
           .containsEntry("articlePath", "article.md");
-      assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
+      assertThat(readText("curriculum/algorithms/" + key + "/article.md"))
           .doesNotContain("Coming soon")
           .hasSizeGreaterThan(500);
 
@@ -110,7 +109,7 @@ class CurriculumResourcesTest {
         assertThat(structuredProblems)
             .extracting(problem -> problem.get("requirement"))
             .allMatch(Set.of("REQUIRED", "OPTIONAL")::contains);
-        assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
+        assertThat(readText("curriculum/algorithms/" + key + "/article.md"))
             .doesNotContain("Practice Problems");
       }
 
@@ -133,27 +132,25 @@ class CurriculumResourcesTest {
         assertThat(structuredResources)
             .extracting(resource -> resource.get("completionPolicy"))
             .containsOnly("MANUAL");
-        assertThat(readText("curriculum/algorithms/" + key + "/v1/article.md"))
+        assertThat(readText("curriculum/algorithms/" + key + "/article.md"))
             .doesNotContain("Extra Materials");
       }
     }
-    assertThat(readText("curriculum/algorithms/strings/v1/article.md")).contains("## Coming soon");
+    assertThat(readText("curriculum/algorithms/strings/article.md")).contains("## Coming soon");
 
     assertThat(foundation)
         .containsEntry("schemaVersion", 1)
-        .containsEntry("version", 1)
         .containsEntry("id", "material-leetcode-problem-solving")
         .containsEntry("key", "leetcode-problem-solving")
         .containsEntry("articlePath", "article.md");
     assertThat(maps(foundation.get("items"))).isEmpty();
     assertThat(maps(foundation.get("resources"))).isEmpty();
     assertThat(foundation).doesNotContainKeys("quizPath", "outroPath");
-    assertThat(readText("curriculum/algorithms/leetcode-problem-solving/v1/article.md"))
+    assertThat(readText("curriculum/algorithms/leetcode-problem-solving/article.md"))
         .contains("## Problem-solving framework", "### Log mistakes", "## Wrapping up");
 
     assertThat(material)
         .containsEntry("schemaVersion", 1)
-        .containsEntry("version", 1)
         .containsEntry("id", "material-array-list")
         .containsEntry("articlePath", "article.md")
         .containsEntry("quizPath", "quiz.yaml")
@@ -182,9 +179,9 @@ class CurriculumResourcesTest {
         .extracting(resource -> resource.get("completionPolicy"))
         .containsOnly("MANUAL");
 
-    assertThat(readText("curriculum/algorithms/arrays-and-lists/v1/article.md"))
+    assertThat(readText("curriculum/algorithms/arrays-and-lists/article.md"))
         .contains("## Arrays", "## What is a list?", "## Common interview traps");
-    assertThat(readText("curriculum/algorithms/arrays-and-lists/v1/outro.md"))
+    assertThat(readText("curriculum/algorithms/arrays-and-lists/outro.md"))
         .contains("## Wrapping up");
 
     assertThat(quiz)

@@ -1,6 +1,6 @@
 package com.interviewroadmap.identity.service;
 
-import com.interviewroadmap.catalog.model.entity.LearningTrackReference;
+import com.interviewroadmap.catalog.model.entity.TrackReference;
 import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.identity.model.entity.AdminAuditLogEntity;
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
@@ -55,7 +55,7 @@ public class TrackGrantService {
       throw new UserTrackGrantConflictException(userId, user.status());
     }
 
-    LearningTrackReference track = trackLookupService.requireActive(trackKey);
+    TrackReference track = trackLookupService.requireActive(trackKey);
     TrackGrantId grantId = new TrackGrantId(userId, track.id());
     if (grantRepository
         .findById(grantId)

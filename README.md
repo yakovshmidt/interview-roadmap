@@ -4,7 +4,7 @@ Private learning platform for curated interview-preparation tracks.
 
 ## Initial scope
 
-- Algorithms track with manually released learning materials and exercises
+- Algorithms track with manually curated learning materials and exercises
 - Google sign-in and administrator approval
 - User progress through articles, tasks, and quizzes
 - Placeholder tracks for Java Backend, System Design, Behavioral Interviews,
