@@ -793,7 +793,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('Visible through the learner grant.')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute('href', '/learn/algorithms/topics/arrays-and-lists');
     expect(screen.getByText('JVM Memory')).toBeInTheDocument();
     expect(
       screen.getByText(/A Java topic visible through the learner grant\./),
@@ -802,11 +802,17 @@ describe('Interview Roadmap routes', () => {
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(['Algorithms', 'Java Backend']);
     expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+    expect(document.querySelector('#algorithms')).toHaveAccessibleName('Algorithms');
     expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {
       credentials: 'same-origin',
     });
     expect(fetchMock).not.toHaveBeenCalledWith('/api/v1/public/tracks');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Algorithms' }));
+    await waitFor(() => {
+      expect(document.querySelector('#algorithms')).toHaveFocus();
+    });
   });
 
   it('explains when a granted track has no released topics', async () => {
@@ -885,6 +891,141 @@ describe('Interview Roadmap routes', () => {
         name: 'This account cannot access the learning area.',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('loads granted topic content from the protected learner API', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(previewContent));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    expect(await screen.findByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists',
+      { credentials: 'same-origin' },
+    );
+    expect(screen.getByRole('link', { name: /Next topic Map/ })).toHaveAttribute(
+      'href',
+      '/learn/algorithms/topics/map',
+    );
+  });
+
+  it('does not reuse protected topic content cached for another learner', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(
+      ['learner-content', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'algorithms', 'arrays-and-lists'],
+      { ...previewContent, article: { ...previewContent.article, title: 'User A private topic' } },
+    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(previewContent)));
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    expect(screen.queryByText('User A private topic')).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
+  });
+
+  it('shows a non-retriable roadmap message when a protected topic is not granted', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, 404)));
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    const errorHeading = await screen.findByRole('heading', {
+      name: 'Arrays & Lists unavailable',
+    });
+    await waitFor(() => {
+      expect(errorHeading).toHaveFocus();
+    });
+    expect(screen.getByText('This topic is not available in your roadmap.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Return to your roadmap' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('treats malformed protected topic content as a retriable error', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ article: null })));
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Arrays & Lists unavailable' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('retries protected topic content after a server failure', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, 503))
+      .mockResolvedValueOnce(jsonResponse(previewContent));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    await screen.findByRole('heading', { name: 'Arrays & Lists unavailable' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes session state when protected topic access becomes forbidden', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const suspendedSession = { ...activeSession, status: 'SUSPENDED' };
+    const fetchMock = vi.fn((input: string) =>
+      Promise.resolve(
+        input === '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists'
+          ? jsonResponse({}, 403)
+          : jsonResponse(suspendedSession),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'This account cannot access the learning area.',
+      }),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
+      credentials: 'same-origin',
+    });
+  });
+
+  it('redirects anonymous visitors away from protected topic routes', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], anonymousSession);
+
+    const { router } = renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/login');
+    });
+  });
+
+  it('focuses a retriable error when protected-route session lookup fails', async () => {
+    queryClient.clear();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, 503)));
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    const heading = await screen.findByRole('heading', { name: 'Topic access unavailable' });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('retries the public tracks API after a failed roadmap request', async () => {

@@ -77,6 +77,10 @@ describe('authentication controls', () => {
       ['tracks', 'mine', '4d5ec96c-5c8e-4e2c-a985-646f40337921'],
       [{ key: 'private-track' }],
     );
+    queryClient.setQueryData(
+      ['learner-content', '4d5ec96c-5c8e-4e2c-a985-646f40337921', 'algorithms', 'arrays-and-lists'],
+      { article: { title: 'Private content' } },
+    );
     renderControls(queryClient);
 
     expect(await screen.findByRole('link', { name: 'Approval pending' })).toHaveAttribute(
@@ -91,6 +95,14 @@ describe('authentication controls', () => {
     expect(queryClient.getQueryData(['admin', 'users', 'PENDING'])).toBeUndefined();
     expect(
       queryClient.getQueryData(['tracks', 'mine', '4d5ec96c-5c8e-4e2c-a985-646f40337921']),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData([
+        'learner-content',
+        '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+        'algorithms',
+        'arrays-and-lists',
+      ]),
     ).toBeUndefined();
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {
       credentials: 'same-origin',

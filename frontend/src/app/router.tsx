@@ -6,6 +6,7 @@ import { AdminUsersPage } from '../pages/admin-users-page';
 import { ArraysAndListsPage } from '../pages/arrays-and-lists-page';
 import { LoginErrorPage } from '../pages/login-error-page';
 import { LoginPage } from '../pages/login-page';
+import { LearnerTopicPage } from '../pages/learner-topic-page';
 import { NotFoundPage } from '../pages/not-found-page';
 import { PendingPage } from '../pages/pending-page';
 import { ReadingOnlyTopicPage } from '../pages/reading-only-topic-page';
@@ -21,6 +22,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'login-error', Component: LoginErrorPage },
       { path: 'access-unavailable', Component: AccessUnavailablePage },
       { path: 'admin/users', Component: AdminUsersPage },
+      { path: 'learn/:trackKey/topics/:topicKey', Component: LearnerTopicPage },
       { path: 'algorithms/arrays-and-lists', Component: ArraysAndListsPage },
       { path: 'algorithms/:topicKey', Component: ReadingOnlyTopicPage },
       { path: '*', Component: NotFoundPage },
