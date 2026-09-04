@@ -22,14 +22,19 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function renderPage() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderPage({ loadActiveUsers = false } = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
+  });
   queryClient.setQueryData(['session'], {
     authenticated: true,
     userId: '8f08baaa-03ba-47f2-b958-32298ee61237',
     status: 'ACTIVE',
     administrator: true,
   });
+  if (!loadActiveUsers) {
+    queryClient.setQueryData(['admin', 'users', 'ACTIVE'], []);
+  }
   const router = createMemoryRouter([{ path: '/admin/users', element: <AdminUsersPage /> }], {
     initialEntries: ['/admin/users'],
   });
@@ -92,15 +97,17 @@ describe('admin users page', () => {
   it('explains when the current user is not an administrator', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 403 })));
 
-    renderPage();
+    renderPage({ loadActiveUsers: true });
 
-    expect(
-      await screen.findByRole('heading', { name: 'Administrator access required' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Return to the roadmap' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Return to the roadmap' })).toHaveAttribute(
       'href',
       '/',
     );
+    expect(
+      screen.getByRole('heading', { name: 'Administrator access required' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Active learners unavailable')).not.toBeInTheDocument();
+    expect(screen.queryByText('No active learners')).not.toBeInTheDocument();
   });
 
   it('keeps a failed decision visible and retriable', async () => {
@@ -198,5 +205,273 @@ describe('admin users page', () => {
         name: `Approve ${otherLearner.displayName}, ${otherLearner.email}`,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('grants a track to an active learner and refreshes its authoritative state', async () => {
+    const activeLearner = { ...learner, status: 'ACTIVE' };
+    let trackRequestCount = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/v1/admin/users?status=PENDING') {
+        return Promise.resolve(jsonResponse({ users: [] }));
+      }
+      if (url === '/api/v1/admin/users?status=ACTIVE') {
+        return Promise.resolve(jsonResponse({ users: [activeLearner] }));
+      }
+      if (url === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        if (init?.method === 'POST') {
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        trackRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: trackRequestCount > 1 },
+            ],
+          }),
+        );
+      }
+      if (url === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage({ loadActiveUsers: true });
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Grant Algorithms to ${learner.displayName}, ${learner.email}`,
+      }),
+    );
+
+    expect(await screen.findByText('Granted')).toBeInTheDocument();
+    expect(
+      screen.getByText(`Algorithms was granted to ${learner.displayName} (${learner.email}).`),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(`/api/v1/admin/users/${learner.userId}/track-grants`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-TOKEN': 'csrf-value', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trackKey: 'algorithms' }),
+    });
+  });
+
+  it('confirms and revokes an active learner track', async () => {
+    const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const activeLearner = { ...learner, status: 'ACTIVE' };
+    let trackRequestCount = 0;
+    const revokeUrl = `/api/v1/admin/users/${learner.userId}/track-grants/algorithms`;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/v1/admin/users?status=PENDING') {
+        return Promise.resolve(jsonResponse({ users: [] }));
+      }
+      if (url === '/api/v1/admin/users?status=ACTIVE') {
+        return Promise.resolve(jsonResponse({ users: [activeLearner] }));
+      }
+      if (url === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        trackRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: trackRequestCount === 1 },
+            ],
+          }),
+        );
+      }
+      if (url === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (url === revokeUrl && init?.method === 'DELETE') {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage({ loadActiveUsers: true });
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Revoke Algorithms from ${learner.displayName}, ${learner.email}`,
+      }),
+    );
+
+    expect(confirmMock).toHaveBeenCalledWith(
+      `Revoke Algorithms from ${learner.displayName} (${learner.email})?`,
+    );
+    expect(await screen.findByText('Not granted')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(revokeUrl, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-TOKEN': 'csrf-value' },
+    });
+  });
+
+  it('keeps a failed track grant visible and retriable', async () => {
+    const activeLearner = { ...learner, status: 'ACTIVE' };
+    let grantAttempts = 0;
+    let trackGranted = false;
+    const grantUrl = `/api/v1/admin/users/${learner.userId}/track-grants`;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/v1/admin/users?status=PENDING') {
+        return Promise.resolve(jsonResponse({ users: [] }));
+      }
+      if (url === '/api/v1/admin/users?status=ACTIVE') {
+        return Promise.resolve(jsonResponse({ users: [activeLearner] }));
+      }
+      if (url === grantUrl && init?.method !== 'POST') {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: trackGranted }],
+          }),
+        );
+      }
+      if (url === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (url === grantUrl && init?.method === 'POST') {
+        grantAttempts += 1;
+        if (grantAttempts === 1) {
+          return Promise.resolve(new Response(null, { status: 503 }));
+        }
+        trackGranted = true;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage({ loadActiveUsers: true });
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Grant Algorithms to ${learner.displayName}, ${learner.email}`,
+      }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      `Could not update Algorithms for ${learner.displayName} (${learner.email}).`,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `Try updating Algorithms for ${learner.displayName}, ${learner.email} again`,
+      }),
+    );
+
+    expect(await screen.findByText('Granted')).toBeInTheDocument();
+    expect(grantAttempts).toBe(2);
+  });
+
+  it('refreshes track options and focuses a remaining track after a 404', async () => {
+    const activeLearner = { ...learner, status: 'ACTIVE' };
+    let trackRequests = 0;
+    const grantUrl = `/api/v1/admin/users/${learner.userId}/track-grants`;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/v1/admin/users?status=PENDING') {
+        return Promise.resolve(new Response(null, { status: 503 }));
+      }
+      if (url === '/api/v1/admin/users?status=ACTIVE') {
+        return Promise.resolve(jsonResponse({ users: [activeLearner] }));
+      }
+      if (url === grantUrl && init?.method !== 'POST') {
+        trackRequests += 1;
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              ...(trackRequests === 1
+                ? [{ trackKey: 'algorithms', title: 'Algorithms', granted: false }]
+                : []),
+              { trackKey: 'java', title: 'Java Backend', granted: false },
+            ],
+          }),
+        );
+      }
+      if (url === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (url === grantUrl && init?.method === 'POST') {
+        return Promise.resolve(new Response(null, { status: 404 }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage({ loadActiveUsers: true });
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Grant Algorithms to ${learner.displayName}, ${learner.email}`,
+      }),
+    );
+
+    const remainingAction = await screen.findByRole('button', {
+      name: `Grant Java Backend to ${learner.displayName}, ${learner.email}`,
+    });
+    await waitFor(() => {
+      expect(remainingAction).toHaveFocus();
+    });
+    expect(trackRequests).toBe(2);
+  });
+
+  it('refreshes active learners and restores section focus after a status conflict', async () => {
+    const activeLearner = { ...learner, status: 'ACTIVE' };
+    let activeUserRequests = 0;
+    const grantUrl = `/api/v1/admin/users/${learner.userId}/track-grants`;
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/v1/admin/users?status=PENDING') {
+        return Promise.resolve(jsonResponse({ users: [] }));
+      }
+      if (url === '/api/v1/admin/users?status=ACTIVE') {
+        activeUserRequests += 1;
+        return Promise.resolve(
+          jsonResponse({ users: activeUserRequests === 1 ? [activeLearner] : [] }),
+        );
+      }
+      if (url === grantUrl && init?.method !== 'POST') {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: false }],
+          }),
+        );
+      }
+      if (url === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (url === grantUrl && init?.method === 'POST') {
+        return Promise.resolve(new Response(null, { status: 409 }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage({ loadActiveUsers: true });
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Grant Algorithms to ${learner.displayName}, ${learner.email}`,
+      }),
+    );
+
+    expect(await screen.findByText('No active learners')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Active learners' })).toHaveFocus();
+    });
+    expect(activeUserRequests).toBe(2);
   });
 });
