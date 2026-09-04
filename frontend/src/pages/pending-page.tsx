@@ -1,5 +1,3 @@
-import { Link } from 'react-router';
-
 import { SiteHeader } from '../components/site-header';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 
@@ -16,7 +14,7 @@ export function PendingPage() {
           You can close this page. Access will become available after an administrator approves your
           account.
         </p>
-        <Link to="/">Return to the public roadmap</Link>
+        <p>Sign out to return to the public roadmap.</p>
       </main>
     </>
   );

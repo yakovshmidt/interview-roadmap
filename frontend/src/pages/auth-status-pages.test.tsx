@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -17,6 +17,7 @@ describe('authentication status pages', () => {
   });
 
   afterEach(() => {
+    cleanup();
     queryClient.clear();
   });
 
@@ -27,6 +28,8 @@ describe('authentication status pages', () => {
       screen.getByRole('heading', { name: 'Your account is waiting for approval.' }),
     ).toBeInTheDocument();
     expect(screen.getByText(/administrator approves your account/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /public roadmap/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/sign out to return/i)).toBeInTheDocument();
   });
 
   it('offers Google login and marks credentials as coming soon', () => {
@@ -57,6 +60,8 @@ describe('authentication status pages', () => {
         name: 'This account cannot access the learning area.',
       }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /public roadmap/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/sign out to return/i)).toBeInTheDocument();
   });
 });
 

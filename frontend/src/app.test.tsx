@@ -12,6 +12,12 @@ const anonymousSession = {
   status: null,
   administrator: false,
 };
+const activeSession = {
+  authenticated: true,
+  userId: '5bd85100-f717-4e8a-9f15-d8d18b7a5668',
+  status: 'ACTIVE',
+  administrator: false,
+};
 
 const previewContent = {
   article: {
@@ -184,9 +190,9 @@ const publicTracks = {
   ],
 };
 
-function jsonResponse(body: unknown) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
-    status: 200,
+    status,
     headers: { 'Content-Type': 'application/json' },
   });
 }
@@ -728,6 +734,157 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('Loading roadmap…')).toBeInTheDocument();
     await screen.findByText('A topic summary returned by the public catalogue.');
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/public/tracks');
+  });
+
+  it('shows an empty roadmap when an active learner has no track grants', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], []);
+
+    renderRoute();
+
+    expect(
+      screen.getByRole('heading', { name: 'Your roadmap is being prepared' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/has not granted a preparation track yet/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your roadmap is being prepared' })).toHaveFocus();
+    expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
+  });
+
+  it('loads every active learner granted track in the backend order', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    window.localStorage.setItem(storageKey, JSON.stringify(['material-array-list:complete']));
+    const learnerTracks = {
+      tracks: [
+        {
+          key: 'algorithms',
+          title: 'Algorithms',
+          topics: [
+            {
+              key: 'arrays-and-lists',
+              title: 'Granted Arrays & Lists',
+              summary: 'Visible through the learner grant.',
+              position: 1,
+            },
+          ],
+        },
+        {
+          key: 'java-backend',
+          title: 'Java Backend',
+          topics: [
+            {
+              key: 'jvm-memory',
+              title: 'JVM Memory',
+              summary: 'A Java topic visible through the learner grant.',
+              position: 1,
+            },
+          ],
+        },
+      ],
+    };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(learnerTracks));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute();
+
+    expect(screen.getByText('Loading your roadmap…')).toBeInTheDocument();
+    expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
+    expect(screen.getByText('Visible through the learner grant.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('JVM Memory')).toBeInTheDocument();
+    expect(
+      screen.getByText(/A Java topic visible through the learner grant\./),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Algorithms', 'Java Backend']);
+    expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+    expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {
+      credentials: 'same-origin',
+    });
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/v1/public/tracks');
+  });
+
+  it('explains when a granted track has no released topics', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          tracks: [{ key: 'system-design', title: 'System Design', topics: [] }],
+        }),
+      ),
+    );
+
+    renderRoute();
+
+    expect(await screen.findByRole('heading', { name: 'System Design' })).toBeInTheDocument();
+    expect(screen.getByText('No topics released yet')).toBeInTheDocument();
+  });
+
+  it('retries the learner tracks API after a server failure', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({}, 503))
+      .mockResolvedValueOnce(jsonResponse({ tracks: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute();
+
+    await screen.findByRole('heading', { name: 'Roadmap unavailable' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Your roadmap is being prepared' }),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not show a previous learner cached roadmap to the next learner', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(
+      ['tracks', 'mine', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
+      [{ key: 'private-a', title: 'User A private track', topics: [] }],
+    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ tracks: [] })));
+
+    renderRoute();
+
+    expect(screen.queryByText('User A private track')).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Your roadmap is being prepared' }),
+    ).toBeInTheDocument();
+  });
+
+  it('refreshes the session when the learner endpoint denies stale access', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const suspendedSession = { ...activeSession, status: 'SUSPENDED' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        Promise.resolve(
+          input === '/api/v1/learn/tracks' ? jsonResponse({}, 403) : jsonResponse(suspendedSession),
+        ),
+      ),
+    );
+
+    renderRoute();
+
+    expect(await screen.findByText('Refreshing access…')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        name: 'This account cannot access the learning area.',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('retries the public tracks API after a failed roadmap request', async () => {
