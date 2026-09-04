@@ -3,10 +3,10 @@
 ## Source of truth
 
 The first Algorithms track is based on the author's Notion export provided on
-2026-08-23. The export is source material, not runtime storage. During the backend
-transition, reviewed content is normalized into versioned Java classpath resources
-as described by [ADR 0002](decisions/0002-resource-backed-curriculum.md). A later
-PostgreSQL catalogue will control access, ordering, releases, and progress.
+2026-08-23. The export is source material, not runtime storage. Reviewed content is normalized
+into Java classpath resources as described by
+[ADR 0002](decisions/0002-resource-backed-curriculum.md). PostgreSQL stores track and topic
+metadata, ordering, access grants, resource paths, and checksums.
 
 The original export is preserved outside the application repository. We do not
 commit the archive because it also contains drafts, private notes, unrelated
@@ -20,7 +20,7 @@ The following pages inform the shared Start here section:
 
 - `Who am I?` — author introduction, subject to editorial review.
 - `[DRAFT] Coding` — source for coding interview format material.
-- `Prep Roadmap` — source for pacing and initial releases.
+- `Prep Roadmap` — editorial source for possible future pacing guidance.
 - `How to Act as an Interviewer and Interviewee in Coding Mocks` — source for
   mock interview guidance.
 - Interview experience pages — optional future editorial content, never exposed
@@ -49,17 +49,16 @@ The following pages inform the shared Start here section:
 - `Greedy`
 - `[Optional] Dynamic Programming`
 
-### Ready-made releases
+### Preserved pacing examples
 
-The exported `Prep Roadmap` contains two initial weeks:
+The exported `Prep Roadmap` contains two example weeks:
 
 - Week 1: two reading items, fifteen coding problems, mock guidance, one
   peer-to-peer mock, and a contest activity.
 - Week 2: seventeen coding problems, one peer-to-peer mock, a contest activity,
   and an invited-speaker activity.
 
-These weeks are imported as draft release templates. They are not assigned to a
-user automatically.
+These examples remain authoring references. They are not runtime releases or learner assignments.
 
 ### Preserved for later tracks
 
@@ -81,7 +80,7 @@ Every imported page goes through an explicit editorial step:
 4. Keep third-party links, such as LeetCode resources, as external URLs.
 5. Normalize headings, code blocks, callouts, tables, quizzes, and practice
    lists into supported Markdown.
-6. Assign a stable key and content version.
+6. Assign a stable topic key and stable item keys.
 7. Classify each practice problem as `REQUIRED`, `RECOMMENDED`, or `OPTIONAL`.
 8. Review the final page in desktop and mobile reading views before publication.
 
@@ -92,7 +91,7 @@ Every imported page goes through an explicit editorial step:
 | Page with explanatory material | Article |
 | Practice-problem link | Coding problem |
 | Quiz question and answer | Quiz question with answer options |
-| Weekly roadmap | Draft release template |
+| Weekly roadmap | Future editorial reference |
 | Mock or contest instruction | External activity |
 | Extra material link | Article resource |
 
@@ -119,7 +118,7 @@ Algorithms
 │   ├── Greedy algorithms
 │   └── Dynamic programming (optional)
 └── Guided practice
-    ├── Weekly releases
+    ├── Practice problems
     ├── Revisit tasks
     ├── Coding mocks
     └── Contest activities
@@ -157,15 +156,13 @@ product review. The first pass must:
 - remove private-property notices and internal draft instructions;
 - keep quiz correctness and explanations out of learner API responses until
   submission;
-- move practice problems out of article Markdown so unreleased tasks stay
-  hidden.
+- keep practice problems outside article Markdown so they remain structured and independently
+  checkable.
 
 ## Publication policy
 
-- Imported content starts as `DRAFT`.
-- Only an administrator can publish a content version.
-- Publishing content does not make it visible to every learner.
-- Track access and release assignment are separate controls.
-- Published release contents are immutable; corrections create a new version.
-- Learner progress always references the exact content version that was
-  assigned.
+- Only reviewed classpath content is linked by a topic.
+- A track grant exposes every active topic in that track.
+- Updating a topic resource updates it for every learner with that track after deployment.
+- Git review and history provide editorial audit and rollback.
+- There is no runtime publication, content-version, or release-assignment workflow in the MVP.

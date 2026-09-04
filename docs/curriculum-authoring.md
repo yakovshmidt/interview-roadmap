@@ -4,12 +4,16 @@ This guide is for manually maintaining the reviewed Algorithms curriculum before
 administrator content UI exists. The checked-in curriculum resources are the source of
 truth for article text and learner-facing metadata.
 
+The version-free layout below is the target accepted by ADR 0007. Until the catalogue refactor is
+merged, the checked-in `/v1` directories and version fields remain transitional implementation
+details and should not be extended.
+
 ## File layout
 
 Each topic lives under:
 
 ```text
-backend/src/main/resources/curriculum/<track-key>/<topic-key>/v1/
+backend/src/main/resources/curriculum/<track-key>/<topic-key>/
   material.yaml
   article.md
   quiz.yaml        # optional
@@ -31,12 +35,12 @@ backend/src/main/resources/db/migration/V2__seed_algorithms_resource_catalogue.s
 ## Add a topic
 
 1. Choose stable lowercase kebab-case keys, for example `binary-search`.
-2. Create `<topic-key>/v1/article.md` and write the reviewed lesson.
+2. Create `<topic-key>/article.md` and write the reviewed lesson.
 3. Create `material.yaml` using the minimal template below.
 4. Add the topic to `track.yaml` with the next unique position.
-5. Before the database baseline, add the matching module row to the V2 Algorithms catalogue
-   seed, including the SHA-256 checksum of `material.yaml`. After the baseline, add the module
-   row and checksum in a new forward Flyway migration instead.
+5. Before the database baseline, add the matching topic row to the V2 Algorithms catalogue seed,
+   including the SHA-256 checksum of `material.yaml`. After the baseline, add the topic row and
+   checksum in a new forward Flyway migration instead.
 6. To make the topic available in the current frontend reader, add a `readingOnlyMaterial(...)`
    entry in `frontend/src/content/algorithms.ts`. Set its section and next-topic metadata, then
    update the previous topic's `next` link. Without this step, the roadmap intentionally shows
@@ -47,7 +51,6 @@ Minimal `material.yaml`:
 
 ```yaml
 schemaVersion: 1
-version: 1
 id: material-binary-search
 key: binary-search
 title: Binary Search
@@ -127,25 +130,25 @@ reveal-answer questions and marks them manually; it does not store attempts or s
 
 ## Change existing content
 
-Before the shared/production database baseline, owner-approved changes may update `v1`.
-When `material.yaml` changes, update the corresponding SHA-256 value in V2 and rebuild
-the disposable local database volume as documented in the backend README.
+Update the current topic files in place. When `material.yaml` changes, update its SHA-256 value in
+the catalogue migration and deploy the resource change with that metadata change. The update is
+visible to every learner with the track. Git history provides review and rollback.
 
-After the baseline, never modify an applied Flyway migration or a published curriculum
-bundle. Create `v2`, update the catalogue through a new forward migration, and preserve
-the old resource directory for existing learners.
+Before the database baseline, rebuild the disposable local database volume after changing the V2
+seed. After the baseline, never modify an applied Flyway migration; use a new forward migration to
+update the topic path or checksum.
 
 ## Update the manifest checksum
 
 Run this from the repository root on macOS:
 
 ```bash
-shasum -a 256 backend/src/main/resources/curriculum/algorithms/<topic-key>/v1/material.yaml
+shasum -a 256 backend/src/main/resources/curriculum/algorithms/<topic-key>/material.yaml
 ```
 
-Before the baseline, copy the 64-character digest into the matching `resource_sha256` entry in
-the V2 seed. After the baseline, put it in the new forward migration that creates the module or
-version. The curriculum tests verify that each catalogue checksum matches its manifest.
+Before the baseline, copy the 64-character digest into the matching `resource_sha256` entry in the
+V2 seed. After the baseline, put it in a new forward migration that creates or updates the topic.
+The curriculum tests verify that each catalogue checksum matches its manifest.
 
 ## Verify locally
 

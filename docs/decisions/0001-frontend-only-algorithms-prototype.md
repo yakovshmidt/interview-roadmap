@@ -5,7 +5,7 @@
 
 ## Context
 
-The production architecture includes Java, PostgreSQL, authentication, releases,
+The production architecture includes Java, PostgreSQL, authentication,
 administration, and server-owned progress. Building those layers before validating the
 learning experience would delay the first useful review.
 
@@ -43,7 +43,7 @@ to an API without changing learner-facing behavior.
   external services.
 - Progress is limited to one browser and can be reset or lost.
 - Quiz feedback is a local self-check, not authoritative scoring or attempt history.
-- Existing Java, PostgreSQL, authentication, and release decisions remain the target for
+- Existing Java, PostgreSQL, authentication, and track-access decisions remain the target for
   a later production milestone; this ADR changes sequence, not that target architecture.
 - Each later topic is added in a separate reviewed content PR rather than importing the
   full Notion archive at once.

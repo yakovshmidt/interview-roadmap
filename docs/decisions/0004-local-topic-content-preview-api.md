@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted for the prototype transition.
+Accepted for the local preview boundary. Exact-version lookup is superseded by
+[ADR 0007](0007-simplify-track-topic-access.md).
 
 ## Context
 
@@ -36,5 +37,5 @@ This creates a small HTTP boundary around the existing service and does not add 
 authorization, releases, progress persistence, quiz scoring, frontend switching, or deployment.
 
 The later protected learner endpoint will be a separate slice. It must authorize account, track
-grant, release assignment, and availability before selecting the immutable content version; it
-must not reuse this preview route as a production access path.
+grant, track availability, and topic availability before returning current content; it must not
+reuse this preview route as a production access path.
