@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 
-export type PublicTrack = {
+export type TrackSummary = {
   readonly key: string;
   readonly title: string;
-  readonly topics: readonly PublicTopic[];
+  readonly topics: readonly TopicSummary[];
 };
 
-export type PublicTopic = {
+export type TopicSummary = {
   readonly key: string;
   readonly title: string;
   readonly summary: string;
@@ -14,10 +14,10 @@ export type PublicTopic = {
 };
 
 type TracksResponse = {
-  readonly tracks: readonly PublicTrack[];
+  readonly tracks: readonly TrackSummary[];
 };
 
-function isPublicTopic(value: unknown): value is PublicTopic {
+function isTopicSummary(value: unknown): value is TopicSummary {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -31,7 +31,7 @@ function isPublicTopic(value: unknown): value is PublicTopic {
   );
 }
 
-function isPublicTrack(value: unknown): value is PublicTrack {
+function isTrackSummary(value: unknown): value is TrackSummary {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -41,7 +41,7 @@ function isPublicTrack(value: unknown): value is PublicTrack {
     typeof track.key === 'string' &&
     typeof track.title === 'string' &&
     Array.isArray(track.topics) &&
-    track.topics.every(isPublicTopic)
+    track.topics.every(isTopicSummary)
   );
 }
 
@@ -51,23 +51,24 @@ function isTracksResponse(value: unknown): value is TracksResponse {
   }
 
   const tracks = (value as Record<string, unknown>).tracks;
-  return Array.isArray(tracks) && tracks.every(isPublicTrack);
+  return Array.isArray(tracks) && tracks.every(isTrackSummary);
 }
 
-async function fetchPublicTracks(): Promise<readonly PublicTrack[]> {
+export function parseTracksResponse(value: unknown): readonly TrackSummary[] {
+  if (!isTracksResponse(value)) {
+    throw new Error('Track response does not match the catalogue contract');
+  }
+  return value.tracks;
+}
+
+async function fetchPublicTracks(): Promise<readonly TrackSummary[]> {
   const response = await fetch('/api/v1/public/tracks');
 
   if (!response.ok) {
     throw new Error(`Track request failed with ${String(response.status)}`);
   }
 
-  const body: unknown = await response.json();
-
-  if (!isTracksResponse(body)) {
-    throw new Error('Track response does not match the public catalogue contract');
-  }
-
-  return body.tracks;
+  return parseTracksResponse(await response.json());
 }
 
 export function usePublicTracks() {

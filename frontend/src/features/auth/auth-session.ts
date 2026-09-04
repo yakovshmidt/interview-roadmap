@@ -120,6 +120,7 @@ export function useLogout() {
     mutationFn: logout,
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['admin'] });
+      queryClient.removeQueries({ queryKey: ['tracks', 'mine'] });
       queryClient.setQueryData(['session'], anonymousSession);
     },
   });

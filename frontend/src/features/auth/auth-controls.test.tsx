@@ -73,6 +73,10 @@ describe('authentication controls', () => {
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(['admin', 'users', 'PENDING'], [{ email: 'private@example.com' }]);
+    queryClient.setQueryData(
+      ['tracks', 'mine', '4d5ec96c-5c8e-4e2c-a985-646f40337921'],
+      [{ key: 'private-track' }],
+    );
     renderControls(queryClient);
 
     expect(await screen.findByRole('link', { name: 'Approval pending' })).toHaveAttribute(
@@ -85,6 +89,9 @@ describe('authentication controls', () => {
       expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
     });
     expect(queryClient.getQueryData(['admin', 'users', 'PENDING'])).toBeUndefined();
+    expect(
+      queryClient.getQueryData(['tracks', 'mine', '4d5ec96c-5c8e-4e2c-a985-646f40337921']),
+    ).toBeUndefined();
     expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {
       credentials: 'same-origin',
     });
