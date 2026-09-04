@@ -6,4 +6,6 @@ import java.util.UUID;
 public interface TrackAccessRepository {
 
   List<UUID> findAccessibleTrackIds(UUID userId);
+
+  boolean hasAccessToTrack(UUID userId, UUID trackId);
 }
