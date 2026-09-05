@@ -379,7 +379,7 @@ export function ArraysAndListsPage({
           ) : null}
 
           <nav className="article-navigation" aria-label="Lesson navigation">
-            <Link to="/">
+            <Link to="/roadmap">
               <span aria-hidden="true">←</span>
               <span>
                 <small>Back to</small>

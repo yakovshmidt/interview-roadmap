@@ -312,7 +312,7 @@ function ReadingOnlyTopic({
         ) : null}
 
         <nav className="article-navigation" aria-label="Lesson navigation">
-          <Link to="/#algorithms">
+          <Link to="/roadmap#algorithms">
             <span aria-hidden="true">←</span>
             <span>
               <small>Back to</small>

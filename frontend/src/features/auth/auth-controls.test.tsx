@@ -166,4 +166,55 @@ describe('authentication controls', () => {
     expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
+
+  it('shows My Roadmap when an active learner has a track grant', async () => {
+    const userId = '4d5ec96c-5c8e-4e2c-a985-646f40337921';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        Promise.resolve(
+          input === '/api/v1/learn/tracks'
+            ? jsonResponse({ tracks: [{ key: 'algorithms', title: 'Algorithms', topics: [] }] })
+            : jsonResponse({
+                authenticated: true,
+                userId,
+                status: 'ACTIVE',
+                administrator: false,
+              }),
+        ),
+      ),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+      'href',
+      '/roadmap',
+    );
+  });
+
+  it('hides My Roadmap when an active learner has no track grants', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        Promise.resolve(
+          input === '/api/v1/learn/tracks'
+            ? jsonResponse({ tracks: [] })
+            : jsonResponse({
+                authenticated: true,
+                userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+                status: 'ACTIVE',
+                administrator: false,
+              }),
+        ),
+      ),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'My Roadmap' })).not.toBeInTheDocument();
+    });
+  });
 });

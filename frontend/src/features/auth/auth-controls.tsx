@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router';
 
 import { type AccountStatus, useAuthSession, useLogout } from './auth-session';
+import { useLearnerTracks } from '../catalog/learner-tracks';
 
 const statusDestinations: Record<AccountStatus, { readonly label: string; readonly path: string }> =
   {
@@ -14,6 +15,14 @@ export function AuthControls() {
   const navigate = useNavigate();
   const sessionQuery = useAuthSession();
   const logoutMutation = useLogout();
+  const activeLearnerId =
+    sessionQuery.data?.authenticated === true && sessionQuery.data.status === 'ACTIVE'
+      ? sessionQuery.data.userId
+      : null;
+  const learnerTracksQuery = useLearnerTracks(
+    activeLearnerId,
+    activeLearnerId !== null && sessionQuery.data?.administrator !== true,
+  );
 
   if (sessionQuery.isPending) {
     return <span className="auth-status">Checking access…</span>;
@@ -36,6 +45,9 @@ export function AuthControls() {
   }
 
   const statusDestination = statusDestinations[sessionQuery.data.status];
+  const showRoadmap =
+    sessionQuery.data.administrator ||
+    (learnerTracksQuery.isSuccess && learnerTracksQuery.data.length > 0);
   const signOut = () => {
     logoutMutation.mutate(undefined, {
       onSuccess: () => {
@@ -46,6 +58,11 @@ export function AuthControls() {
 
   return (
     <div className="auth-controls">
+      {showRoadmap ? (
+        <Link className="header-link roadmap-navigation-link" to="/roadmap">
+          My Roadmap
+        </Link>
+      ) : null}
       {sessionQuery.data.administrator ? (
         <Link className="admin-navigation-link" to="/admin/users">
           Admin
