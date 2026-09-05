@@ -143,7 +143,6 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
             >
               <div className="group-heading">
                 <h2 id={`track-${track.key}-title`}>{track.title}</h2>
-                <p>Topics included in your access</p>
               </div>
               {track.topics.length === 0 ? (
                 <ul className="timeline-list topic-list">

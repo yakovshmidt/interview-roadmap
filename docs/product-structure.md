@@ -102,12 +102,9 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 - Time Complexity and Big O Notation
 - Space Complexity
 
-### Remaining root topics
+### Data Structures and Algorithms
 
 - How to Act as an Interviewer and Interviewee in Coding Mocks
-
-### Core data structures
-
 - Arrays and Lists
 - Maps
 - Stacks and Queues
@@ -115,9 +112,6 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 - Trees
 - Graphs
 - Tries
-
-### Algorithmic techniques
-
 - Strings
 - Backtracking
 - Greedy Algorithms
