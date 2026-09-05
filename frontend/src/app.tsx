@@ -17,7 +17,7 @@ import {
 import { useLocalProgress } from './features/progress/use-local-progress';
 
 export function App() {
-  useDocumentTitle('My Roadmap | Blueprint');
+  useDocumentTitle('Preparation Track | Blueprint');
 
   const sessionQuery = useAuthSession();
 

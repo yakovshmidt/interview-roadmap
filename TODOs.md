@@ -6,7 +6,7 @@ add to the current product, not by a delivery commitment.
 ## Next: Blueprint and grant-based roadmap
 
 - [x] Replace the public catalogue home with the Blueprint landing.
-- [x] Move granted learning content to `My Roadmap`.
+- [x] Move granted learning content to `Preparation Track`.
 - [x] Register Google users as active basic accounts without an approval step.
 - [x] Simplify the administrator page to user discovery and track grants.
 - [x] Let administrators preview every active track without grants.

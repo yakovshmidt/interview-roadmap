@@ -267,9 +267,26 @@ describe('Interview Roadmap routes', () => {
 
     expect(screen.getByRole('heading', { name: 'Move your career forward.' })).toHaveFocus();
     expect(screen.getByText(/community for IT professionals/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Grow alongside/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: /focused community built around professional growth/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Frequently asked questions' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Local connections' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Join the Community' })).toHaveLength(2);
+    for (const applicationLink of screen.getAllByRole('link', { name: 'Join the Community' })) {
+      expect(applicationLink).toHaveAttribute('href', 'https://forms.gle/RgAGoMB6h6xy8tnX6');
+    }
     expect(screen.queryByText('Arrays & Lists from API')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Login' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByText('Community applications coming soon')).not.toBeInTheDocument();
+    expect(screen.queryByText('Career support')).not.toBeInTheDocument();
   });
 
   it('renders structured checklists on a regular topic page', async () => {
@@ -338,20 +355,8 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getAllByText('Show answer')).toHaveLength(4);
   });
 
-  it('honours public navigation and the Blueprint home link', async () => {
+  it('honours the Blueprint home link', async () => {
     const { router } = renderRoute('/algorithms/arrays-and-lists');
-
-    fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', {
-        name: 'Community',
-      }),
-    );
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/');
-      expect(router.state.location.hash).toBe('#community');
-      expect(document.getElementById('community')).toHaveFocus();
-    });
 
     fireEvent.click(screen.getByRole('link', { name: 'Blueprint home' }));
     await waitFor(() => {
