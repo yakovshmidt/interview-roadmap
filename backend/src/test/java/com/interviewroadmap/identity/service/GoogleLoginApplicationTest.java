@@ -136,7 +136,7 @@ class GoogleLoginApplicationTest {
   }
 
   @Test
-  void promotesAnExistingPendingAccountAndRemovesItsObsoleteRequest() {
+  void promotesAnExistingActiveAccountWhenItsEmailBecomesAllowlisted() {
     GoogleIdentity firstLogin =
         GoogleIdentity.verified(
             "https://accounts.google.com",
@@ -154,13 +154,13 @@ class GoogleLoginApplicationTest {
             "Administrator",
             null);
     Instant promotedAt = Instant.parse("2026-09-03T08:30:00Z");
-    AuthenticatedUser pending =
+    AuthenticatedUser existingUser =
         googleLoginService.authenticate(firstLogin, Instant.parse("2026-09-03T08:20:00Z"));
 
     AuthenticatedUser administrator = googleLoginService.authenticate(allowlistedLogin, promotedAt);
 
-    assertThat(pending.status()).isEqualTo(AppUserStatus.PENDING);
-    assertThat(administrator.id()).isEqualTo(pending.id());
+    assertThat(existingUser.status()).isEqualTo(AppUserStatus.ACTIVE);
+    assertThat(administrator.id()).isEqualTo(existingUser.id());
     assertThat(administrator.status()).isEqualTo(AppUserStatus.ACTIVE);
     assertThat(
             jdbcTemplate.queryForObject(
@@ -217,7 +217,7 @@ class GoogleLoginApplicationTest {
   }
 
   @Test
-  void doesNotPromoteAPendingAccountFromAStaleAllowlistedLogin() {
+  void doesNotPromoteAnActiveAccountFromAStaleAllowlistedLogin() {
     GoogleIdentity currentLogin =
         GoogleIdentity.verified(
             "https://accounts.google.com",
@@ -234,25 +234,25 @@ class GoogleLoginApplicationTest {
             true,
             "Stale owner",
             null);
-    AuthenticatedUser pending =
+    AuthenticatedUser existingUser =
         googleLoginService.authenticate(currentLogin, Instant.parse("2026-09-03T09:10:00Z"));
 
     AuthenticatedUser afterStaleLogin =
         googleLoginService.authenticate(
             staleAllowlistedLogin, Instant.parse("2026-09-03T09:00:00Z"));
 
-    assertThat(afterStaleLogin.status()).isEqualTo(AppUserStatus.PENDING);
+    assertThat(afterStaleLogin.status()).isEqualTo(AppUserStatus.ACTIVE);
     assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from user_role where user_id = ? and role = 'ADMIN'",
                 Integer.class,
-                pending.id()))
+                existingUser.id()))
         .isZero();
     assertThat(
             jdbcTemplate.queryForObject(
                 "select count(*) from admin_audit_log where target_user_id = ?",
                 Integer.class,
-                pending.id()))
+                existingUser.id()))
         .isZero();
   }
 
@@ -270,11 +270,6 @@ class GoogleLoginApplicationTest {
         googleLoginService.authenticate(identity, Instant.parse("2026-09-02T10:00:00Z"));
     TestingAuthenticationToken sessionAuthentication = sessionAuthentication(user);
 
-    mockMvc
-        .perform(get("/api/v1/protected-test").with(authentication(sessionAuthentication)))
-        .andExpect(status().isForbidden());
-
-    jdbcTemplate.update("update app_user set status = 'ACTIVE' where id = ?", user.id());
     mockMvc
         .perform(get("/api/v1/protected-test").with(authentication(sessionAuthentication)))
         .andExpect(status().isNotFound());
@@ -310,7 +305,7 @@ class GoogleLoginApplicationTest {
         googleLoginService.authenticate(updatedProfile, Instant.parse("2026-09-01T10:00:00Z"));
 
     assertThat(secondLogin).isEqualTo(firstLogin);
-    assertThat(firstLogin.status()).isEqualTo(AppUserStatus.PENDING);
+    assertThat(firstLogin.status()).isEqualTo(AppUserStatus.ACTIVE);
     assertIdentityRows("repeat-login-subject", "renamed@example.com", firstLogin, 1);
     assertThat(
             jdbcTemplate.queryForObject(

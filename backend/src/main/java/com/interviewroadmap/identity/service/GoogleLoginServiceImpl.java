@@ -42,7 +42,7 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
     if (userRegistrationService.isAdministratorEmail(identity.email())) {
       return userRegistrationService.registerAdministrator(identity, authenticatedAt);
     }
-    return userRegistrationService.registerPendingUser(identity, authenticatedAt);
+    return userRegistrationService.registerUser(identity, authenticatedAt);
   }
 
   private AuthenticatedUser recordExistingLogin(
@@ -57,7 +57,7 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
         user.setEmail(identity.email());
       }
       externalIdentity.recordLogin(identity.email());
-      userRegistrationService.promotePendingAdministratorIfEligible(user, identity.email());
+      userRegistrationService.promoteAdministratorIfEligible(user, identity.email());
     }
     return new AuthenticatedUser(user.persistedId(), user.status());
   }

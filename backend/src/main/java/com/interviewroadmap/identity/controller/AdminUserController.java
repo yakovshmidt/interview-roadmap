@@ -1,6 +1,5 @@
 package com.interviewroadmap.identity.controller;
 
-import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.request.GrantTrackRequest;
 import com.interviewroadmap.identity.model.response.TrackGrantOptionsResponse;
 import com.interviewroadmap.identity.model.response.UsersResponse;
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -97,42 +95,12 @@ public class AdminUserController {
   }
 
   @GetMapping
-  @Operation(operationId = "listUsers", summary = "List users by status")
+  @Operation(operationId = "listUsers", summary = "List registered users")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Matching users"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required")
   })
-  public UsersResponse list(@RequestParam(defaultValue = "PENDING") AppUserStatus status) {
-    return responseMapper.toResponse(administrationService.list(status));
-  }
-
-  @PostMapping("/{userId}/approve")
-  @Operation(operationId = "approveUser", summary = "Approve a pending user")
-  @SecurityRequirement(name = "csrfToken")
-  @ApiResponses({
-    @ApiResponse(responseCode = "204", description = "Approved or already active"),
-    @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
-    @ApiResponse(responseCode = "404", description = "User not found"),
-    @ApiResponse(responseCode = "409", description = "User has a conflicting status")
-  })
-  public ResponseEntity<Void> approve(
-      @PathVariable UUID userId, @AuthenticationPrincipal ProvisionedOidcUser administrator) {
-    administrationService.approve(userId, administrator.authenticatedUser().id());
-    return ResponseEntity.noContent().build();
-  }
-
-  @PostMapping("/{userId}/reject")
-  @Operation(operationId = "rejectUser", summary = "Reject a pending user")
-  @SecurityRequirement(name = "csrfToken")
-  @ApiResponses({
-    @ApiResponse(responseCode = "204", description = "Rejected or already rejected"),
-    @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
-    @ApiResponse(responseCode = "404", description = "User not found"),
-    @ApiResponse(responseCode = "409", description = "User has a conflicting status")
-  })
-  public ResponseEntity<Void> reject(
-      @PathVariable UUID userId, @AuthenticationPrincipal ProvisionedOidcUser administrator) {
-    administrationService.reject(userId, administrator.authenticatedUser().id());
-    return ResponseEntity.noContent().build();
+  public UsersResponse list() {
+    return responseMapper.toResponse(administrationService.list());
   }
 }

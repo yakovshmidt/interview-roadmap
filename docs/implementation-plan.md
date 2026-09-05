@@ -10,14 +10,14 @@ into Blueprint's private learning area while preserving track-level grants.
 - Java/Spring Boot application and PostgreSQL catalogue
 - Docker Compose startup for database, backend, and frontend
 - Google OIDC login with PostgreSQL-backed sessions
-- Pending, active, rejected, and suspended account states
-- Administrator allowlist, approval/rejection API, and minimal admin page
+- Active and suspended account states; track grants are the only curriculum entitlement
+- Administrator allowlist and track-access admin page
 - Track-grant table and backend grant command
 - Local browser completion for the prototype
 
 ## Current delivery sequence
 
-### PR 1 — Separate the public landing and My Roadmap
+### Completed — Separate the public landing and My Roadmap
 
 ```text
 feat(frontend): add the Blueprint landing
@@ -27,7 +27,7 @@ feat(frontend): add the Blueprint landing
 - Move granted tracks to `/roadmap`.
 - Show `My Roadmap` only to learners with grants and to administrators.
 
-### PR 2 — Remove account approval
+### Current — Remove account approval and simplify track grants
 
 ```text
 refactor(identity): use grants as curriculum access
@@ -36,23 +36,8 @@ refactor(identity): use grants as curriculum access
 - Register Google users as active basic accounts.
 - Remove approve/reject endpoints and UI.
 - Keep suspension as the only account-level access stop.
-
-### PR 3 — Add administrator preview
-
-```text
-feat(catalog): let administrators preview all tracks
-```
-
-- Let `ADMIN` use learner track and topic endpoints without grants.
-- Preserve server-side authorization and hidden-content behavior.
-
-### PR 4 — Simplify track grants on the admin page
-
-```text
-feat(admin): manage learner track grants
-```
-
 - Show all registered users and available tracks.
+- Let `ADMIN` preview all active tracks and topics without grants. (Completed)
 - Grant or revoke a complete track.
 - Preserve CSRF, audit, retry, loading, and error behavior.
 

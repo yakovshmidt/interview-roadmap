@@ -1,11 +1,11 @@
-# Interview Roadmap
+# Blueprint
 
-Private learning platform for curated interview-preparation tracks.
+Community landing and private learning platform for curated interview-preparation tracks.
 
 ## Initial scope
 
 - Algorithms track with manually curated learning materials and exercises
-- Google sign-in and administrator approval
+- Google sign-in with administrator-managed track access
 - User progress through articles, tasks, and quizzes
 - Placeholder tracks for Java Backend, System Design, Behavioral Interviews,
   CV, and Object-Oriented Design
@@ -42,8 +42,7 @@ http://127.0.0.1:5173/login/oauth2/code/google
 
 Set `ADMINISTRATOR_EMAILS` in `.env` to the comma-separated verified Google emails allowed to
 bootstrap administrators. On the next Google login, a new allowlisted account becomes active with
-the `ADMIN` role; an existing pending account is promoted without bypassing a rejected or suspended
-status.
+the `ADMIN` role; an existing active account is promoted. Suspended accounts are never promoted.
 
 If a default port is already in use, change `POSTGRES_PORT`, `BACKEND_PORT`, or
 `FRONTEND_PORT` in `.env` before starting the stack, and substitute the configured
@@ -60,8 +59,8 @@ To call `POST` endpoints without disabling CSRF protection:
 1. Execute `GET /api/v1/auth/csrf`.
 2. Copy the returned `token` value.
 3. Select **Authorize** and paste it into `csrfToken`.
-4. Execute the approve or reject endpoint. The existing `SESSION` cookie is
-   sent automatically by the browser.
+4. Execute the track grant or revoke endpoint. The existing `SESSION` cookie is sent automatically
+   by the browser.
 
 Stop the stack with `docker compose down`. PostgreSQL data remains in the named volume.
 

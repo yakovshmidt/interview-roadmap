@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 
 import { SiteHeader } from '../components/site-header';
 import {
   AdminUsersApiError,
   type AdminUser,
   type TrackGrantInput,
-  type UserDecision,
-  useActiveUsers,
-  usePendingUsers,
   useTrackGrantMutation,
   useTrackGrantOptions,
-  useUserDecision,
+  useUsers,
 } from '../features/admin/users/admin-users';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 
@@ -25,56 +21,7 @@ function isAccessDenied(error: Error): boolean {
 }
 
 export function AdminUsersPage() {
-  useDocumentTitle('User administration | Interview Roadmap');
-
-  const usersQuery = usePendingUsers();
-  const decisionMutation = useUserDecision();
-  const [announcement, setAnnouncement] = useState('');
-  const firstActionByUser = useRef(new Map<string, HTMLButtonElement>());
-  const emptyStateHeading = useRef<HTMLHeadingElement>(null);
-  const accessDenied = usersQuery.isError && isAccessDenied(usersQuery.error);
-
-  const focusAfterListUpdate = (preferredUserId: string | undefined) => {
-    window.requestAnimationFrame(() => {
-      const preferredAction =
-        preferredUserId === undefined ? undefined : firstActionByUser.current.get(preferredUserId);
-      const remainingAction = preferredAction ?? firstActionByUser.current.values().next().value;
-      if (remainingAction === undefined) {
-        emptyStateHeading.current?.focus();
-      } else {
-        remainingAction.focus();
-      }
-    });
-  };
-
-  const decide = (user: AdminUser, decision: UserDecision) => {
-    const action = decision === 'approve' ? 'Approve' : 'Reject';
-    if (!window.confirm(`${action} access for ${user.displayName} (${user.email})?`)) {
-      return;
-    }
-
-    const users = usersQuery.data ?? [];
-    const currentIndex = users.findIndex((candidate) => candidate.userId === user.userId);
-    const nextUser = users[currentIndex + 1] ?? users[currentIndex - 1];
-
-    setAnnouncement('');
-    decisionMutation.mutate(
-      { userId: user.userId, decision },
-      {
-        onSuccess: () => {
-          setAnnouncement(
-            `${user.displayName} was ${decision === 'approve' ? 'approved' : 'rejected'}.`,
-          );
-          focusAfterListUpdate(nextUser?.userId);
-        },
-        onError: (error) => {
-          if (error instanceof AdminUsersApiError && error.status === 409) {
-            focusAfterListUpdate(nextUser?.userId);
-          }
-        },
-      },
-    );
-  };
+  useDocumentTitle('User administration | Blueprint');
 
   return (
     <>
@@ -83,160 +30,123 @@ export function AdminUsersPage() {
         <header className="admin-page-heading">
           <p className="article-kicker">Administration</p>
           <h1 tabIndex={-1}>Users</h1>
-          <p>Review registrations and manage access to complete interview tracks.</p>
+          <p>Find registered users and manage access to complete interview tracks.</p>
         </header>
-
-        <p className="visually-hidden" aria-live="polite">
-          {announcement}
-        </p>
-
-        <section className="admin-users-section" aria-labelledby="pending-users-heading">
-          <header>
-            <h2 id="pending-users-heading">Pending users</h2>
-            <p>Approve or reject people who signed in with Google.</p>
-          </header>
-          {usersQuery.isPending ? (
-            <div className="admin-state" aria-busy="true">
-              Loading pending users…
-            </div>
-          ) : usersQuery.isError ? (
-            <AdminUsersError error={usersQuery.error} retry={() => void usersQuery.refetch()} />
-          ) : usersQuery.data.length === 0 ? (
-            <div className="admin-state">
-              <h3 ref={emptyStateHeading} tabIndex={-1}>
-                No pending users
-              </h3>
-              <p>New registrations will appear here.</p>
-            </div>
-          ) : (
-            <div className="admin-user-list">
-              {usersQuery.data.map((user) => {
-                const isCurrentMutation =
-                  decisionMutation.isPending && decisionMutation.variables.userId === user.userId;
-                const failedDecision =
-                  decisionMutation.isError && decisionMutation.variables.userId === user.userId
-                    ? decisionMutation.variables.decision
-                    : undefined;
-
-                return (
-                  <article className="admin-user" key={user.userId}>
-                    <div className="admin-user-identity">
-                      <h3>{user.displayName}</h3>
-                      <a href={`mailto:${user.email}`}>{user.email}</a>
-                      <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
-                    </div>
-                    <div
-                      className="admin-user-actions"
-                      aria-label={`Actions for ${user.displayName}, ${user.email}`}
-                    >
-                      <button
-                        ref={(button) => {
-                          if (button === null) {
-                            firstActionByUser.current.delete(user.userId);
-                          } else {
-                            firstActionByUser.current.set(user.userId, button);
-                          }
-                        }}
-                        className="admin-action admin-action-secondary"
-                        type="button"
-                        aria-label={`Reject ${user.displayName}, ${user.email}`}
-                        disabled={decisionMutation.isPending}
-                        onClick={() => {
-                          decide(user, 'reject');
-                        }}
-                      >
-                        {isCurrentMutation && decisionMutation.variables.decision === 'reject'
-                          ? 'Rejecting…'
-                          : 'Reject'}
-                      </button>
-                      <button
-                        className="admin-action admin-action-primary"
-                        type="button"
-                        aria-label={`Approve ${user.displayName}, ${user.email}`}
-                        disabled={decisionMutation.isPending}
-                        onClick={() => {
-                          decide(user, 'approve');
-                        }}
-                      >
-                        {isCurrentMutation && decisionMutation.variables.decision === 'approve'
-                          ? 'Approving…'
-                          : 'Approve'}
-                      </button>
-                    </div>
-                    {failedDecision === undefined ? null : (
-                      <div className="admin-inline-error" role="alert">
-                        <span>
-                          Could not {failedDecision} {user.displayName} ({user.email}).
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            decide(user, failedDecision);
-                          }}
-                        >
-                          Try again
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {accessDenied ? null : <ActiveUsersSection />}
+        <UsersSection />
       </main>
     </>
   );
 }
 
-function ActiveUsersSection() {
-  const usersQuery = useActiveUsers();
+function UsersSection() {
+  const usersQuery = useUsers();
+  const [search, setSearch] = useState('');
+  const focusAfterRetry = useRef(false);
+  const firstUserHeading = useRef<HTMLHeadingElement>(null);
+  const emptyUsersHeading = useRef<HTMLHeadingElement>(null);
   const accessDenied = usersQuery.isError && isAccessDenied(usersQuery.error);
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const visibleUsers =
+    usersQuery.data?.filter(
+      (user) =>
+        normalizedSearch === '' ||
+        user.displayName.toLocaleLowerCase().includes(normalizedSearch) ||
+        user.email.toLocaleLowerCase().includes(normalizedSearch),
+    ) ?? [];
+
+  useEffect(() => {
+    if (focusAfterRetry.current && usersQuery.isSuccess) {
+      (firstUserHeading.current ?? emptyUsersHeading.current)?.focus();
+      focusAfterRetry.current = false;
+    }
+  }, [usersQuery.data, usersQuery.isSuccess]);
 
   return (
-    <section className="admin-users-section" aria-labelledby="active-users-heading">
+    <section className="admin-users-section" aria-labelledby="users-heading">
       <header>
         <p className="article-kicker">Track access</p>
-        <h2 id="active-users-heading" tabIndex={-1}>
-          Active learners
+        <h2 id="users-heading" tabIndex={-1}>
+          Registered users
         </h2>
         <p>Grant or revoke complete interview-preparation tracks.</p>
       </header>
 
+      {usersQuery.isSuccess && usersQuery.data.length > 0 ? (
+        <>
+          <label className="admin-user-search" htmlFor="admin-user-search">
+            <span>Search users</span>
+            <input
+              id="admin-user-search"
+              aria-label="Search users"
+              type="search"
+              value={search}
+              placeholder="Name or email"
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
+            />
+          </label>
+          <p className="admin-search-status" role="status" aria-live="polite">
+            {visibleUsers.length} of {usersQuery.data.length}{' '}
+            {usersQuery.data.length === 1 ? 'user' : 'users'} shown
+          </p>
+        </>
+      ) : null}
+
       {usersQuery.isPending ? (
         <div className="admin-state" aria-busy="true">
-          Loading active learners…
+          Loading registered users…
         </div>
       ) : usersQuery.isError ? (
         <div className="admin-state" role="alert">
-          <h3>{accessDenied ? 'Administrator access required' : 'Active learners unavailable'}</h3>
+          <h3>{accessDenied ? 'Administrator access required' : 'Registered users unavailable'}</h3>
           <p>
             {accessDenied
               ? 'Sign in with an active administrator account to manage track access.'
-              : 'The server could not load active learners.'}
+              : 'The server could not load registered users.'}
           </p>
           {accessDenied ? null : (
-            <button type="button" onClick={() => void usersQuery.refetch()}>
+            <button
+              type="button"
+              onClick={() => {
+                focusAfterRetry.current = true;
+                void usersQuery.refetch();
+              }}
+            >
               Try again
             </button>
           )}
         </div>
       ) : usersQuery.data.length === 0 ? (
         <div className="admin-state">
-          <h3>No active learners</h3>
-          <p>Approved users will appear here.</p>
+          <h3 ref={emptyUsersHeading} tabIndex={-1}>
+            No registered users
+          </h3>
+          <p>People will appear here after their first Google sign-in.</p>
+        </div>
+      ) : visibleUsers.length === 0 ? (
+        <div className="admin-state">
+          <h3>No users match your search</h3>
+          <p>Try a different name or email.</p>
         </div>
       ) : (
         <div className="admin-user-list">
-          {usersQuery.data.map((user) => (
+          {visibleUsers.map((user, index) => (
             <article className="admin-user admin-active-user" key={user.userId}>
               <div className="admin-user-identity">
-                <h3>{user.displayName}</h3>
+                <h3 ref={index === 0 ? firstUserHeading : undefined} tabIndex={-1}>
+                  {user.displayName}
+                </h3>
                 <a href={`mailto:${user.email}`}>{user.email}</a>
+                <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
               </div>
-              <TrackGrantControls user={user} />
+              {user.status === 'SUSPENDED' ? (
+                <p className="admin-track-state">Account suspended</p>
+              ) : user.administrator ? (
+                <p className="admin-track-state">Administrator · All active tracks available</p>
+              ) : (
+                <TrackGrantControls user={user} />
+              )}
             </article>
           ))}
         </div>
@@ -259,7 +169,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
       (remainingAction ?? emptyState.current)?.focus();
       focusAfterTrackRefresh.current = false;
     }
-  }, [optionsQuery.data, optionsQuery.isSuccess]);
+  }, [mutation.error, mutation.isError, optionsQuery.data, optionsQuery.isSuccess]);
 
   const changeGrant = (input: TrackGrantInput) => {
     if (
@@ -281,7 +191,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
             focusAfterTrackRefresh.current = true;
           } else if (error.status === 409) {
             window.requestAnimationFrame(() => {
-              document.querySelector<HTMLElement>('#active-users-heading')?.focus();
+              document.querySelector<HTMLElement>('#users-heading')?.focus();
             });
           }
         }
@@ -300,7 +210,13 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
     return (
       <div className="admin-inline-error" role="alert">
         <span>Could not load track access.</span>
-        <button type="button" onClick={() => void optionsQuery.refetch()}>
+        <button
+          type="button"
+          onClick={() => {
+            focusAfterTrackRefresh.current = true;
+            void optionsQuery.refetch();
+          }}
+        >
           Try again
         </button>
       </div>
@@ -363,7 +279,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
       (mutation.error.status === 404 || mutation.error.status === 409) ? (
         <div className="admin-inline-status" role="status">
           {mutation.error.status === 409
-            ? `The account for ${user.displayName} (${user.email}) changed. Active learners were refreshed.`
+            ? `The account for ${user.displayName} (${user.email}) changed. Registered users were refreshed.`
             : `Available tracks for ${user.displayName} (${user.email}) changed and were refreshed.`}
         </div>
       ) : mutation.isError ? (
@@ -383,27 +299,5 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-function AdminUsersError({ error, retry }: { readonly error: Error; readonly retry: () => void }) {
-  const accessDenied = isAccessDenied(error);
-
-  return (
-    <section className="admin-state" role="alert">
-      <h3>{accessDenied ? 'Administrator access required' : 'Pending users unavailable'}</h3>
-      <p>
-        {accessDenied
-          ? 'Sign in with an active administrator account to use this page.'
-          : 'The server could not load pending users.'}
-      </p>
-      {accessDenied ? (
-        <Link to="/">Return to Blueprint home</Link>
-      ) : (
-        <button type="button" onClick={retry}>
-          Try again
-        </button>
-      )}
-    </section>
   );
 }

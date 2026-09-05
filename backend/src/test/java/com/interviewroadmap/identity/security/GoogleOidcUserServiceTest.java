@@ -38,7 +38,7 @@ class GoogleOidcUserServiceTest {
     OidcUser googleUser = mock();
     Instant authenticatedAt = Instant.parse("2026-09-02T09:30:00Z");
     AuthenticatedUser authenticatedUser =
-        new AuthenticatedUser(UUID.randomUUID(), AppUserStatus.PENDING);
+        new AuthenticatedUser(UUID.randomUUID(), AppUserStatus.ACTIVE);
 
     when(delegate.loadUser(request)).thenReturn(googleUser);
     when(googleUser.getIssuer()).thenReturn(URI.create("https://accounts.google.com").toURL());
@@ -105,7 +105,7 @@ class GoogleOidcUserServiceTest {
     when(googleUser.getEmailVerified()).thenReturn(true);
     when(googleUser.getAuthorities()).thenReturn(List.of());
     when(loginService.authenticate(any(), any()))
-        .thenReturn(new AuthenticatedUser(UUID.randomUUID(), AppUserStatus.PENDING));
+        .thenReturn(new AuthenticatedUser(UUID.randomUUID(), AppUserStatus.ACTIVE));
 
     GoogleOidcUserService service =
         new GoogleOidcUserService(delegate, loginService, Clock.systemUTC());

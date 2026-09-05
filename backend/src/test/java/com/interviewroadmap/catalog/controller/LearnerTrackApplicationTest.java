@@ -52,11 +52,9 @@ class LearnerTrackApplicationTest {
 
   @Test
   void requiresAnActiveUserSession() throws Exception {
-    AuthenticatedUser pending = createUser("pending", AppUserStatus.PENDING);
     AuthenticatedUser suspended = createUser("suspended", AppUserStatus.SUSPENDED);
 
     mockMvc.perform(get("/api/v1/learn/tracks")).andExpect(status().isForbidden());
-    performList(pending).andExpect(status().isForbidden());
     performList(suspended).andExpect(status().isForbidden());
   }
 
@@ -153,12 +151,12 @@ class LearnerTrackApplicationTest {
 
   @Test
   void requiresAnActiveUserSessionForTopicContent() throws Exception {
-    AuthenticatedUser pending = createUser("pending-content", AppUserStatus.PENDING);
+    AuthenticatedUser suspended = createUser("suspended-content", AppUserStatus.SUSPENDED);
 
     mockMvc
         .perform(get("/api/v1/learn/tracks/algorithms/topics/arrays-and-lists"))
         .andExpect(status().isForbidden());
-    performContent(pending, "algorithms", "arrays-and-lists").andExpect(status().isForbidden());
+    performContent(suspended, "algorithms", "arrays-and-lists").andExpect(status().isForbidden());
   }
 
   @Test

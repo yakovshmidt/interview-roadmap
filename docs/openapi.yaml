@@ -47,16 +47,9 @@ paths:
   /api/v1/admin/users:
     get:
       operationId: listUsers
-      summary: List users by status
+      summary: List registered users
       security:
         - sessionCookie: []
-      parameters:
-        - name: status
-          in: query
-          required: false
-          schema:
-            $ref: '#/components/schemas/AppUserStatus'
-            default: PENDING
       responses:
         '200':
           description: Matching users ordered by registration time
@@ -66,42 +59,6 @@ paths:
                 $ref: '#/components/schemas/UsersResponse'
         '403':
           description: An active administrator session is required
-  /api/v1/admin/users/{userId}/approve:
-    post:
-      operationId: approveUser
-      summary: Approve a pending user
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/UserId'
-      responses:
-        '204':
-          description: The user is approved, or was already active
-        '403':
-          description: Administrator access or a valid CSRF token is missing
-        '404':
-          description: User not found
-        '409':
-          description: The user has a conflicting status
-  /api/v1/admin/users/{userId}/reject:
-    post:
-      operationId: rejectUser
-      summary: Reject a pending user
-      security:
-        - sessionCookie: []
-          csrfToken: []
-      parameters:
-        - $ref: '#/components/parameters/UserId'
-      responses:
-        '204':
-          description: The user is rejected, or was already rejected
-        '403':
-          description: Administrator access or a valid CSRF token is missing
-        '404':
-          description: User not found
-        '409':
-          description: The user has a conflicting status
   /api/v1/admin/users/{userId}/track-grants:
     get:
       operationId: listTrackGrants
@@ -271,7 +228,7 @@ components:
   schemas:
     AppUserStatus:
       type: string
-      enum: [PENDING, ACTIVE, REJECTED, SUSPENDED]
+      enum: [ACTIVE, SUSPENDED]
     GrantTrackRequest:
       type: object
       required: [trackKey]
@@ -308,7 +265,7 @@ components:
             $ref: '#/components/schemas/UserResponse'
     UserResponse:
       type: object
-      required: [userId, email, displayName, status, createdAt]
+      required: [userId, email, displayName, status, createdAt, administrator]
       properties:
         userId:
           type: string
@@ -323,6 +280,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        administrator:
+          type: boolean
     SessionResponse:
       type: object
       required: [authenticated, userId, status, administrator]
@@ -334,7 +293,7 @@ components:
           format: uuid
         status:
           type: [string, 'null']
-          enum: [PENDING, ACTIVE, REJECTED, SUSPENDED, null]
+          enum: [ACTIVE, SUSPENDED, null]
         administrator:
           type: boolean
     CsrfTokenResponse:

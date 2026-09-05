@@ -116,14 +116,6 @@ class AuthSessionApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.authenticated").value(true))
         .andExpect(jsonPath("$.userId").value(user.id().toString()))
-        .andExpect(jsonPath("$.status").value("PENDING"))
-        .andExpect(jsonPath("$.administrator").value(false));
-
-    jdbcTemplate.update("update app_user set status = 'ACTIVE' where id = ?", user.id());
-
-    mockMvc
-        .perform(get("/api/v1/auth/session").cookie(sessionCookie))
-        .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("ACTIVE"))
         .andExpect(jsonPath("$.administrator").value(false));
 

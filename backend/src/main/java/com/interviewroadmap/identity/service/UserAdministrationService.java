@@ -1,85 +1,38 @@
 package com.interviewroadmap.identity.service;
 
-import com.interviewroadmap.identity.model.entity.AdminAuditLogEntity;
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
-import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.UserRole;
 import com.interviewroadmap.identity.model.entity.UserSummary;
-import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
 public class UserAdministrationService {
 
   private final AppUserRepository userRepository;
   private final UserRoleRepository roleRepository;
-  private final AdminAuditLogRepository adminAuditLogRepository;
 
   public UserAdministrationService(
-      AppUserRepository userRepository,
-      UserRoleRepository roleRepository,
-      AdminAuditLogRepository adminAuditLogRepository) {
+      AppUserRepository userRepository, UserRoleRepository roleRepository) {
     this.userRepository = userRepository;
     this.roleRepository = roleRepository;
-    this.adminAuditLogRepository = adminAuditLogRepository;
   }
 
   @Transactional(readOnly = true)
-  public List<UserSummary> list(AppUserStatus status) {
-    return userRepository.findAllByStatusOrderByCreatedAtAscIdAsc(status).stream()
-        .map(UserAdministrationService::toSummary)
+  public List<UserSummary> list() {
+    return userRepository.findAllByOrderByCreatedAtAscIdAsc().stream()
+        .map(this::toSummary)
         .toList();
   }
 
-  @Transactional
-  public void approve(UUID userId, UUID administratorId) {
-    UserDecisionContext context = decisionContext(userId, administratorId);
-    if (context.user().status() == AppUserStatus.ACTIVE) {
-      return;
-    }
-    requirePending(context.user(), AppUserStatus.ACTIVE);
-    context.user().activate();
-    adminAuditLogRepository.save(
-        AdminAuditLogEntity.userApproved(context.administrator(), context.user()));
-  }
-
-  @Transactional
-  public void reject(UUID userId, UUID administratorId) {
-    UserDecisionContext context = decisionContext(userId, administratorId);
-    if (context.user().status() == AppUserStatus.REJECTED) {
-      return;
-    }
-    requirePending(context.user(), AppUserStatus.REJECTED);
-    context.user().reject();
-    adminAuditLogRepository.save(
-        AdminAuditLogEntity.userRejected(context.administrator(), context.user()));
-  }
-
-  private UserDecisionContext decisionContext(UUID userId, UUID administratorId) {
-    AppUserEntity administrator =
-        userRepository
-            .findById(administratorId)
-            .filter(user -> user.status() == AppUserStatus.ACTIVE)
-            .filter(user -> roleRepository.existsByUserIdAndRole(administratorId, UserRole.ADMIN))
-            .orElseThrow(AdministratorAccessDeniedException::new);
-    AppUserEntity user =
-        userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
-    return new UserDecisionContext(administrator, user);
-  }
-
-  private static void requirePending(AppUserEntity user, AppUserStatus requestedStatus) {
-    if (user.status() != AppUserStatus.PENDING) {
-      throw new UserStatusConflictException(user.persistedId(), user.status(), requestedStatus);
-    }
-  }
-
-  private static UserSummary toSummary(AppUserEntity user) {
+  private UserSummary toSummary(AppUserEntity user) {
     return new UserSummary(
-        user.persistedId(), user.email(), user.displayName(), user.status(), user.createdAt());
+        user.persistedId(),
+        user.email(),
+        user.displayName(),
+        user.status(),
+        user.createdAt(),
+        roleRepository.existsByUserIdAndRole(user.persistedId(), UserRole.ADMIN));
   }
-
-  private record UserDecisionContext(AppUserEntity administrator, AppUserEntity user) {}
 }

@@ -40,10 +40,7 @@ class OpenApiConfiguration {
     return openApi -> {
       SecurityRequirement sessionAndCsrf =
           new SecurityRequirement().addList("sessionCookie").addList("csrfToken");
-      List.of(
-              "/api/v1/admin/users/{userId}/approve",
-              "/api/v1/admin/users/{userId}/reject",
-              "/api/v1/admin/users/{userId}/track-grants")
+      List.of("/api/v1/admin/users/{userId}/track-grants")
           .forEach(
               path -> openApi.getPaths().get(path).getPost().setSecurity(List.of(sessionAndCsrf)));
       openApi

@@ -8,8 +8,6 @@ import { LearnerTracksApiError, useLearnerTracks } from '../catalog/learner-trac
 const statusDestinations: Record<AccountStatus, { readonly label: string; readonly path: string }> =
   {
     ACTIVE: { label: 'Account active', path: '/' },
-    PENDING: { label: 'Approval pending', path: '/pending' },
-    REJECTED: { label: 'Access unavailable', path: '/access-unavailable' },
     SUSPENDED: { label: 'Access suspended', path: '/access-unavailable' },
   };
 
