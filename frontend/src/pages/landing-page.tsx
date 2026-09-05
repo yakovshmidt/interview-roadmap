@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router';
 
 import { SiteHeader } from '../components/site-header';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
+
+const communityApplicationUrl = 'https://forms.gle/RgAGoMB6h6xy8tnX6';
 
 export function LandingPage() {
   useDocumentTitle('Blueprint');
@@ -26,32 +27,66 @@ export function LandingPage() {
             and ready to move to the next chapter of their career.
           </p>
           <div className="landing-actions">
-            <Link className="primary-link" to="/login">
-              Login
-            </Link>
-            <span className="secondary-action" aria-disabled="true">
-              Community applications coming soon
-            </span>
+            <a className="primary-link" href={communityApplicationUrl}>
+              Join the Community
+            </a>
           </div>
         </section>
 
-        <div className="landing-sections">
-          <section id="community" tabIndex={-1} aria-labelledby="community-title">
-            <p className="article-kicker">Community</p>
-            <h2 id="community-title">Grow alongside experienced professionals.</h2>
-            <p>
-              A focused space for career conversations, shared experience, and practical support.
-              The application flow will be added when the community form is ready.
+        <div className="landing-community">
+          <section aria-labelledby="community-title">
+            <p className="article-kicker">Inside Blueprint</p>
+            <h2 id="community-title">A focused community built around professional growth.</h2>
+            <p className="landing-community-intro">
+              Blueprint brings together carefully selected IT professionals with clear goals for the
+              next stage of their careers. Conversations happen in focused Slack groups, so it is
+              easy to find relevant people and practical support.
             </p>
+
+            <ul className="community-groups">
+              <li>
+                <h3>Local connections</h3>
+                <p>Connect with professionals in country and city groups.</p>
+              </li>
+              <li>
+                <h3>Professional circles</h3>
+                <p>Share experience in Backend, Frontend, DevOps, QA, Mobile, and other groups.</p>
+              </li>
+              <li>
+                <h3>Growth together</h3>
+                <p>Prepare for interviews, practise English, and discuss the next career step.</p>
+              </li>
+            </ul>
           </section>
-          <section id="consulting" tabIndex={-1} aria-labelledby="consulting-title">
-            <p className="article-kicker">Career support</p>
-            <h2 id="consulting-title">Prepare for your next professional step.</h2>
-            <p>
-              Interview preparation tracks and consulting information will live here without pricing
-              or payment flows in the current version.
-            </p>
+
+          <section className="community-faq" aria-labelledby="faq-title">
+            <h2 id="faq-title">Frequently asked questions</h2>
+            <details>
+              <summary>Who is Blueprint for?</summary>
+              <p>
+                IT professionals who have a clear growth goal, value thoughtful conversations, and
+                are ready to contribute their own experience.
+              </p>
+            </details>
+            <details>
+              <summary>What happens inside the community?</summary>
+              <p>
+                Members meet in focused Slack groups for locations, specializations, interview
+                preparation, English practice, and other professional topics.
+              </p>
+            </details>
+            <details>
+              <summary>How do I join?</summary>
+              <p>
+                Complete the short application form. Applications are reviewed to keep the community
+                useful and focused.
+              </p>
+            </details>
           </section>
+
+          <a className="primary-link" href={communityApplicationUrl}>
+            Join the Community
+          </a>
         </div>
       </main>
     </>

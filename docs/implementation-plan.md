@@ -18,7 +18,7 @@ into Blueprint's private learning area while preserving track-level grants.
 
 ## Current delivery sequence
 
-### Completed — Separate the public landing and My Roadmap
+### Completed — Separate the public landing and Preparation Track
 
 ```text
 feat(frontend): add the Blueprint landing
@@ -26,7 +26,7 @@ feat(frontend): add the Blueprint landing
 
 - Keep `/` public.
 - Move granted tracks to `/roadmap`.
-- Show `My Roadmap` only to learners with grants and to administrators.
+- Show `Preparation Track` only to learners with grants and to administrators.
 
 ### Completed — Remove account approval and simplify track grants
 

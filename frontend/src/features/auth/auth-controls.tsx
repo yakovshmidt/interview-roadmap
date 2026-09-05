@@ -72,7 +72,7 @@ export function AuthControls() {
           end
           to="/roadmap"
         >
-          My Roadmap
+          Preparation Track
         </NavLink>
       ) : null}
       {learnerTracksQuery.isError && !authorizationFailed ? (

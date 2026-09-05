@@ -4,7 +4,7 @@
 
 Blueprint combines a public career-community landing with a private interview-preparation
 roadmap. Google login creates an account; it does not represent community acceptance or learning
-access. A learner sees `My Roadmap` after an administrator grants at least one track.
+access. A learner sees `Preparation Track` after an administrator grants at least one track.
 
 This keeps the simplicity of Interviews.school without copying its single flat curriculum.
 
@@ -13,12 +13,12 @@ This keeps the simplicity of Interviews.school without copying its single flat c
 ```text
 Public Blueprint landing
 ├── Community introduction
-├── Consulting introduction
-├── Apply to join (external form, later)
+├── Community groups and FAQ
+├── Join the Community (external Google Form)
 └── Login
     └── Google
 
-My Roadmap (visible with at least one track grant)
+Preparation Track (visible with at least one track grant)
 └── Granted tracks
     ├── Algorithms
     │   ├── Section (optional, recursively nested)
@@ -48,7 +48,7 @@ reviewed topic exists.
 ### Signed-in user without grants
 
 - Sees the same public landing and account controls.
-- Does not see `My Roadmap` or protected curriculum content.
+- Does not see `Preparation Track` or protected curriculum content.
 
 ### Learner with a track grant
 
@@ -60,14 +60,16 @@ reviewed topic exists.
 ### Administrator
 
 - Sees every active track and topic without requiring grants for their own account.
-- Opens `My Roadmap` to preview the learner experience.
+- Opens `Preparation Track` to preview the learner experience.
 - Reviews registered users.
 - Grants or revokes complete tracks.
 - Does not assemble weekly releases or learner-specific topic sequences.
 
 ## Public landing and learner roadmap
 
-The public home remains a restrained Blueprint landing. `/roadmap` contains:
+The public home remains a restrained Blueprint community landing. It explains who the community is
+for, summarizes its focused Slack groups, answers common questions, and links directly to the
+external application form. Login remains available in the header. `/roadmap` contains:
 
 1. Short roadmap introduction and progress summary.
 2. Granted tracks in global `position` order.
@@ -155,7 +157,7 @@ the protected learner route.
 
 ## Delivery order
 
-1. Separate the public Blueprint landing from `My Roadmap`.
+1. Separate the public Blueprint landing from `Preparation Track`.
 2. Register Google users as active basic accounts.
 3. Use track grants as the only learner curriculum entitlement.
 4. Let administrators preview all active tracks.

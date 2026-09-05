@@ -13,14 +13,6 @@ export function SiteHeader({ children }: SiteHeaderProps) {
       <Link className="brand" to="/" aria-label="Blueprint home">
         Blue<span>print</span>
       </Link>
-      <nav className="header-navigation" aria-label="Primary navigation">
-        <Link className="header-link" to="/#community">
-          Community
-        </Link>
-        <Link className="header-link" to="/#consulting">
-          Career support
-        </Link>
-      </nav>
       <div className="header-actions">
         {children}
         <AuthControls />

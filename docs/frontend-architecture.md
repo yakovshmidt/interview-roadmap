@@ -149,7 +149,7 @@ access decision and does not unlock content.
 
 1. A new Google user returns to the public landing as an active basic account.
 2. An administrator grants Algorithms.
-3. `My Roadmap` appears and the learner sees Algorithms and its active topics.
+3. `Preparation Track` appears and the learner sees Algorithms and its active topics.
 4. An ungranted track or topic cannot be loaded directly.
 5. An administrator can preview every active track.
 6. Prototype completion survives a browser reload.

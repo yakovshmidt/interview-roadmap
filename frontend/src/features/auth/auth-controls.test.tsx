@@ -149,7 +149,10 @@ describe('authentication controls', () => {
       'href',
       '/admin/users',
     );
-    expect(screen.getByRole('link', { name: 'My Roadmap' })).toHaveAttribute('href', '/roadmap');
+    expect(screen.getByRole('link', { name: 'Preparation Track' })).toHaveAttribute(
+      'href',
+      '/roadmap',
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');
@@ -186,7 +189,7 @@ describe('authentication controls', () => {
     });
     const { router } = renderControls(queryClient, '/roadmap');
 
-    expect(screen.getByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Preparation Track' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -197,10 +200,12 @@ describe('authentication controls', () => {
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
     });
-    expect(screen.getByRole('link', { name: 'My Roadmap' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Preparation Track' })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
-  it('shows My Roadmap when an active learner has a track grant', async () => {
+  it('shows Preparation Track when an active learner has a track grant', async () => {
     const userId = '4d5ec96c-5c8e-4e2c-a985-646f40337921';
     vi.stubGlobal(
       'fetch',
@@ -220,13 +225,13 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    expect(await screen.findByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Preparation Track' })).toHaveAttribute(
       'href',
       '/roadmap',
     );
   });
 
-  it('hides My Roadmap when an active learner has no track grants', async () => {
+  it('hides Preparation Track when an active learner has no track grants', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) =>
@@ -248,7 +253,7 @@ describe('authentication controls', () => {
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
     expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'My Roadmap' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Preparation Track' })).not.toBeInTheDocument();
     });
   });
 
@@ -281,7 +286,7 @@ describe('authentication controls', () => {
     renderControls();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Retry roadmap access' }));
-    expect(await screen.findByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Preparation Track' })).toHaveAttribute(
       'href',
       '/roadmap',
     );

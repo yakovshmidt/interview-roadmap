@@ -63,7 +63,7 @@ a {
 
 .site-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   min-height: 64px;
   padding: 0 24px;
@@ -105,12 +105,6 @@ a {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
-}
-
-.header-navigation {
-  display: flex;
-  align-items: center;
-  gap: 18px;
 }
 
 .header-actions {
@@ -176,7 +170,7 @@ a.auth-status:hover {
 }
 
 .landing-hero,
-.landing-sections {
+.landing-community {
   width: min(100% - 48px, 920px);
   margin: 0 auto;
 }
@@ -225,28 +219,72 @@ a.auth-status:hover {
   text-decoration: none;
 }
 
-.secondary-action {
-  color: var(--muted);
-  font-size: 0.86rem;
-}
-
-.landing-sections {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 56px;
+.landing-community {
   padding: 64px 0 96px;
   border-top: 1px solid var(--line);
 }
 
-.landing-sections h2 {
+.landing-community > section > h2,
+.community-faq > h2 {
   margin: 8px 0 16px;
   font-size: clamp(1.7rem, 4vw, 2.4rem);
   letter-spacing: -0.04em;
 }
 
-.landing-sections p:last-child {
+.landing-community-intro {
+  max-width: 720px;
   color: var(--muted);
   line-height: 1.7;
+}
+
+.community-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin: 48px 0 72px;
+  padding: 0;
+  list-style: none;
+}
+
+.community-groups li {
+  padding-top: 20px;
+  border-top: 2px solid var(--accent);
+}
+
+.community-groups h3 {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+}
+
+.community-groups p,
+.community-faq p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.community-faq {
+  margin-bottom: 32px;
+}
+
+.community-faq details {
+  border-top: 1px solid var(--line);
+}
+
+.community-faq details:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+
+.community-faq summary {
+  padding: 20px 0;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.community-faq details p {
+  max-width: 720px;
+  padding: 0 0 20px;
 }
 
 .login-page {
@@ -1716,10 +1754,6 @@ body.dialog-open {
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 20px;
   }
-
-  .header-navigation {
-    display: none;
-  }
 }
 
 @media (max-width: 720px) {
@@ -1753,7 +1787,7 @@ body.dialog-open {
   }
 
   .landing-hero,
-  .landing-sections {
+  .landing-community {
     width: min(100% - 32px, 620px);
   }
 
@@ -1761,10 +1795,14 @@ body.dialog-open {
     padding: 72px 0 56px;
   }
 
-  .landing-sections {
-    grid-template-columns: 1fr;
-    gap: 40px;
+  .landing-community {
     padding: 48px 0 72px;
+  }
+
+  .community-groups {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin: 40px 0 56px;
   }
 
   .login-page {
