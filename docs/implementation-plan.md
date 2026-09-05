@@ -1,7 +1,7 @@
 # Implementation Plan
 
-Interview Roadmap is delivered through small pull requests. The repository owner reviews and
-merges every PR. The current plan follows the simplified model in ADR 0007.
+Interview Roadmap is delivered through small pull requests. The current delivery phase turns it
+into Blueprint's private learning area while preserving track-level grants.
 
 ## Completed foundation
 
@@ -17,80 +17,60 @@ merges every PR. The current plan follows the simplified model in ADR 0007.
 
 ## Current delivery sequence
 
-### PR 1 — Simplify the architecture contract
+### PR 1 — Separate the public landing and My Roadmap
 
 ```text
-docs: simplify curriculum access to tracks and topics
+feat(frontend): add the Blueprint landing
 ```
 
-- Adopt `track` and `topic` as the only curriculum hierarchy.
-- Define one current resource bundle per topic.
-- Remove versions, releases, schedules, subscriptions, and per-topic grants from the active plan.
-- Record the reversal in ADR 0007.
+- Keep `/` public.
+- Move granted tracks to `/roadmap`.
+- Show `My Roadmap` only to learners with grants and to administrators.
 
-### PR 2 — Simplify catalogue persistence
+### PR 2 — Remove account approval
 
 ```text
-refactor(catalog): rename tracks and topics and remove content versions
+refactor(identity): use grants as curriculum access
 ```
 
-- Rewrite the pre-baseline Flyway catalogue migrations.
-- Rename `learning_track` to `track` and `learning_module` to `topic`.
-- Move `resource_path` and checksum onto `topic`.
-- Rename matching Java entities, repositories, services, DTOs, and tests.
-- Keep classpath article/problem/resource/quiz parsing behavior unchanged.
-- Verify a clean PostgreSQL rebuild; document that the local volume must be recreated.
+- Register Google users as active basic accounts.
+- Remove approve/reject endpoints and UI.
+- Keep suspension as the only account-level access stop.
 
-### PR 3 — Expose granted learner tracks
+### PR 3 — Add administrator preview
 
 ```text
-feat(catalog): list tracks granted to the current learner
+feat(catalog): let administrators preview all tracks
 ```
 
-- Add `GET /api/v1/learn/tracks`.
-- Return only active grants, active tracks, and active topics in global order.
-- Cover visitor, pending, no-grant, granted, revoked, suspended, another user's grant, and a grant
-  for another track.
+- Let `ADMIN` use learner track and topic endpoints without grants.
+- Preserve server-side authorization and hidden-content behavior.
 
-### PR 4 — Add track grants to the admin page
+### PR 4 — Simplify track grants on the admin page
 
 ```text
 feat(admin): manage learner track grants
 ```
 
-- Show available active tracks for an active learner.
+- Show all registered users and available tracks.
 - Grant or revoke a complete track.
 - Preserve CSRF, audit, retry, loading, and error behavior.
 
-### PR 5 — Show the learner's granted roadmap
+### PR 5 — Add hierarchical Algorithms foundations
 
 ```text
-feat(frontend): show granted tracks and topics
+feat(catalog): organize topics as a tree
 ```
 
-- Use session state and the learner tracks API on the home page.
-- Show an empty state for an active learner without grants.
-- Render granted tracks and topics in backend order.
-- Keep the current minimalist visual language.
-
-### PR 6 — Protect topic content
-
-```text
-feat(catalog): protect learner topic content
-```
-
-- Add `GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}`.
-- Recheck that the current user owns the grant, the grant targets the requested track, and the
-  topic belongs to that track.
-- Apply the same rule to administrators using learner endpoints.
-- Do not serialize unavailable catalogue metadata.
-- Switch the reader from the local preview route to the protected endpoint.
+- Add parent-child topic relationships and ordered siblings.
+- Put Foundations and its existing materials inside Algorithms.
+- Render the hierarchy without changing the content bundle format.
 
 ## Later, only when needed
 
 - Server-side completion and quiz-attempt history
 - Additional interview tracks
-- Email notification for pending registrations
+- Optional email notification after a future community application is submitted
 - Production Caddy/VPS deployment and backups
 - Content administration
 - Per-topic access, personalized order, or scheduled pacing
@@ -105,5 +85,5 @@ The owner reviews the product after:
 1. Catalogue schema simplification and clean database replay.
 2. Learner granted-track API.
 3. Administrator track-grant interface.
-4. End-to-end login → approval → grant → protected topic journey.
+4. End-to-end login → grant → protected topic journey.
 5. Production deployment before inviting paying users.

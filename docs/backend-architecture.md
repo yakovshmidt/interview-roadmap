@@ -74,20 +74,21 @@ The application uses Google OpenID Connect through Spring Security:
 Account status, role, and track access remain separate:
 
 ```text
-Account status:  PENDING | ACTIVE | REJECTED | SUSPENDED
+Account status:  ACTIVE | SUSPENDED
 Role:            USER | ADMIN
 Track grant:     access to every active topic in one track
 ```
 
-An active user without a grant can use the application shell but cannot read a curriculum track.
-Every protected track and topic endpoint checks the grant on the backend. Unauthorized catalogue
-content returns `404` so hidden content metadata is not disclosed.
+An active user without a grant can use the public application but cannot read a curriculum track.
+Every protected endpoint checks a grant or the `ADMIN` role on the backend. Unauthorized catalogue
+content returns `404` so hidden content metadata is not disclosed. Administrators see all active
+tracks through the same learner endpoints.
 
 ## Content rules
 
 - Use `track` and `topic` consistently in Java, SQL, APIs, and documentation.
 - Track and topic keys are stable URL identifiers.
-- Track and topic positions define one global order.
+- Track positions are global; topic positions order siblings under the same parent.
 - `ACTIVE`, `COMING_SOON`, and `ARCHIVED` express availability.
 - A track grant exposes all active topics in that track.
 - The current topic bundle may contain an article, ordered problems, ordered resources, and an
@@ -123,7 +124,6 @@ errors return `400`, authentication failures `401`, authorization failures `403`
 Test protected catalogue endpoints as:
 
 - visitor;
-- pending user;
 - active user without a grant;
 - active user with a different grant;
 - active user with the required grant;

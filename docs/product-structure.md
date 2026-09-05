@@ -2,24 +2,23 @@
 
 ## Product decision
 
-Interview Roadmap uses a minimal hub-and-track structure. After approval, a learner sees only the
-tracks granted by an administrator. Opening a track shows all of its active topics in one global
-order. Long articles and topic exercises open in a focused reader.
+Blueprint combines a public career-community landing with a private interview-preparation
+roadmap. Google login creates an account; it does not represent community acceptance or learning
+access. A learner sees `My Roadmap` after an administrator grants at least one track.
 
 This keeps the simplicity of Interviews.school without copying its single flat curriculum.
 
 ## Information architecture
 
 ```text
-Public landing
+Public Blueprint landing
+├── Community introduction
+├── Consulting introduction
+├── Apply to join (external form, later)
 └── Login
-    ├── Google
-    └── Email and password (coming soon)
-        ↓
-Pending approval
-        ↓
-Learner home
-├── Shared introduction
+    └── Google
+
+My Roadmap (visible with at least one track grant)
 └── Granted tracks
     ├── Algorithms
     │   ├── Topic
@@ -45,12 +44,12 @@ reviewed topic exists.
 - Sees the product explanation and login action.
 - Cannot read protected curriculum content.
 
-### Pending user
+### Signed-in user without grants
 
-- Sees that the account is waiting for approval.
-- Cannot read protected curriculum content.
+- Sees the same public landing and account controls.
+- Does not see `My Roadmap` or protected curriculum content.
 
-### Active learner
+### Learner with a track grant
 
 - Sees only tracks granted by an administrator.
 - Immediately sees all active topics in each granted track.
@@ -59,21 +58,21 @@ reviewed topic exists.
 
 ### Administrator
 
-- Reviews pending users.
-- Approves or rejects an account.
+- Sees every active track and topic without requiring grants for their own account.
+- Opens `My Roadmap` to preview the learner experience.
+- Reviews registered users.
 - Grants or revokes complete tracks.
 - Does not assemble weekly releases or learner-specific topic sequences.
 
-## Learner home
+## Public landing and learner roadmap
 
-The home remains a restrained single-column page:
+The public home remains a restrained Blueprint landing. `/roadmap` contains:
 
-1. Short introduction and progress summary.
-2. Shared preparation content when available.
-3. Granted tracks in global `position` order.
-4. Topics within each track in global `position` order.
+1. Short roadmap introduction and progress summary.
+2. Granted tracks in global `position` order.
+3. Topics within each track in hierarchical order.
 
-An active learner with no grants sees a clear empty state instead of catalogue details.
+A user without grants does not see the roadmap navigation. Direct access shows a clear empty state.
 
 ## Topic reader
 
@@ -94,7 +93,7 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 
 ## Algorithms order
 
-### Interview foundations
+### Foundations
 
 - How to Solve LeetCode Problems Effectively
 - Time Complexity and Big O Notation
@@ -120,21 +119,22 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 
 ## Access rules
 
-1. Approval and track access are separate administrator actions.
+1. Google login creates an active basic account without curriculum access.
 2. An active track grant exposes every active topic in that track.
 3. Topic content is not separately assigned, scheduled, or versioned.
 4. A content update becomes current for every learner with the track.
 5. Topic and track order are global, not individualized.
 6. Direct URLs enforce the same backend grant check as the learner home.
+7. Administrators may access every active track and topic without grants.
 
 ## Current routes
 
 ```text
-/                              Public or learner home
+/                              Public Blueprint landing
 /login                         Login method selection
-/pending                       Waiting for administrator approval
+/roadmap                       Granted tracks, or every track for an administrator
 /algorithms/:topicKey          Current prototype topic reader
-/admin/users                   User approval and track grants
+/admin/users                   Registered users and track grants
 ```
 
 The topic route will move to `/learn/:trackKey/topics/:topicKey` when the learner API replaces the
@@ -149,10 +149,10 @@ prototype reader. That routing change is not part of the data-model simplificati
 
 ## Delivery order
 
-1. Complete Google login and account approval.
-2. Rename the catalogue model to `track` and `topic` and remove content versions.
-3. Expose only the current user's granted tracks and their topics.
-4. Add track selection to the existing administrator page.
-5. Protect topic content with server-side track-grant checks.
-6. Connect the learner home and topic reader to the protected API.
+1. Separate the public Blueprint landing from `My Roadmap`.
+2. Register Google users as active basic accounts.
+3. Use track grants as the only learner curriculum entitlement.
+4. Let administrators preview all active tracks.
+5. Simplify the administrator page to registered users and track grants.
+6. Organize Algorithms foundations and materials as a topic tree.
 7. Add future tracks one reviewed topic at a time.

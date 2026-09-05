@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Interview Roadmap is a curated learning platform. An administrator approves users and grants
-access to interview tracks. Each granted track exposes its ordered topics and their current
-learning materials.
+Blueprint is a public career-community site with a private Interview Roadmap. Google login creates
+an account, while an administrator grants access to complete interview-preparation tracks.
 
-The simplified model is defined by
+The current access model is defined by
+[ADR 0008](decisions/0008-use-track-grants-as-learner-entitlement.md), which supersedes part of
 [ADR 0007](decisions/0007-simplify-track-topic-access.md). The temporary local-progress behavior is
 defined by [ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md), and classpath curriculum
 storage by [ADR 0002](decisions/0002-resource-backed-curriculum.md).
@@ -84,22 +84,20 @@ or content-management system in the MVP.
 ## Core distinctions
 
 ```text
-Account status   Can this person use the learning application?
 Role             Is this person an administrator?
 Track grant      Which interview tracks may this person access?
 Topic            What ordered subject and current content appear inside a track?
 ```
 
-Account approval does not implicitly grant every track. A track grant exposes all active topics
-inside that track; there is no second release or assignment permission.
+Login does not grant a track. A track grant exposes all active topics inside that track; the
+`ADMIN` role bypasses grants so the owner can preview the complete learner experience.
 
 ## Primary flow
 
 ```mermaid
 flowchart TD
-    Login[Google sign-in] --> Pending[PENDING user]
-    Pending --> Approval[Administrator approval]
-    Approval --> Grant[Administrator grants Algorithms]
+    Login[Google sign-in] --> Account[Active basic account]
+    Account --> Grant[Administrator grants Algorithms]
     Grant --> Home[Granted tracks on learner home]
     Home --> Topic[Open an active topic]
     Topic --> Content[Read article, solve problems, use quiz]
@@ -109,10 +107,8 @@ flowchart TD
 
 - Google tokens stay server-side; the browser receives an opaque session cookie.
 - State-changing requests require CSRF protection.
-- Every protected catalogue request checks that the current user owns an active grant for the
-  requested track and that the requested topic belongs to that track.
-- Administrators do not bypass grants on learner endpoints; a future admin preview is separate and
-  audited.
+- Every protected catalogue request requires either an active grant for the requested track or the
+  `ADMIN` role, and verifies that the requested topic belongs to that track.
 - Unavailable content is not serialized to an unauthorized user.
 - Frontend route guards improve navigation but never provide authorization.
 - Administrator changes are audited.
@@ -130,5 +126,7 @@ flowchart TD
 8. Same-origin browser routing through Vite locally and Caddy in production.
 9. Docker Compose on one VPS; Kubernetes is deferred.
 10. Pull requests only; no direct push to `main`.
+11. Google accounts are active by default; track grants are the learner curriculum entitlement.
+12. Administrators may preview every active track without grants.
 
 Reversing these decisions requires a short ADR and a dedicated pull request.
