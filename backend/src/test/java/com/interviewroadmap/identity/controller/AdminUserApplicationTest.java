@@ -70,6 +70,9 @@ class AdminUserApplicationTest {
   void listsRegisteredUsersForAnActiveAdministrator() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = activeLearner("list");
+    AuthenticatedUser otherAdministrator = activeLearner("other-admin");
+    jdbcTemplate.update(
+        "insert into user_role (user_id, role) values (?, 'ADMIN')", otherAdministrator.id());
 
     mockMvc
         .perform(
@@ -78,7 +81,9 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.users[*].userId", hasItem(learner.id().toString())))
         .andExpect(jsonPath("$.users[*].email", hasItem("list@example.com")))
         .andExpect(jsonPath("$.users[*].status", hasItem("ACTIVE")))
-        .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')].administrator").value(true))
+        .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')]").isEmpty())
+        .andExpect(
+            jsonPath("$.users[?(@.email == 'other-admin@example.com')].administrator").value(true))
         .andExpect(
             jsonPath("$.users[?(@.email == 'list@example.com')].administrator").value(false));
   }

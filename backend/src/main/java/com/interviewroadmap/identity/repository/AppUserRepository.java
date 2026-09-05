@@ -37,7 +37,7 @@ public interface AppUserRepository
 
   Optional<AppUserEntity> findById(UUID id);
 
-  List<AppUserEntity> findAllByOrderByCreatedAtAscIdAsc();
+  List<AppUserEntity> findAllByIdNotOrderByCreatedAtAscIdAsc(UUID excludedUserId);
 
   AppUserEntity save(AppUserEntity user);
 }
