@@ -17,9 +17,11 @@ export function SiteHeader({ children }: SiteHeaderProps) {
         <Link className="header-link" to="/#algorithms">
           Algorithms
         </Link>
+      </nav>
+      <div className="header-actions">
         {children}
         <AuthControls />
-      </nav>
+      </div>
     </header>
   );
 }
