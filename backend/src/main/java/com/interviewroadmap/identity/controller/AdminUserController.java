@@ -48,6 +48,7 @@ public class AdminUserController {
   @Operation(operationId = "listTrackGrants", summary = "List active tracks and grant state")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Active tracks and grant state"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required"),
     @ApiResponse(responseCode = "404", description = "User not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
@@ -64,6 +65,7 @@ public class AdminUserController {
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "Track granted or already active"),
     @ApiResponse(responseCode = "400", description = "Invalid track key"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
     @ApiResponse(responseCode = "404", description = "User or active track not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
@@ -82,6 +84,7 @@ public class AdminUserController {
   @ApiResponses({
     @ApiResponse(responseCode = "204", description = "Track revoked or already absent"),
     @ApiResponse(responseCode = "400", description = "Invalid track key"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
     @ApiResponse(responseCode = "404", description = "User or active track not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
@@ -102,6 +105,7 @@ public class AdminUserController {
     @ApiResponse(
         responseCode = "200",
         description = "Registered users excluding the authenticated administrator"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required")
   })
   public UsersResponse list(@AuthenticationPrincipal ProvisionedOidcUser administrator) {

@@ -54,7 +54,7 @@ class LearnerTrackApplicationTest {
   void requiresAnActiveUserSession() throws Exception {
     AuthenticatedUser suspended = createUser("suspended", AppUserStatus.SUSPENDED);
 
-    mockMvc.perform(get("/api/v1/learn/tracks")).andExpect(status().isForbidden());
+    mockMvc.perform(get("/api/v1/learn/tracks")).andExpect(status().isUnauthorized());
     performList(suspended).andExpect(status().isForbidden());
   }
 
@@ -150,6 +150,7 @@ class LearnerTrackApplicationTest {
         .andExpect(
             jsonPath("$.paths['/api/v1/learn/tracks'].get.security[0].sessionCookie").isArray())
         .andExpect(jsonPath("$.paths['/api/v1/learn/tracks'].get.responses['200']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/learn/tracks'].get.responses['401']").exists())
         .andExpect(jsonPath("$.components.schemas.TracksResponse").exists())
         .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.kind").exists())
         .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.children").exists());
@@ -161,7 +162,7 @@ class LearnerTrackApplicationTest {
 
     mockMvc
         .perform(get("/api/v1/learn/tracks/algorithms/topics/arrays-and-lists"))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isUnauthorized());
     performContent(suspended, "algorithms", "arrays-and-lists").andExpect(status().isForbidden());
   }
 
@@ -240,6 +241,10 @@ class LearnerTrackApplicationTest {
         .andExpect(
             jsonPath(
                     "$.paths['/api/v1/learn/tracks/{trackKey}/topics/{topicKey}'].get.responses['404']")
+                .exists())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/learn/tracks/{trackKey}/topics/{topicKey}'].get.responses['401']")
                 .exists());
   }
 

@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -86,6 +87,22 @@ class AdminUserApplicationTest {
             jsonPath("$.users[?(@.email == 'other-admin@example.com')].administrator").value(true))
         .andExpect(
             jsonPath("$.users[?(@.email == 'list@example.com')].administrator").value(false));
+  }
+
+  @Test
+  void returnsUnauthorizedWithoutMaterializingASessionForAnAnonymousAdminApiRequest()
+      throws Exception {
+    int sessionsBefore =
+        jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class);
+
+    mockMvc
+        .perform(get("/api/v1/admin/users"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(header().doesNotExist("Location"))
+        .andExpect(header().doesNotExist("Set-Cookie"));
+
+    assertThat(jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class))
+        .isEqualTo(sessionsBefore);
   }
 
   @Test
@@ -227,6 +244,7 @@ class AdminUserApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.operationId").value("listUsers"))
         .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.responses['200']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.responses['401']").exists())
         .andExpect(
             jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.operationId")
                 .value("grantTrack"))
@@ -234,9 +252,19 @@ class AdminUserApplicationTest {
             jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].get.operationId")
                 .value("listTrackGrants"))
         .andExpect(
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].get.responses['401']")
+                .exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.responses['401']")
+                .exists())
+        .andExpect(
             jsonPath(
                     "$.paths['/api/v1/admin/users/{userId}/track-grants/{trackKey}'].delete.operationId")
                 .value("revokeTrack"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/track-grants/{trackKey}'].delete.responses['401']")
+                .exists())
         .andExpect(
             jsonPath(
                     "$.paths['/api/v1/admin/users/{userId}/track-grants/{trackKey}'].delete.security[0].csrfToken")

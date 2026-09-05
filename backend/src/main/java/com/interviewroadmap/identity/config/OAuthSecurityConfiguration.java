@@ -18,8 +18,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 class OAuthSecurityConfiguration {
@@ -55,6 +57,12 @@ class OAuthSecurityConfiguration {
                 .access(administratorAuthorizationManager)
                 .anyRequest()
                 .access(activeAccountAuthorizationManager));
+    http.requestCache(requestCache -> requestCache.disable());
+    http.exceptionHandling(
+        exceptions ->
+            exceptions.defaultAuthenticationEntryPointFor(
+                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                PathPatternRequestMatcher.pathPattern("/api/**")));
     http.logout(
         logout ->
             logout

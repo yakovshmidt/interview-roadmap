@@ -45,6 +45,7 @@ public class LearnerTrackController {
   @Operation(operationId = "listLearnerTracks", summary = "List the current learner's tracks")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Granted active tracks and topics"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active user session required")
   })
   public TracksResponse list(
@@ -57,6 +58,7 @@ public class LearnerTrackController {
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Granted active topic content"),
     @ApiResponse(responseCode = "400", description = "Invalid track or topic key"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active user session required"),
     @ApiResponse(responseCode = "404", description = "Topic is not accessible")
   })
