@@ -14,13 +14,15 @@ function jsonResponse(body: unknown, status = 200) {
 
 function renderControls(
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  path = '/',
 ) {
   const router = createMemoryRouter([{ path: '*', element: <AuthControls /> }], {
-    initialEntries: ['/'],
+    initialEntries: [path],
   });
 
   return {
     queryClient,
+    router,
     ...render(
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
@@ -90,10 +92,8 @@ describe('authentication controls', () => {
     );
     renderControls(queryClient);
 
-    expect(await screen.findByRole('link', { name: 'Account active' })).toHaveAttribute(
-      'href',
-      '/',
-    );
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
+    expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => {
@@ -171,8 +171,33 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
+    expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('marks the current account navigation destination', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(['session'], {
+      authenticated: true,
+      userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+      status: 'ACTIVE',
+      administrator: true,
+    });
+    const { router } = renderControls(queryClient, '/roadmap');
+
+    expect(screen.getByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Admin' })).not.toHaveAttribute('aria-current');
+
+    await router.navigate('/admin/users');
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'page');
+    });
+    expect(screen.getByRole('link', { name: 'My Roadmap' })).not.toHaveAttribute('aria-current');
   });
 
   it('shows My Roadmap when an active learner has a track grant', async () => {
@@ -220,7 +245,8 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
+    expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: 'My Roadmap' })).not.toBeInTheDocument();
     });

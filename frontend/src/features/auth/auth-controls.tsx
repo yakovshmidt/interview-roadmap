@@ -1,15 +1,12 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router';
+import { Link, NavLink, useNavigate } from 'react-router';
 
-import { type AccountStatus, useAuthSession, useLogout } from './auth-session';
+import { useAuthSession, useLogout } from './auth-session';
 import { LearnerTracksApiError, useLearnerTracks } from '../catalog/learner-tracks';
 
-const statusDestinations: Record<AccountStatus, { readonly label: string; readonly path: string }> =
-  {
-    ACTIVE: { label: 'Account active', path: '/' },
-    SUSPENDED: { label: 'Access suspended', path: '/access-unavailable' },
-  };
+const accountNavigationClass = ({ isActive }: { readonly isActive: boolean }) =>
+  `header-link account-navigation-link${isActive ? ' is-active' : ''}`;
 
 export function AuthControls() {
   const navigate = useNavigate();
@@ -54,7 +51,6 @@ export function AuthControls() {
     );
   }
 
-  const statusDestination = statusDestinations[sessionQuery.data.status];
   const showRoadmap =
     sessionQuery.data.administrator ||
     (learnerTracksQuery.isSuccess && learnerTracksQuery.data.length > 0);
@@ -69,9 +65,15 @@ export function AuthControls() {
   return (
     <div className="auth-controls">
       {showRoadmap ? (
-        <Link className="header-link roadmap-navigation-link" to="/roadmap">
+        <NavLink
+          className={({ isActive }) =>
+            `${accountNavigationClass({ isActive })} roadmap-navigation-link`
+          }
+          end
+          to="/roadmap"
+        >
           My Roadmap
-        </Link>
+        </NavLink>
       ) : null}
       {learnerTracksQuery.isError && !authorizationFailed ? (
         <button
@@ -83,13 +85,15 @@ export function AuthControls() {
         </button>
       ) : null}
       {sessionQuery.data.administrator ? (
-        <Link className="admin-navigation-link" to="/admin/users">
+        <NavLink className={accountNavigationClass} end to="/admin/users">
           Admin
+        </NavLink>
+      ) : null}
+      {sessionQuery.data.status === 'SUSPENDED' ? (
+        <Link className="auth-status" to="/access-unavailable">
+          Access suspended
         </Link>
       ) : null}
-      <Link className="auth-status" to={statusDestination.path}>
-        {statusDestination.label}
-      </Link>
       <button
         className="header-action"
         type="button"
