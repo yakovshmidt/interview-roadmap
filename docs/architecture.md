@@ -7,9 +7,10 @@ an account, while an administrator grants access to complete interview-preparati
 
 The current access model is defined by
 [ADR 0008](decisions/0008-use-track-grants-as-learner-entitlement.md), which supersedes part of
-[ADR 0007](decisions/0007-simplify-track-topic-access.md). The temporary local-progress behavior is
-defined by [ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md), and classpath curriculum
-storage by [ADR 0002](decisions/0002-resource-backed-curriculum.md).
+[ADR 0007](decisions/0007-simplify-track-topic-access.md). Topic checkpoint persistence is defined
+by [ADR 0009](decisions/0009-persist-topic-checkpoint-progress.md), which supersedes the temporary
+local-progress part of [ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md). Classpath
+curriculum storage is defined by [ADR 0002](decisions/0002-resource-backed-curriculum.md).
 
 Detailed documents:
 
@@ -60,7 +61,8 @@ Browser
   ↓ same-origin HTTP
 Spring Boot
 ├── identity                   login, account status, roles, track grants
-└── catalog                    tracks, topics, current curriculum resources
+├── catalog                    tracks, topics, current curriculum resources
+└── progress                   learner checkpoint completion
   ↓
 PostgreSQL
 ```
@@ -76,6 +78,7 @@ or content-management system in the MVP.
 | Database mappings | Spring Data JPA entities validated against Flyway |
 | API and access behavior | Java services and checked HTTP contracts |
 | User account and track access | PostgreSQL |
+| Learner checkpoint progress | PostgreSQL |
 | Track and topic ordering | PostgreSQL `position` columns |
 | Current learning content | Reviewed classpath resources referenced by `topic.resource_path` |
 | Content history and rollback | Git |
@@ -123,7 +126,7 @@ flowchart TD
 5. A track grant exposes every active topic in that track.
 6. Each material topic points to one current classpath resource bundle; section topics organize the
    tree without owning content.
-7. Completion remains local to the prototype browser until separately redesigned.
+7. PostgreSQL stores completed topic checkpoint facts; aggregate progress is derived.
 8. Same-origin browser routing through Vite locally and Caddy in production.
 9. Docker Compose on one VPS; Kubernetes is deferred.
 10. Pull requests only; no direct push to `main`.

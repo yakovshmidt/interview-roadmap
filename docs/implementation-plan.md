@@ -14,6 +14,7 @@ into Blueprint's private learning area while preserving track-level grants.
 - Administrator allowlist and track-access admin page
 - Track-grant table and backend grant command
 - Local browser completion for the prototype
+- PostgreSQL foundation for topic checkpoint completion
 
 ## Current delivery sequence
 
@@ -27,7 +28,7 @@ feat(frontend): add the Blueprint landing
 - Move granted tracks to `/roadmap`.
 - Show `My Roadmap` only to learners with grants and to administrators.
 
-### Current — Remove account approval and simplify track grants
+### Completed — Remove account approval and simplify track grants
 
 ```text
 refactor(identity): use grants as curriculum access
@@ -40,6 +41,16 @@ refactor(identity): use grants as curriculum access
 - Let `ADMIN` preview all active tracks and topics without grants. (Completed)
 - Grant or revoke a complete track.
 - Preserve CSRF, audit, retry, loading, and error behavior.
+
+### Current — Move learner progress to the backend
+
+```text
+feat(progress): persist topic checkpoint completion
+```
+
+- [x] Add the PostgreSQL completion model and backend service.
+- [ ] Add authenticated progress endpoints with topic-access and checkpoint validation.
+- [ ] Connect roadmap and reader checkboxes to the API, then remove browser-only storage.
 
 ### PR 5 — Add hierarchical Algorithms foundations
 
@@ -55,7 +66,7 @@ feat(catalog): organize topics as a tree
 
 ## Later, only when needed
 
-- Server-side completion and quiz-attempt history
+- Quiz-attempt history and scoring
 - Additional interview tracks
 - Optional email notification after a future community application is submitted
 - Production Caddy/VPS deployment and backups
