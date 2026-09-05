@@ -1,9 +1,29 @@
+insert into track (key, title, availability, position)
+values ('algorithms', 'Algorithms', 'ACTIVE', 1);
+
+insert into topic (
+  track_id, parent_topic_id, key, title, description, availability, position, kind,
+  resource_path, resource_sha256
+)
+select
+  track.id,
+  null,
+  'foundations',
+  'Foundations',
+  'Start with the problem-solving process and the complexity fundamentals used throughout the Algorithms track.',
+  'ACTIVE',
+  1,
+  'SECTION',
+  null,
+  null
+from track
+where track.key = 'algorithms';
+
 with topic_catalog (
   id, parent_key, key, title, description, availability, position, kind, resource_path,
   resource_sha256
 ) as (
   values
-    (gen_random_uuid(), null, 'foundations', 'Foundations', 'Start with the problem-solving process and the complexity fundamentals used throughout the Algorithms track.', 'ACTIVE', 1, 'SECTION', null, null),
     (gen_random_uuid(), 'foundations', 'leetcode-problem-solving', 'How to Solve LeetCode Problems Effectively', 'Use a repeatable framework to understand, plan, code, debug, and review coding interview problems.', 'ACTIVE', 1, 'MATERIAL', 'curriculum/algorithms/leetcode-problem-solving/material.yaml', '23014e3a000686cacce2e5b6f1030a370c6872d81a85e45cc040818f54439087'),
     (gen_random_uuid(), 'foundations', 'time-complexity', 'Time Complexity and Big O Notation', 'Learn how algorithm runtime grows with input size using Big O, case analysis, and amortized complexity.', 'ACTIVE', 2, 'MATERIAL', 'curriculum/algorithms/time-complexity/material.yaml', '82d90546c4fbe630ea28607845db4909391192ec61e0e5372671220671dbef19'),
     (gen_random_uuid(), 'foundations', 'space-complexity', 'Space Complexity', 'Measure an algorithm''s memory usage and reason about auxiliary space and time-space trade-offs.', 'ACTIVE', 3, 'MATERIAL', 'curriculum/algorithms/space-complexity/material.yaml', '486a99868ba5b1a53ae7a3f5d396deb1367eadcad6d7dac799a199f2b03aa731'),
@@ -19,27 +39,25 @@ with topic_catalog (
     (gen_random_uuid(), null, 'backtracking', 'Backtracking', 'Explore choices systematically with choose, explore, unchoose, and early pruning.', 'ACTIVE', 11, 'MATERIAL', 'curriculum/algorithms/backtracking/material.yaml', 'd5d7c773e891926ea02723e115e60c588be5748860df532edcce3f0de405351d'),
     (gen_random_uuid(), null, 'greedy', 'Greedy', 'Recognize when locally optimal choices produce a globally optimal solution.', 'ACTIVE', 12, 'MATERIAL', 'curriculum/algorithms/greedy/material.yaml', 'b6490a37161bc6eefec062be192bfe9b597aa00d9924de6a0ae4cc5bd0ff6895'),
     (gen_random_uuid(), null, 'dynamic-programming', 'Dynamic Programming (optional)', 'Solve overlapping subproblems once and reuse their results across common dynamic-programming patterns.', 'ACTIVE', 13, 'MATERIAL', 'curriculum/algorithms/dynamic-programming/material.yaml', 'c2f8d120eeffda3d811ec70c727bf0d0113a619603359ab4156d5575a5dd8e56')
-), algorithms_track as (
-  insert into track (key, title, availability, position)
-  values ('algorithms', 'Algorithms', 'ACTIVE', 1)
-  returning id
 )
 insert into topic (
   id, track_id, parent_topic_id, key, title, description, availability, position, kind,
   resource_path, resource_sha256
 )
 select
-  topic.id,
+  catalogue_topic.id,
   algorithms_track.id,
   parent.id,
-  topic.key,
-  topic.title,
-  topic.description,
-  topic.availability,
-  topic.position,
-  topic.kind,
-  topic.resource_path,
-  topic.resource_sha256
-from topic_catalog topic
-left join topic_catalog parent on parent.key = topic.parent_key
-cross join algorithms_track;
+  catalogue_topic.key,
+  catalogue_topic.title,
+  catalogue_topic.description,
+  catalogue_topic.availability,
+  catalogue_topic.position,
+  catalogue_topic.kind,
+  catalogue_topic.resource_path,
+  catalogue_topic.resource_sha256
+from topic_catalog catalogue_topic
+cross join track algorithms_track
+left join topic parent
+  on parent.track_id = algorithms_track.id and parent.key = catalogue_topic.parent_key
+where algorithms_track.key = 'algorithms';

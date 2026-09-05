@@ -150,6 +150,35 @@ class InterviewRoadmapApplicationTest {
             "a".repeat(64));
 
     assertThat(topicId).isNotNull();
+
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    insert into topic (
+                      track_id, parent_topic_id, key, title, description, availability, position,
+                      kind, resource_path, resource_sha256
+                    ) values (?, ?, 'invalid-child', 'Invalid child', 'Invalid child', 'ACTIVE', 1,
+                      'MATERIAL', 'curriculum/test-algorithms/invalid-child/material.yaml', ?)
+                    """,
+                    trackId,
+                    topicId,
+                    "a".repeat(64)))
+        .isInstanceOf(DataIntegrityViolationException.class);
+
+    UUID firstSectionId = insertSection(trackId, "first-section", 2);
+    UUID secondSectionId = insertSection(trackId, "second-section", 3);
+    jdbcTemplate.update(
+        "update topic set parent_topic_id = ?, position = 1 where id = ?",
+        secondSectionId,
+        firstSectionId);
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    "update topic set parent_topic_id = ?, position = 1 where id = ?",
+                    firstSectionId,
+                    secondSectionId))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
@@ -222,6 +251,22 @@ class InterviewRoadmapApplicationTest {
                     """,
                     secondUserId))
         .isInstanceOf(DataIntegrityViolationException.class);
+  }
+
+  private UUID insertSection(UUID trackId, String key, int position) {
+    return jdbcTemplate.queryForObject(
+        """
+        insert into topic (
+          track_id, key, title, description, availability, position, kind
+        ) values (?, ?, ?, ?, 'ACTIVE', ?, 'SECTION')
+        returning id
+        """,
+        UUID.class,
+        trackId,
+        key,
+        key,
+        key,
+        position);
   }
 
   @Test

@@ -654,12 +654,21 @@ describe('Interview Roadmap routes', () => {
               kind: 'SECTION',
               children: [
                 {
-                  key: 'arrays-and-lists',
-                  title: 'Granted Arrays & Lists',
-                  summary: 'Visible through the learner grant.',
+                  key: 'complexity-foundations',
+                  title: 'Complexity foundations',
+                  summary: 'A nested section for heading semantics.',
                   position: 1,
-                  kind: 'MATERIAL',
-                  children: [],
+                  kind: 'SECTION',
+                  children: [
+                    {
+                      key: 'arrays-and-lists',
+                      title: 'Granted Arrays & Lists',
+                      summary: 'Visible through the learner grant.',
+                      position: 1,
+                      kind: 'MATERIAL',
+                      children: [],
+                    },
+                  ],
                 },
               ],
             },
@@ -687,13 +696,16 @@ describe('Interview Roadmap routes', () => {
     const { router } = renderRoute('/roadmap');
 
     expect(screen.getByText('Loading your roadmap…')).toBeInTheDocument();
-    const foundations = await screen.findByRole('heading', { name: 'Foundations' });
+    const foundations = await screen.findByRole('heading', { level: 3, name: 'Foundations' });
+    expect(
+      screen.getByRole('heading', { level: 4, name: 'Complexity foundations' }),
+    ).toBeInTheDocument();
     expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
     expect(screen.getByText('Visible through the learner grant.')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
     ).toHaveAttribute('href', '/learn/algorithms/topics/arrays-and-lists');
-    expect(foundations.closest('.topic-section')).toContainElement(
+    expect(foundations.closest('.roadmap-topic-section')).toContainElement(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
     );
     expect(screen.getByText('JVM Memory')).toBeInTheDocument();

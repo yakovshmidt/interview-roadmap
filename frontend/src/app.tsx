@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createElement, useEffect, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 
@@ -181,21 +181,24 @@ function TopicTree({
   completedIds,
   setCompleted,
   nested = false,
+  depth = 0,
 }: {
   readonly trackKey: string;
   readonly topics: readonly TopicSummary[];
   readonly completedIds: ReadonlySet<string>;
   readonly setCompleted: (id: string, completed: boolean) => void;
   readonly nested?: boolean;
+  readonly depth?: number;
 }) {
   return (
     <ul className={nested ? 'topic-children' : 'timeline-list topic-list'}>
       {topics.map((topic) => {
         if (topic.kind === 'SECTION') {
+          const headingLevel = Math.min(3 + depth, 6);
           return (
-            <li className="topic-section" key={topic.key}>
-              <div className="topic-section-heading">
-                <h3>{topic.title}</h3>
+            <li className="roadmap-topic-section" key={topic.key}>
+              <div className="roadmap-topic-section-heading">
+                {createElement(`h${String(headingLevel)}`, null, topic.title)}
                 <p>{topic.summary}</p>
               </div>
               <TopicTree
@@ -204,6 +207,7 @@ function TopicTree({
                 completedIds={completedIds}
                 setCompleted={setCompleted}
                 nested
+                depth={depth + 1}
               />
             </li>
           );
