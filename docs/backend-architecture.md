@@ -14,6 +14,7 @@ Redis, Kafka, microservices, Kubernetes, subscription billing, and scheduled rel
 com.interviewroadmap
 ├── identity/                  Google login, users, roles, track grants, admin audit
 ├── catalog/                   tracks, topics, current resource bundles
+├── progress/                  learner checkpoint completion
 └── shared/                    deliberately small cross-cutting infrastructure
 ```
 
@@ -54,6 +55,8 @@ The current catalogue is intentionally small:
 track ──< topic
   ^
   └──< track_grant >── app_user
+
+app_user ──< topic_checkpoint_completion >── topic
 ```
 
 Material topics reference one current classpath manifest through `topic.resource_path`. Section
@@ -144,7 +147,7 @@ Test protected catalogue endpoints as:
 - Weekly or monthly releases
 - Per-user topic selection and ordering
 - Scheduled unlocks
-- Server-side completion and quiz-attempt history
+- Quiz-attempt history, scores, and progress snapshots
 - Payments and subscriptions
 - JWT in browser storage
 - Multiple backend services

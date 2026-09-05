@@ -112,9 +112,12 @@ sequenceDiagram
 An active learner with no grants receives an empty track list. A direct URL cannot bypass the
 backend grant check.
 
-## Prototype completion
+## Learner progress migration
 
-Completion checkboxes remain in browser storage under ADR 0001. They are not authorization,
-billing, scoring, or production learner-progress state. A future server-side progress model needs
-a separate product slice and must reference stable topic item keys rather than a removed release
-assignment.
+PostgreSQL now stores completion facts under ADR 0009. Authenticated progress endpoints and the
+frontend migration remain separate delivery steps. Until those steps land, the current checkboxes
+continue to use browser storage and do not yet synchronize with the new table.
+
+The future mutation endpoint must derive `user_id` from the authenticated session, verify access to
+the topic, and validate `checkpoint_key` against the current resource bundle. It must never accept
+a learner identity supplied by the browser.

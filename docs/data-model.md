@@ -81,6 +81,13 @@ track_grant
   granted_at
   revoked_at
   primary key(user_id, track_id)
+
+topic_checkpoint_completion
+  user_id                     → app_user
+  topic_id                    → topic
+  checkpoint_key              stable key from the topic resource bundle
+  completed_at
+  primary key(user_id, topic_id, checkpoint_key)
 ```
 
 A grant exposes every active topic in the track. Topics form an adjacency-list tree and siblings
@@ -103,6 +110,15 @@ curriculum/<track-key>/<topic-key>/
 Changing the current bundle changes it for every learner who has that track. Git history provides
 content review and rollback; runtime content history is intentionally absent.
 
+## Learner progress
+
+Each row in `topic_checkpoint_completion` represents one completed material, problem, resource,
+quiz item, or other authored checkpoint. Absence of the row means incomplete. Topic and track
+percentages are derived from these rows and the current resource bundle rather than stored.
+
+The service layer accepts only normalized checkpoint keys. The future progress API must also check
+topic access and confirm that the key exists in the current resource bundle before persisting it.
+
 ## Current access rule
 
 The backend returns a topic only when all conditions hold:
@@ -120,6 +136,5 @@ Frontend route guards are never the authorization source of truth.
 
 ## Deferred data
 
-Completion remains local to the prototype browser under ADR 0001. Server-side progress, quiz
-attempt history, per-topic grants, schedules, payments, and subscriptions require separate product
-decisions before tables are added.
+Quiz attempt history, stored scores, per-topic grants, schedules, payments, and subscriptions
+require separate product decisions before tables are added.
