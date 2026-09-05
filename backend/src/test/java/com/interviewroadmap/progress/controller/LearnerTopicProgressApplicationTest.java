@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
@@ -49,6 +51,7 @@ class LearnerTopicProgressApplicationTest {
 
   private final JdbcTemplate jdbcTemplate;
   private final MockMvc mockMvc;
+  private final ObjectMapper objectMapper = new ObjectMapper();
 
   @Autowired
   LearnerTopicProgressApplicationTest(
@@ -80,7 +83,8 @@ class LearnerTopicProgressApplicationTest {
             jsonPath(
                 "$.completedCheckpointKeys",
                 containsInAnyOrder("material-array-list", "problem-plus-one")))
-        .andExpect(jsonPath("$.completedCheckpointKeys.length()").value(2));
+        .andExpect(jsonPath("$.completedCheckpointKeys.length()").value(2))
+        .andExpect(jsonPath("$.requiredCheckpointKeys").isNotEmpty());
     getProgress(otherLearner)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.completedCheckpointKeys").isEmpty());
@@ -91,6 +95,29 @@ class LearnerTopicProgressApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.completedCheckpointKeys[0]").value("material-array-list"))
         .andExpect(jsonPath("$.completedCheckpointKeys.length()").value(1));
+  }
+
+  @Test
+  void completesAndUncompletesAllRequiredCheckpointsAtomically() throws Exception {
+    AuthenticatedUser learner = createUser("progress-topic", AppUserStatus.ACTIVE);
+    grant(learner.id());
+
+    completeTopic(learner).andExpect(status().isNoContent());
+    JsonNode completedProgress =
+        objectMapper.readTree(
+            getProgress(learner)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+    assertThat(stringValues(completedProgress.get("completedCheckpointKeys")))
+        .containsExactlyInAnyOrderElementsOf(
+            stringValues(completedProgress.get("requiredCheckpointKeys")));
+
+    uncompleteTopic(learner).andExpect(status().isNoContent());
+    getProgress(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.completedCheckpointKeys").isEmpty());
   }
 
   @Test
@@ -154,6 +181,11 @@ class LearnerTopicProgressApplicationTest {
             put(checkpointPath(), TRACK_KEY, TOPIC_KEY, "problem-plus-one")
                 .with(authentication(sessionAuthentication(learner))))
         .andExpect(status().isForbidden());
+    mockMvc
+        .perform(
+            put(progressPath() + "/completion", TRACK_KEY, TOPIC_KEY)
+                .with(authentication(sessionAuthentication(learner))))
+        .andExpect(status().isForbidden());
     assertThat(completionCount(learner.id())).isZero();
 
     complete(learner, "problem-plus-one").andExpect(status().isNoContent());
@@ -179,6 +211,22 @@ class LearnerTopicProgressApplicationTest {
         .andExpect(
             jsonPath("$.paths['%s'].delete.operationId".formatted(checkpointPath()))
                 .value("uncompleteTopicCheckpoint"))
+        .andExpect(
+            jsonPath("$.paths['%s'].put.operationId".formatted(completionPath()))
+                .value("completeTopic"))
+        .andExpect(
+            jsonPath("$.paths['%s'].delete.operationId".formatted(completionPath()))
+                .value("uncompleteTopic"))
+        .andExpect(
+            jsonPath("$.paths['%s'].put.responses['409']".formatted(completionPath())).exists())
+        .andExpect(
+            jsonPath("$.paths['%s'].delete.responses['409']".formatted(completionPath())).exists())
+        .andExpect(
+            jsonPath("$.paths['%s'].put.security[0].sessionCookie".formatted(completionPath()))
+                .isArray())
+        .andExpect(
+            jsonPath("$.paths['%s'].put.security[0].csrfToken".formatted(completionPath()))
+                .isArray())
         .andExpect(
             jsonPath("$.paths['%s'].put.security[0].sessionCookie".formatted(checkpointPath()))
                 .isArray())
@@ -210,12 +258,36 @@ class LearnerTopicProgressApplicationTest {
             .with(csrf()));
   }
 
+  private ResultActions completeTopic(AuthenticatedUser user) throws Exception {
+    return mockMvc.perform(
+        put(progressPath() + "/completion", TRACK_KEY, TOPIC_KEY)
+            .with(authentication(sessionAuthentication(user)))
+            .with(csrf()));
+  }
+
+  private ResultActions uncompleteTopic(AuthenticatedUser user) throws Exception {
+    return mockMvc.perform(
+        delete(progressPath() + "/completion", TRACK_KEY, TOPIC_KEY)
+            .with(authentication(sessionAuthentication(user)))
+            .with(csrf()));
+  }
+
+  private List<String> stringValues(JsonNode array) {
+    return java.util.stream.StreamSupport.stream(array.spliterator(), false)
+        .map(JsonNode::asText)
+        .toList();
+  }
+
   private String progressPath() {
     return "/api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress";
   }
 
   private String checkpointPath() {
     return progressPath() + "/checkpoints/{checkpointKey}";
+  }
+
+  private String completionPath() {
+    return progressPath() + "/completion";
   }
 
   private AuthenticatedUser createUser(String key, AppUserStatus status) {

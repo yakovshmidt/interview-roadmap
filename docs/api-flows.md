@@ -32,6 +32,8 @@ learner route.
 GET /api/v1/learn/tracks
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress
+PUT /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/completion
+DELETE /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/completion
 PUT /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{checkpointKey}
 DELETE /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{checkpointKey}
 ```
@@ -120,7 +122,10 @@ backend grant check.
 PostgreSQL stores completion facts under ADR 0009. The authenticated progress endpoints derive the
 learner from the session, hide inaccessible topics and unknown checkpoints with `404`, and require
 CSRF for `PUT` and `DELETE`. The response contains sorted completed checkpoint keys; aggregate
-progress remains derived.
+progress remains derived from the response's required checkpoint keys. The topic-completion
+endpoint marks or clears every required authored checkpoint in one transaction, so the roadmap
+checkbox and the detailed reader cannot disagree. Whole-topic mutations use PostgreSQL
+`SERIALIZABLE`; a rare concurrent opposite update returns `409` for the client to reload and retry.
 
 The database primary key rejects simultaneous duplicate completion writes. The API reports that
 rare race as `409`, allowing the client to reload the already-completed state without application

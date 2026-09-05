@@ -1,5 +1,6 @@
 package com.interviewroadmap.progress.controller;
 
+import com.interviewroadmap.progress.model.TopicProgress;
 import com.interviewroadmap.progress.model.response.TopicProgressResponse;
 import com.interviewroadmap.progress.service.LearnerTopicProgressService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -41,10 +42,52 @@ public class LearnerTopicProgressController {
       @AuthenticationPrincipal(expression = "authenticatedUser.id") UUID userId,
       @PathVariable String trackKey,
       @PathVariable String topicKey) {
+    TopicProgress progress = progressService.getProgress(userId, trackKey, topicKey);
     return new TopicProgressResponse(
-        progressService.listCompletedCheckpointKeys(userId, trackKey, topicKey).stream()
-            .sorted()
-            .toList());
+        progress.completedCheckpointKeys().stream().sorted().toList(),
+        progress.requiredCheckpointKeys().stream().sorted().toList());
+  }
+
+  @PutMapping("/completion")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(
+      operationId = "completeTopic",
+      summary = "Mark every required topic checkpoint complete")
+  @SecurityRequirement(name = "csrfToken")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Every required checkpoint is complete"),
+    @ApiResponse(responseCode = "400", description = "Invalid track or topic key"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
+    @ApiResponse(responseCode = "403", description = "Active session and CSRF token required"),
+    @ApiResponse(responseCode = "404", description = "Topic is not accessible"),
+    @ApiResponse(responseCode = "409", description = "Progress changed concurrently")
+  })
+  public void markTopicCompleted(
+      @AuthenticationPrincipal(expression = "authenticatedUser.id") UUID userId,
+      @PathVariable String trackKey,
+      @PathVariable String topicKey) {
+    progressService.markTopicCompleted(userId, trackKey, topicKey);
+  }
+
+  @DeleteMapping("/completion")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Operation(
+      operationId = "uncompleteTopic",
+      summary = "Mark every required topic checkpoint incomplete")
+  @SecurityRequirement(name = "csrfToken")
+  @ApiResponses({
+    @ApiResponse(responseCode = "204", description = "Every required checkpoint is incomplete"),
+    @ApiResponse(responseCode = "400", description = "Invalid track or topic key"),
+    @ApiResponse(responseCode = "401", description = "No authenticated session"),
+    @ApiResponse(responseCode = "403", description = "Active session and CSRF token required"),
+    @ApiResponse(responseCode = "404", description = "Topic is not accessible"),
+    @ApiResponse(responseCode = "409", description = "Progress changed concurrently")
+  })
+  public void markTopicIncomplete(
+      @AuthenticationPrincipal(expression = "authenticatedUser.id") UUID userId,
+      @PathVariable String trackKey,
+      @PathVariable String topicKey) {
+    progressService.markTopicIncomplete(userId, trackKey, topicKey);
   }
 
   @PutMapping("/checkpoints/{checkpointKey}")
