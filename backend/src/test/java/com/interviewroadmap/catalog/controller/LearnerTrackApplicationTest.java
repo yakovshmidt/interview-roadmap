@@ -1,5 +1,6 @@
 package com.interviewroadmap.catalog.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.mock;
@@ -94,14 +95,32 @@ class LearnerTrackApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks.length()").value(1))
         .andExpect(jsonPath("$.tracks[0].key").value("algorithms"))
-        .andExpect(jsonPath("$.tracks[0].topics.length()").value(12))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(2))
         .andExpect(jsonPath("$.tracks[0].topics[0].key").value("foundations"))
         .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
         .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(3))
         .andExpect(
             jsonPath("$.tracks[0].topics[0].children[0].key").value("leetcode-problem-solving"))
         .andExpect(jsonPath("$.tracks[0].topics[0].children[1].key").value("time-complexity"))
-        .andExpect(jsonPath("$.tracks[0].topics[*].key", not(hasItem("strings"))));
+        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("data-structures-and-algorithms"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].kind").value("SECTION"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].children.length()").value(11))
+        .andExpect(
+            jsonPath(
+                "$.tracks[0].topics[1].children[*].key",
+                contains(
+                    "coding-mocks",
+                    "arrays-and-lists",
+                    "map",
+                    "stack-and-queue",
+                    "heap-priority-queue",
+                    "trees",
+                    "graphs",
+                    "tries",
+                    "backtracking",
+                    "greedy",
+                    "dynamic-programming")))
+        .andExpect(jsonPath("$..key", not(hasItem("strings"))));
   }
 
   @Test

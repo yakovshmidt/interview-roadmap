@@ -99,29 +99,23 @@ Every imported page goes through an explicit editorial step:
 
 ```text
 Algorithms
-├── Interview foundations
+├── Foundations
 │   ├── Solving LeetCode problems effectively
 │   ├── Time complexity and Big O
-│   ├── Space complexity
-│   └── Coding mock guidance
-├── Core data structures
-│   ├── Arrays and lists
-│   ├── Maps
-│   ├── Stacks and queues
-│   ├── Heaps and priority queues
-│   ├── Trees
-│   ├── Graphs
-│   └── Tries
-├── Algorithmic techniques
-│   ├── Strings
-│   ├── Backtracking
-│   ├── Greedy algorithms
-│   └── Dynamic programming (optional)
-└── Guided practice
-    ├── Practice problems
-    ├── Revisit tasks
-    ├── Coding mocks
-    └── Contest activities
+│   └── Space complexity
+└── Data Structures and Algorithms
+    ├── Coding mock guidance
+    ├── Arrays and lists
+    ├── Maps
+    ├── Stacks and queues
+    ├── Heaps and priority queues
+    ├── Trees
+    ├── Graphs
+    ├── Tries
+    ├── Strings
+    ├── Backtracking
+    ├── Greedy algorithms
+    └── Dynamic programming (optional)
 ```
 
 ## Known content gaps

@@ -412,8 +412,7 @@ p {
 
 .group-heading {
   margin-bottom: 22px;
-  padding: 2px 0 2px 18px;
-  border-left: 3px solid var(--accent);
+  padding: 2px 0;
   text-align: left;
 }
 
@@ -428,13 +427,6 @@ p {
 
 .roadmap-group.is-primary .group-heading h2 {
   color: var(--accent);
-}
-
-.group-heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.45;
 }
 
 .timeline-list,
@@ -461,22 +453,15 @@ p {
   content: '';
 }
 
+.timeline-list > .roadmap-topic-section::before,
+.topic-children > .roadmap-topic-section::before {
+  width: 55px;
+}
+
 .roadmap-topic-section-heading {
   position: relative;
   margin: 0 0 14px;
   padding: 8px 8px 8px 44px;
-}
-
-.roadmap-topic-section-heading::before {
-  position: absolute;
-  top: 17px;
-  left: 18px;
-  width: 8px;
-  height: 8px;
-  border-radius: 1px;
-  background: var(--accent);
-  content: '';
-  transform: rotate(45deg);
 }
 
 .roadmap-topic-section-heading h3 {
@@ -1792,14 +1777,6 @@ body.dialog-open {
 
   .roadmap-group {
     padding: 24px 0;
-  }
-
-  .group-heading {
-    padding: 2px 0 2px 14px;
-  }
-
-  .group-heading p {
-    margin-top: -2px;
   }
 
   .practice-item {

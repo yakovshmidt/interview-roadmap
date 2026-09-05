@@ -110,6 +110,29 @@ class InterviewRoadmapApplicationTest {
                 """,
                 Integer.class))
         .isEqualTo(3);
+    assertThat(
+            jdbcTemplate.queryForList(
+                """
+                select child.key
+                from topic child
+                join topic parent on parent.id = child.parent_topic_id
+                where parent.key = 'data-structures-and-algorithms'
+                order by child.position
+                """,
+                String.class))
+        .containsExactly(
+            "coding-mocks",
+            "arrays-and-lists",
+            "map",
+            "stack-and-queue",
+            "heap-priority-queue",
+            "trees",
+            "graphs",
+            "tries",
+            "strings",
+            "backtracking",
+            "greedy",
+            "dynamic-programming");
 
     UUID trackId =
         jdbcTemplate.queryForObject(

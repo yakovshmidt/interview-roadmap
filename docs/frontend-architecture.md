@@ -73,7 +73,8 @@ Granted tracks
   Algorithms
     Foundations
       Ordered foundation materials
-    Ordered active root materials
+    Data Structures and Algorithms
+      Ordered active materials
   Java Backend
     Ordered active topic tree
 ```
@@ -93,9 +94,11 @@ Short explanation
    1. How to Solve LeetCode Problems Effectively
    2. Time Complexity and Big O
    3. Space Complexity
-2. Coding Mocks
-3. Arrays and Lists
-...
+2. Data Structures and Algorithms
+   1. Coding Mocks
+   2. Arrays and Lists
+   3. Maps
+   ...
 ```
 
 The backend supplies the hierarchy and sibling order. There are no weekly, scheduled, or
