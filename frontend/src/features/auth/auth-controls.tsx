@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 
 import { type AccountStatus, useAuthSession, useLogout } from './auth-session';
-import { useLearnerTracks } from '../catalog/learner-tracks';
+import { LearnerTracksApiError, useLearnerTracks } from '../catalog/learner-tracks';
 
 const statusDestinations: Record<AccountStatus, { readonly label: string; readonly path: string }> =
   {
@@ -13,6 +15,7 @@ const statusDestinations: Record<AccountStatus, { readonly label: string; readon
 
 export function AuthControls() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const sessionQuery = useAuthSession();
   const logoutMutation = useLogout();
   const activeLearnerId =
@@ -23,6 +26,15 @@ export function AuthControls() {
     activeLearnerId,
     activeLearnerId !== null && sessionQuery.data?.administrator !== true,
   );
+  const authorizationFailed =
+    learnerTracksQuery.error instanceof LearnerTracksApiError &&
+    (learnerTracksQuery.error.status === 401 || learnerTracksQuery.error.status === 403);
+
+  useEffect(() => {
+    if (authorizationFailed) {
+      void queryClient.invalidateQueries({ queryKey: ['session'], exact: true });
+    }
+  }, [authorizationFailed, queryClient]);
 
   if (sessionQuery.isPending) {
     return <span className="auth-status">Checking access…</span>;
@@ -63,7 +75,7 @@ export function AuthControls() {
           My Roadmap
         </Link>
       ) : null}
-      {learnerTracksQuery.isError ? (
+      {learnerTracksQuery.isError && !authorizationFailed ? (
         <button
           className="header-action roadmap-access-retry"
           type="button"

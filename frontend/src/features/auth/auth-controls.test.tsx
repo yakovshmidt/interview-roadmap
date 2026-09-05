@@ -253,4 +253,40 @@ describe('authentication controls', () => {
       '/roadmap',
     );
   });
+
+  it('refreshes a stale active session when the roadmap check is forbidden', async () => {
+    let sessionRequestCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/learn/tracks') {
+          return Promise.resolve(jsonResponse({}, 403));
+        }
+        sessionRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse(
+            sessionRequestCount === 1
+              ? {
+                  authenticated: true,
+                  userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+                  status: 'ACTIVE',
+                  administrator: false,
+                }
+              : {
+                  authenticated: false,
+                  userId: null,
+                  status: null,
+                  administrator: false,
+                },
+          ),
+        );
+      }),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: 'Retry roadmap access' })).not.toBeInTheDocument();
+    expect(sessionRequestCount).toBe(2);
+  });
 });
