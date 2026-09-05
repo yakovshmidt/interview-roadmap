@@ -19,6 +19,7 @@ import {
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
 import {
+  getManualTopicCompletionCheckpointId,
   getScopedTopicCheckpointId,
   getTopicCompletionCheckpointId,
   getTopicCheckpointSets,
@@ -65,6 +66,12 @@ function ReadingOnlyTopic({
   const optionalCompletedCount = countCompleted(completedIds, topicCheckpoints.optional);
   const topicCompletedCount = countCompleted(completedIds, topicCheckpoints.all);
   const topicCompletionCheckpointId = getTopicCompletionCheckpointId(material.id);
+  const manualTopicCompletionCheckpointId = getManualTopicCompletionCheckpointId(material.id);
+  const hasManualTopicCompletion = completedIds.has(manualTopicCompletionCheckpointId);
+  const hasTopicProgress =
+    topicCompletedCount > 0 ||
+    completedIds.has(topicCompletionCheckpointId) ||
+    hasManualTopicCompletion;
   const isTopicComplete =
     topicCheckpoints.required.length > 0 &&
     requiredCompletedCount === topicCheckpoints.required.length;
@@ -88,10 +95,17 @@ function ReadingOnlyTopic({
   }, [contentQuery.isError]);
 
   useEffect(() => {
-    if (contentQuery.data !== undefined) {
+    if (contentQuery.data !== undefined && !hasManualTopicCompletion) {
       setCompleted(topicCompletionCheckpointId, isTopicComplete);
     }
-  }, [contentQuery.data, isTopicComplete, setCompleted, topicCompletionCheckpointId]);
+  }, [
+    contentQuery.data,
+    hasManualTopicCompletion,
+    isTopicComplete,
+    manualTopicCompletionCheckpointId,
+    setCompleted,
+    topicCompletionCheckpointId,
+  ]);
 
   if (contentQuery.isPending) {
     return (
@@ -148,7 +162,11 @@ function ReadingOnlyTopic({
       : 'Reset this article progress on this device?';
 
     if (window.confirm(prompt)) {
-      clearCompleted([...topicCheckpoints.all, topicCompletionCheckpointId]);
+      clearCompleted([
+        ...topicCheckpoints.all,
+        topicCompletionCheckpointId,
+        manualTopicCompletionCheckpointId,
+      ]);
     }
   };
 
@@ -203,7 +221,7 @@ function ReadingOnlyTopic({
                 aria-label={
                   hasStructuredChecklists ? 'Reset topic progress' : 'Reset article progress'
                 }
-                disabled={topicCompletedCount === 0}
+                disabled={!hasTopicProgress}
                 onClick={resetProgress}
               >
                 {hasStructuredChecklists ? 'Reset topic' : 'Reset article'}

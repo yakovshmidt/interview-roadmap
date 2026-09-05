@@ -422,6 +422,56 @@ describe('Interview Roadmap routes', () => {
     ).toBeChecked();
   });
 
+  it('keeps and resets a manually completed material topic from its reader', async () => {
+    grantAlgorithmsInTestSession();
+    const { router } = renderRoute('/roadmap');
+
+    const topicCheckbox = screen.getByRole('checkbox', { name: 'Arrays & Lists from API' });
+    expect(topicCheckbox).not.toBeChecked();
+
+    fireEvent.click(topicCheckbox);
+
+    expect(topicCheckbox).toBeChecked();
+    expect(window.localStorage.getItem(storageKey)).toContain('material-array-list:complete');
+    expect(window.localStorage.getItem(storageKey)).toContain(
+      'material-array-list:complete:manual',
+    );
+    expect(
+      screen.getByRole('link', { name: /Topic completed\. Arrays & Lists from API/ }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('link', { name: /Topic completed\. Arrays & Lists from API/ }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/learn/algorithms/topics/arrays-and-lists');
+    });
+
+    fireEvent.click(await screen.findByRole('link', { name: /Back to Algorithms roadmap/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/roadmap');
+    });
+    expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).toBeChecked();
+
+    fireEvent.click(
+      screen.getByRole('link', { name: /Topic completed\. Arrays & Lists from API/ }),
+    );
+    const resetButton = await screen.findByRole('button', { name: 'Reset topic' });
+    expect(resetButton).toBeEnabled();
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(resetButton);
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).not.toContain('material-array-list:complete');
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/roadmap');
+    });
+    expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).not.toBeChecked();
+  });
+
   it('reveals an authored answer and updates topic progress', () => {
     renderRoute('/algorithms/arrays-and-lists');
 
@@ -494,7 +544,7 @@ describe('Interview Roadmap routes', () => {
     grantAlgorithmsInTestSession();
     const { router } = renderRoute('/algorithms/arrays-and-lists');
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Theory reviewed' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Theory reviewed' }));
     fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
 
     await waitFor(() => {
@@ -534,6 +584,25 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic completed/,
     );
+
+    fireEvent.click(screen.getByRole('link', { name: /Topic completed.*Arrays & Lists/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/learn/algorithms/topics/arrays-and-lists');
+    });
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Theory reviewed' }));
+    await waitFor(() => {
+      expect(window.localStorage.getItem(storageKey)).not.toContain('material-array-list:complete');
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/roadmap');
+    });
+    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
+      /Topic not completed/,
+    );
+    expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).not.toBeChecked();
   });
 
   it('opens the curriculum dialog with unique labels and no duplicate page outline', () => {
@@ -697,6 +766,7 @@ describe('Interview Roadmap routes', () => {
 
     expect(screen.getByText('Loading your roadmap…')).toBeInTheDocument();
     const foundations = await screen.findByRole('heading', { level: 3, name: 'Foundations' });
+    expect(screen.queryByRole('checkbox', { name: 'Foundations' })).not.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 4, name: 'Complexity foundations' }),
     ).toBeInTheDocument();

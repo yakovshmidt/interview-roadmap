@@ -37,7 +37,17 @@ export function ChecklistItem({
         </label>
       ) : (
         <div className="checklist-control material-control">
-          <span className="material-node" aria-hidden="true" />
+          <label className="checkpoint-toggle" htmlFor={id}>
+            <input
+              id={id}
+              type="checkbox"
+              checked={checked}
+              aria-label={title}
+              onChange={(event) => {
+                onCheckedChange(id, event.target.checked);
+              }}
+            />
+          </label>
           <Link className="checklist-copy material-link" to={path}>
             <span className="visually-hidden">
               {checked ? 'Topic completed. ' : 'Topic not completed. '}

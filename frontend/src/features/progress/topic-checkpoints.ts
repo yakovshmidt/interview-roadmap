@@ -52,3 +52,7 @@ export function getScopedTopicCheckpointId(articleId: string, itemId: string): s
 export function getTopicCompletionCheckpointId(articleId: string): string {
   return `${articleId}:complete`;
 }
+
+export function getManualTopicCompletionCheckpointId(articleId: string): string {
+  return `${getTopicCompletionCheckpointId(articleId)}:manual`;
+}
