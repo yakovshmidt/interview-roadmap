@@ -95,12 +95,17 @@ public class AdminUserController {
   }
 
   @GetMapping
-  @Operation(operationId = "listUsers", summary = "List registered users")
+  @Operation(
+      operationId = "listUsers",
+      summary = "List registered users except the current administrator")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Matching users"),
+    @ApiResponse(
+        responseCode = "200",
+        description = "Registered users excluding the authenticated administrator"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required")
   })
-  public UsersResponse list() {
-    return responseMapper.toResponse(administrationService.list());
+  public UsersResponse list(@AuthenticationPrincipal ProvisionedOidcUser administrator) {
+    return responseMapper.toResponse(
+        administrationService.listExcluding(administrator.authenticatedUser().id()));
   }
 }

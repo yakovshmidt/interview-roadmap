@@ -47,12 +47,12 @@ paths:
   /api/v1/admin/users:
     get:
       operationId: listUsers
-      summary: List registered users
+      summary: List registered users except the current administrator
       security:
         - sessionCookie: []
       responses:
         '200':
-          description: Matching users ordered by registration time
+          description: Registered users excluding the authenticated administrator, ordered by registration time
           content:
             application/json:
               schema:
