@@ -77,7 +77,10 @@ class AdminUserApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.users[*].userId", hasItem(learner.id().toString())))
         .andExpect(jsonPath("$.users[*].email", hasItem("list@example.com")))
-        .andExpect(jsonPath("$.users[*].status", hasItem("ACTIVE")));
+        .andExpect(jsonPath("$.users[*].status", hasItem("ACTIVE")))
+        .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')].administrator").value(true))
+        .andExpect(
+            jsonPath("$.users[?(@.email == 'list@example.com')].administrator").value(false));
   }
 
   @Test

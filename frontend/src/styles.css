@@ -1632,6 +1632,12 @@ body.dialog-open {
   font: inherit;
 }
 
+.admin-search-status {
+  margin: -14px 0 24px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 @media (max-width: 900px) {
   .reader-shell {
     display: block;

@@ -1,28 +1,38 @@
 package com.interviewroadmap.identity.service;
 
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
+import com.interviewroadmap.identity.model.entity.UserRole;
 import com.interviewroadmap.identity.model.entity.UserSummary;
 import com.interviewroadmap.identity.repository.AppUserRepository;
+import com.interviewroadmap.identity.repository.UserRoleRepository;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
 
 public class UserAdministrationService {
 
   private final AppUserRepository userRepository;
+  private final UserRoleRepository roleRepository;
 
-  public UserAdministrationService(AppUserRepository userRepository) {
+  public UserAdministrationService(
+      AppUserRepository userRepository, UserRoleRepository roleRepository) {
     this.userRepository = userRepository;
+    this.roleRepository = roleRepository;
   }
 
   @Transactional(readOnly = true)
   public List<UserSummary> list() {
     return userRepository.findAllByOrderByCreatedAtAscIdAsc().stream()
-        .map(UserAdministrationService::toSummary)
+        .map(this::toSummary)
         .toList();
   }
 
-  private static UserSummary toSummary(AppUserEntity user) {
+  private UserSummary toSummary(AppUserEntity user) {
     return new UserSummary(
-        user.persistedId(), user.email(), user.displayName(), user.status(), user.createdAt());
+        user.persistedId(),
+        user.email(),
+        user.displayName(),
+        user.status(),
+        user.createdAt(),
+        roleRepository.existsByUserIdAndRole(user.persistedId(), UserRole.ADMIN));
   }
 }

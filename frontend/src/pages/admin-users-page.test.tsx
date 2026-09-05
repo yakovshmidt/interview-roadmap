@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,6 +11,15 @@ const learner = {
   displayName: 'Learner Example',
   status: 'ACTIVE',
   createdAt: '2026-08-24T08:00:00Z',
+  administrator: false,
+};
+
+const administrator = {
+  ...learner,
+  userId: '71823235-1ba4-46ae-960c-1cf891e58cb9',
+  email: 'admin@example.com',
+  displayName: 'Administrator Example',
+  administrator: true,
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -70,10 +79,12 @@ describe('admin users page', () => {
 
     expect(await screen.findByRole('heading', { name: learner.displayName })).toBeInTheDocument();
     expect(screen.getByText(/Registered 24 Aug 2026/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 1 user shown');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search users' }), {
       target: { value: 'missing@example.com' },
     });
     expect(screen.getByRole('heading', { name: 'No users match your search' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 1 user shown');
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search users' }), {
       target: { value: 'learner@' },
     });
@@ -89,6 +100,167 @@ describe('admin users page', () => {
     expect(grantRequest?.[1]?.headers).toEqual({
       'X-CSRF-TOKEN': 'csrf-value',
       'Content-Type': 'application/json',
+    });
+  });
+
+  it('shows administrators with implicit access instead of grant controls', async () => {
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [administrator] }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+
+    expect(await screen.findByText('Administrator · All active tracks available')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Algorithms/ })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows suspended accounts without loading grant controls', async () => {
+    const suspendedLearner = { ...learner, status: 'SUSPENDED' };
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [suspendedLearner] }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+
+    expect(await screen.findByText('Account suspended')).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a grant when revoke confirmation is cancelled', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        if (init?.method === 'DELETE') {
+          return Promise.reject(new Error('Revoke must not be sent'));
+        }
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: true }],
+          }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Revoke Algorithms from Learner/ }));
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  });
+
+  it('retries a failed grant mutation', async () => {
+    let granted = false;
+    let grantAttempts = 0;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        if (init?.method === 'POST') {
+          grantAttempts += 1;
+          if (grantAttempts === 1) {
+            return Promise.resolve(new Response(null, { status: 503 }));
+          }
+          granted = true;
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        return Promise.resolve(
+          jsonResponse({ tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted }] }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Grant Algorithms to Learner/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Try updating Algorithms .* again/ }),
+    );
+
+    expect(
+      await screen.findByRole('button', { name: /Revoke Algorithms from Learner/ }),
+    ).toBeEnabled();
+    expect(grantAttempts).toBe(2);
+  });
+
+  it('restores focus after registered users are retried', async () => {
+    let attempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          attempts += 1;
+          return Promise.resolve(
+            attempts === 1
+              ? new Response(null, { status: 503 })
+              : jsonResponse({ users: [learner] }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(jsonResponse({ tracks: [] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    const heading = await screen.findByRole('heading', { name: learner.displayName });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+  });
+
+  it('restores focus after track options are retried', async () => {
+    let attempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          attempts += 1;
+          return Promise.resolve(
+            attempts === 1
+              ? new Response(null, { status: 503 })
+              : jsonResponse({
+                  tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: false }],
+                }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    const alert = await screen.findByRole('alert');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    const grant = await screen.findByRole('button', { name: /Grant Algorithms to Learner/ });
+    await waitFor(() => {
+      expect(grant).toHaveFocus();
     });
   });
 

@@ -4,4 +4,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record UserSummary(
-    UUID userId, String email, String displayName, AppUserStatus status, Instant createdAt) {}
+    UUID userId,
+    String email,
+    String displayName,
+    AppUserStatus status,
+    Instant createdAt,
+    boolean administrator) {}

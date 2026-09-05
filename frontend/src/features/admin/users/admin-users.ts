@@ -8,6 +8,7 @@ export type AdminUser = {
   readonly displayName: string;
   readonly status: AccountStatus;
   readonly createdAt: string;
+  readonly administrator: boolean;
 };
 
 export type TrackGrantOption = {
@@ -54,7 +55,8 @@ function isAdminUser(value: unknown): value is AdminUser {
     typeof user.displayName === 'string' &&
     isAccountStatus(user.status) &&
     typeof user.createdAt === 'string' &&
-    !Number.isNaN(Date.parse(user.createdAt))
+    !Number.isNaN(Date.parse(user.createdAt)) &&
+    typeof user.administrator === 'boolean'
   );
 }
 

@@ -41,6 +41,9 @@ export function AdminUsersPage() {
 function UsersSection() {
   const usersQuery = useUsers();
   const [search, setSearch] = useState('');
+  const focusAfterRetry = useRef(false);
+  const firstUserHeading = useRef<HTMLHeadingElement>(null);
+  const emptyUsersHeading = useRef<HTMLHeadingElement>(null);
   const accessDenied = usersQuery.isError && isAccessDenied(usersQuery.error);
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const visibleUsers =
@@ -50,6 +53,13 @@ function UsersSection() {
         user.displayName.toLocaleLowerCase().includes(normalizedSearch) ||
         user.email.toLocaleLowerCase().includes(normalizedSearch),
     ) ?? [];
+
+  useEffect(() => {
+    if (focusAfterRetry.current && usersQuery.isSuccess) {
+      (firstUserHeading.current ?? emptyUsersHeading.current)?.focus();
+      focusAfterRetry.current = false;
+    }
+  }, [usersQuery.data, usersQuery.isSuccess]);
 
   return (
     <section className="admin-users-section" aria-labelledby="users-heading">
@@ -62,19 +72,25 @@ function UsersSection() {
       </header>
 
       {usersQuery.isSuccess && usersQuery.data.length > 0 ? (
-        <label className="admin-user-search" htmlFor="admin-user-search">
-          <span>Search users</span>
-          <input
-            id="admin-user-search"
-            aria-label="Search users"
-            type="search"
-            value={search}
-            placeholder="Name or email"
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
-          />
-        </label>
+        <>
+          <label className="admin-user-search" htmlFor="admin-user-search">
+            <span>Search users</span>
+            <input
+              id="admin-user-search"
+              aria-label="Search users"
+              type="search"
+              value={search}
+              placeholder="Name or email"
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
+            />
+          </label>
+          <p className="admin-search-status" role="status" aria-live="polite">
+            {visibleUsers.length} of {usersQuery.data.length}{' '}
+            {usersQuery.data.length === 1 ? 'user' : 'users'} shown
+          </p>
+        </>
       ) : null}
 
       {usersQuery.isPending ? (
@@ -90,14 +106,22 @@ function UsersSection() {
               : 'The server could not load registered users.'}
           </p>
           {accessDenied ? null : (
-            <button type="button" onClick={() => void usersQuery.refetch()}>
+            <button
+              type="button"
+              onClick={() => {
+                focusAfterRetry.current = true;
+                void usersQuery.refetch();
+              }}
+            >
               Try again
             </button>
           )}
         </div>
       ) : usersQuery.data.length === 0 ? (
         <div className="admin-state">
-          <h3>No registered users</h3>
+          <h3 ref={emptyUsersHeading} tabIndex={-1}>
+            No registered users
+          </h3>
           <p>People will appear here after their first Google sign-in.</p>
         </div>
       ) : visibleUsers.length === 0 ? (
@@ -107,14 +131,18 @@ function UsersSection() {
         </div>
       ) : (
         <div className="admin-user-list">
-          {visibleUsers.map((user) => (
+          {visibleUsers.map((user, index) => (
             <article className="admin-user admin-active-user" key={user.userId}>
               <div className="admin-user-identity">
-                <h3>{user.displayName}</h3>
+                <h3 ref={index === 0 ? firstUserHeading : undefined} tabIndex={-1}>
+                  {user.displayName}
+                </h3>
                 <a href={`mailto:${user.email}`}>{user.email}</a>
                 <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
               </div>
-              {user.status === 'ACTIVE' ? (
+              {user.administrator ? (
+                <p className="admin-track-state">Administrator · All active tracks available</p>
+              ) : user.status === 'ACTIVE' ? (
                 <TrackGrantControls user={user} />
               ) : (
                 <p className="admin-track-state">Account suspended</p>
@@ -141,7 +169,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
       (remainingAction ?? emptyState.current)?.focus();
       focusAfterTrackRefresh.current = false;
     }
-  }, [optionsQuery.data, optionsQuery.isSuccess]);
+  }, [mutation.error, mutation.isError, optionsQuery.data, optionsQuery.isSuccess]);
 
   const changeGrant = (input: TrackGrantInput) => {
     if (
@@ -182,7 +210,13 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
     return (
       <div className="admin-inline-error" role="alert">
         <span>Could not load track access.</span>
-        <button type="button" onClick={() => void optionsQuery.refetch()}>
+        <button
+          type="button"
+          onClick={() => {
+            focusAfterTrackRefresh.current = true;
+            void optionsQuery.refetch();
+          }}
+        >
           Try again
         </button>
       </div>
@@ -245,7 +279,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
       (mutation.error.status === 404 || mutation.error.status === 409) ? (
         <div className="admin-inline-status" role="status">
           {mutation.error.status === 409
-            ? `The account for ${user.displayName} (${user.email}) changed. Active learners were refreshed.`
+            ? `The account for ${user.displayName} (${user.email}) changed. Registered users were refreshed.`
             : `Available tracks for ${user.displayName} (${user.email}) changed and were refreshed.`}
         </div>
       ) : mutation.isError ? (

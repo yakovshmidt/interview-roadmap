@@ -13,6 +13,11 @@ public final class UserResponseMapper {
 
   private UserResponse toResponse(UserSummary user) {
     return new UserResponse(
-        user.userId(), user.email(), user.displayName(), user.status(), user.createdAt());
+        user.userId(),
+        user.email(),
+        user.displayName(),
+        user.status(),
+        user.createdAt(),
+        user.administrator());
   }
 }
