@@ -2,6 +2,7 @@ package com.interviewroadmap.catalog.service;
 
 import com.interviewroadmap.catalog.model.entity.TopicContent;
 import com.interviewroadmap.catalog.model.entity.TrackAvailability;
+import com.interviewroadmap.catalog.repository.CurriculumAccessRepository;
 import com.interviewroadmap.catalog.repository.TopicEntityRepository;
 import com.interviewroadmap.catalog.repository.TrackAccessRepository;
 import com.interviewroadmap.catalog.repository.TrackEntityRepository;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LearnerTopicContentService {
 
   private final TrackAccessRepository trackAccessRepository;
+  private final CurriculumAccessRepository curriculumAccessRepository;
   private final TrackEntityRepository trackRepository;
   private final TopicEntityRepository topicRepository;
   private final TopicContentService topicContentService;
@@ -20,11 +22,13 @@ public class LearnerTopicContentService {
 
   public LearnerTopicContentService(
       TrackAccessRepository trackAccessRepository,
+      CurriculumAccessRepository curriculumAccessRepository,
       TrackEntityRepository trackRepository,
       TopicEntityRepository topicRepository,
       TopicContentService topicContentService,
       TopicContentValidator topicContentValidator) {
     this.trackAccessRepository = trackAccessRepository;
+    this.curriculumAccessRepository = curriculumAccessRepository;
     this.trackRepository = trackRepository;
     this.topicRepository = topicRepository;
     this.topicContentService = topicContentService;
@@ -37,7 +41,10 @@ public class LearnerTopicContentService {
     topicContentValidator.validateLookup(trackKey, topicKey);
     return trackRepository
         .findByKeyAndAvailability(trackKey, TrackAvailability.ACTIVE)
-        .filter(track -> trackAccessRepository.hasAccessToTrack(userId, track.id()))
+        .filter(
+            track ->
+                curriculumAccessRepository.hasAdministratorAccess(userId)
+                    || trackAccessRepository.hasAccessToTrack(userId, track.id()))
         .flatMap(
             track ->
                 topicRepository.findByTrack_IdAndKeyAndAvailability(

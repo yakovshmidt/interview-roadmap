@@ -16,9 +16,10 @@ async function fetchLearnerTracks(): Promise<readonly TrackSummary[]> {
   return parseTracksResponse(await response.json());
 }
 
-export function useLearnerTracks(userId: string) {
+export function useLearnerTracks(userId: string | null, enabled = true) {
   return useQuery({
     queryKey: ['tracks', 'mine', userId],
     queryFn: fetchLearnerTracks,
+    enabled: enabled && userId !== null,
   });
 }

@@ -1,5 +1,6 @@
 package com.interviewroadmap.identity.repository;
 
+import com.interviewroadmap.catalog.repository.CurriculumAccessRepository;
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.UserRole;
@@ -10,7 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
+public interface AppUserRepository
+    extends Repository<AppUserEntity, UUID>, CurriculumAccessRepository {
 
   boolean existsByEmail(String email);
 
@@ -27,6 +29,11 @@ public interface AppUserRepository extends Repository<AppUserEntity, UUID> {
       """)
   boolean existsByIdAndStatusAndRole(
       @Param("id") UUID id, @Param("status") AppUserStatus status, @Param("role") UserRole role);
+
+  @Override
+  default boolean hasAdministratorAccess(UUID userId) {
+    return existsByIdAndStatusAndRole(userId, AppUserStatus.ACTIVE, UserRole.ADMIN);
+  }
 
   Optional<AppUserEntity> findById(UUID id);
 

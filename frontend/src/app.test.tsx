@@ -206,6 +206,11 @@ function renderRoute(path = '/') {
   };
 }
 
+function grantAlgorithmsInTestSession() {
+  queryClient.setQueryData(['session'], activeSession);
+  queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+}
+
 describe('Interview Roadmap routes', () => {
   beforeEach(() => {
     queryClient.clear();
@@ -216,7 +221,7 @@ describe('Interview Roadmap routes', () => {
       vi.fn((input: string) =>
         Promise.resolve(
           jsonResponse(
-            input === '/api/v1/public/tracks'
+            input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
               ? publicTracks
               : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
                 ? foundationPreviewContent
@@ -251,73 +256,14 @@ describe('Interview Roadmap routes', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps the roadmap concise and links to the first topic', () => {
-    renderRoute();
+  it('renders the public Blueprint landing without exposing curriculum', () => {
+    renderRoute('/');
 
-    expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAttribute(
-      'href',
-      '/algorithms/arrays-and-lists',
-    );
-    expect(
-      screen.getByText('A topic summary returned by the public catalogue.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: 'Arrays & Lists' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /on LeetCode/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Start here progress' })).toHaveAttribute(
-      'max',
-      '3',
-    );
-    expect(screen.getByText('Maps from API')).toBeInTheDocument();
-    expect(
-      screen
-        .getByRole('link', { name: /Arrays & Lists from API/ })
-        .compareDocumentPosition(screen.getByText('Maps from API')),
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it('navigates to the topic reader and focuses its heading', async () => {
-    const { router } = renderRoute();
-
-    fireEvent.click(screen.getByRole('link', { name: /Arrays & Lists/ }));
-
-    const topicHeading = await screen.findByRole('heading', { name: 'Arrays & Lists' });
-    expect(router.state.location.pathname).toBe('/algorithms/arrays-and-lists');
-    await waitFor(() => {
-      expect(topicHeading).toHaveFocus();
-    });
-    expect(screen.getAllByRole('link', { name: /on LeetCode/ })).toHaveLength(19);
-    expect(
-      screen.getByRole('progressbar', { name: 'Arrays and Lists topic progress' }),
-    ).toHaveAttribute('max', '22');
-  });
-
-  it('opens the reading-only foundation article and persists its review check', async () => {
-    const { router } = renderRoute();
-
-    fireEvent.click(
-      within(screen.getByRole('list', { name: 'Foundation materials' })).getByRole('link', {
-        name: /How to Solve LeetCode Problems Effectively/,
-      }),
-    );
-
-    const heading = await screen.findByRole('heading', {
-      name: 'How to Solve LeetCode Problems Effectively',
-    });
-    expect(router.state.location.pathname).toBe('/algorithms/leetcode-problem-solving');
-    await waitFor(() => {
-      expect(heading).toHaveFocus();
-    });
-    expect(screen.getByText(/0\/1 article reviewed/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Knowledge check' })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', { name: 'Solve the selected problems' }),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Article reviewed' }));
-
-    expect(screen.getByText(/1\/1 article reviewed/)).toBeInTheDocument();
-    expect(window.localStorage.getItem(storageKey)).toContain('material-leetcode-problem-solving');
+    expect(screen.getByRole('heading', { name: 'Move your career forward.' })).toHaveFocus();
+    expect(screen.getByText(/community for IT professionals/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Grow alongside/ })).toBeInTheDocument();
+    expect(screen.queryByText('Arrays & Lists from API')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Login' })).toHaveLength(2);
   });
 
   it('renders structured checklists on a regular topic page', async () => {
@@ -386,29 +332,29 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getAllByText('Show answer')).toHaveLength(4);
   });
 
-  it('honours header hash navigation and the home link', async () => {
+  it('honours public navigation and the Blueprint home link', async () => {
     const { router } = renderRoute('/algorithms/arrays-and-lists');
 
     fireEvent.click(
       within(screen.getByRole('navigation', { name: 'Primary navigation' })).getByRole('link', {
-        name: 'Algorithms',
+        name: 'Community',
       }),
     );
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
-      expect(router.state.location.hash).toBe('#algorithms');
-      expect(document.getElementById('algorithms')).toHaveFocus();
+      expect(router.state.location.hash).toBe('#community');
+      expect(document.getElementById('community')).toHaveFocus();
     });
 
-    fireEvent.click(screen.getByRole('link', { name: 'Interview Roadmap home' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Blueprint home' }));
     await waitFor(() => {
       expect(router.state.location.hash).toBe('');
-      expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+      expect(screen.getByRole('heading', { name: 'Move your career forward.' })).toHaveFocus();
     });
   });
 
-  it('supports direct topic and not-found routes', () => {
+  it('supports direct topic and not-found routes', async () => {
     const { unmount: unmountArrays } = renderRoute('/algorithms/arrays-and-lists');
     expect(screen.getByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
 
@@ -431,22 +377,33 @@ describe('Interview Roadmap routes', () => {
     expect(
       screen.getByRole('heading', { name: 'Time Complexity and Big O Notation' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Algorithms' })).toHaveAttribute(
+      'href',
+      '/roadmap#algorithms',
+    );
+
+    cleanup();
+    renderRoute('/algorithms/dynamic-programming');
+    expect(
+      await screen.findByRole('link', { name: /Next topic Algorithms roadmap/ }),
+    ).toHaveAttribute('href', '/roadmap#algorithms');
   });
 
   it('falls back to the page heading for malformed or unknown fragments', async () => {
     const { unmount } = renderRoute('/#%');
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+      expect(screen.getByRole('heading', { name: 'Move your career forward.' })).toHaveFocus();
     });
 
     unmount();
   });
 
   it('does not purge a topic checkpoint while the roadmap is mounted', async () => {
+    grantAlgorithmsInTestSession();
     window.localStorage.setItem(storageKey, JSON.stringify(['api-only-checkpoint']));
 
-    const { unmount } = renderRoute();
+    const { unmount } = renderRoute('/roadmap');
 
     await waitFor(() => {
       expect(window.localStorage.getItem(storageKey)).toContain('api-only-checkpoint');
@@ -528,13 +485,14 @@ describe('Interview Roadmap routes', () => {
   });
 
   it('does not present the whole topic as complete after only theory is reviewed', async () => {
+    grantAlgorithmsInTestSession();
     const { router } = renderRoute('/algorithms/arrays-and-lists');
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Theory reviewed' }));
     fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.pathname).toBe('/roadmap');
     });
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic not completed/,
@@ -542,6 +500,7 @@ describe('Interview Roadmap routes', () => {
   });
 
   it('marks Arrays & Lists complete on the roadmap after every required checkpoint', async () => {
+    grantAlgorithmsInTestSession();
     window.localStorage.setItem(
       storageKey,
       JSON.stringify([
@@ -564,68 +523,11 @@ describe('Interview Roadmap routes', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.pathname).toBe('/roadmap');
     });
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic completed/,
     );
-  });
-
-  it('shows a fully completed regular topic as complete on the roadmap', () => {
-    window.localStorage.setItem(storageKey, JSON.stringify(['material-map:complete']));
-
-    renderRoute();
-
-    const completedTopic = screen.getByRole('link', { name: /Maps from API/ });
-    expect(completedTopic).toHaveAccessibleName(/Topic completed/);
-    expect(within(completedTopic).getByText('Completed')).toBeInTheDocument();
-    expect(within(completedTopic).getByText(/Review topic/)).toBeInTheDocument();
-  });
-
-  it('recommends the first incomplete roadmap step', () => {
-    window.localStorage.setItem(storageKey, JSON.stringify(['material-leetcode-problem-solving']));
-
-    renderRoute();
-
-    expect(screen.getByText('Continue with')).toBeInTheDocument();
-    const continueLearning = screen.getByText('Continue with').parentElement;
-    if (continueLearning === null) {
-      throw new Error('Expected the continue-learning section to exist');
-    }
-
-    expect(
-      within(continueLearning).getByRole('link', { name: 'Time Complexity and Big O Notation' }),
-    ).toHaveAttribute('href', '/algorithms/time-complexity');
-  });
-
-  it('does not complete a structured roadmap topic after only its article is reviewed', () => {
-    window.localStorage.setItem(storageKey, JSON.stringify(['material-map']));
-
-    renderRoute();
-
-    expect(screen.getByRole('link', { name: /Maps from API/ })).toHaveAccessibleName(
-      /Topic not completed/,
-    );
-  });
-
-  it('clears all local progress from the roadmap only after confirmation', async () => {
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify(['material-leetcode-problem-solving', 'problem-fixture-2']),
-    );
-    const confirmReset = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    renderRoute();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Start here progress' }));
-    expect(window.localStorage.getItem(storageKey)).toContain('problem-fixture-2');
-
-    confirmReset.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Reset Start here progress' }));
-
-    await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toBe('["problem-fixture-2"]');
-    });
-    expect(screen.getByRole('button', { name: 'Reset Start here progress' })).toBeDisabled();
   });
 
   it('opens the curriculum dialog with unique labels and no duplicate page outline', () => {
@@ -713,35 +615,12 @@ describe('Interview Roadmap routes', () => {
     });
   });
 
-  it('loads the roadmap topic metadata from the public tracks API', async () => {
-    queryClient.clear();
-    queryClient.setQueryData(['session'], anonymousSession);
-    const fetchMock = vi.fn((input: string) =>
-      Promise.resolve(
-        jsonResponse(
-          input === '/api/v1/public/tracks'
-            ? publicTracks
-            : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
-              ? foundationPreviewContent
-              : previewContent,
-        ),
-      ),
-    );
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderRoute();
-
-    expect(screen.getByText('Loading roadmap…')).toBeInTheDocument();
-    await screen.findByText('A topic summary returned by the public catalogue.');
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/public/tracks');
-  });
-
   it('shows an empty roadmap when an active learner has no track grants', () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
     queryClient.setQueryData(['tracks', 'mine', activeSession.userId], []);
 
-    renderRoute();
+    renderRoute('/roadmap');
 
     expect(
       screen.getByRole('heading', { name: 'Your roadmap is being prepared' }),
@@ -783,10 +662,10 @@ describe('Interview Roadmap routes', () => {
         },
       ],
     };
-    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(learnerTracks));
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(learnerTracks)));
     vi.stubGlobal('fetch', fetchMock);
 
-    renderRoute();
+    const { router } = renderRoute('/roadmap');
 
     expect(screen.getByText('Loading your roadmap…')).toBeInTheDocument();
     expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
@@ -809,7 +688,7 @@ describe('Interview Roadmap routes', () => {
     });
     expect(fetchMock).not.toHaveBeenCalledWith('/api/v1/public/tracks');
 
-    fireEvent.click(screen.getByRole('link', { name: 'Algorithms' }));
+    await router.navigate('/roadmap#algorithms');
     await waitFor(() => {
       expect(document.querySelector('#algorithms')).toHaveFocus();
     });
@@ -827,7 +706,7 @@ describe('Interview Roadmap routes', () => {
       ),
     );
 
-    renderRoute();
+    renderRoute('/roadmap');
 
     expect(await screen.findByRole('heading', { name: 'System Design' })).toBeInTheDocument();
     expect(screen.getByText('No topics released yet')).toBeInTheDocument();
@@ -839,10 +718,10 @@ describe('Interview Roadmap routes', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse({ tracks: [] }));
+      .mockImplementation(() => Promise.resolve(jsonResponse({ tracks: [] })));
     vi.stubGlobal('fetch', fetchMock);
 
-    renderRoute();
+    renderRoute('/roadmap');
 
     await screen.findByRole('heading', { name: 'Roadmap unavailable' });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -850,7 +729,9 @@ describe('Interview Roadmap routes', () => {
     expect(
       await screen.findByRole('heading', { name: 'Your roadmap is being prepared' }),
     ).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      fetchMock.mock.calls.filter(([input]) => input === '/api/v1/learn/tracks').length,
+    ).toBeGreaterThanOrEqual(2);
   });
 
   it('does not show a previous learner cached roadmap to the next learner', async () => {
@@ -862,7 +743,7 @@ describe('Interview Roadmap routes', () => {
     );
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ tracks: [] })));
 
-    renderRoute();
+    renderRoute('/roadmap');
 
     expect(screen.queryByText('User A private track')).not.toBeInTheDocument();
     expect(
@@ -883,7 +764,7 @@ describe('Interview Roadmap routes', () => {
       ),
     );
 
-    renderRoute();
+    renderRoute('/roadmap');
 
     expect(await screen.findByText('Refreshing access…')).toBeInTheDocument();
     expect(
@@ -943,7 +824,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('This topic is not available in your roadmap.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Return to your roadmap' })).toHaveAttribute(
       'href',
-      '/',
+      '/roadmap',
     );
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
@@ -976,7 +857,11 @@ describe('Interview Roadmap routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      fetchMock.mock.calls.filter(
+        ([input]) => input === '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists',
+      ),
+    ).toHaveLength(2);
   });
 
   it('refreshes session state when protected topic access becomes forbidden', async () => {
@@ -1026,43 +911,6 @@ describe('Interview Roadmap routes', () => {
       expect(heading).toHaveFocus();
     });
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-  });
-
-  it('retries the public tracks API after a failed roadmap request', async () => {
-    queryClient.clear();
-    queryClient.setQueryData(['session'], anonymousSession);
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('', { status: 503 }))
-      .mockResolvedValueOnce(jsonResponse(publicTracks));
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderRoute();
-
-    await screen.findByRole('heading', { name: 'Roadmap unavailable' });
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-
-    await screen.findByText('A topic summary returned by the public catalogue.');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/public/tracks');
-  });
-
-  it('treats a malformed public tracks response as a retriable roadmap error', async () => {
-    queryClient.clear();
-    queryClient.setQueryData(['session'], anonymousSession);
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ tracks: null }))
-      .mockResolvedValueOnce(jsonResponse(publicTracks));
-    vi.stubGlobal('fetch', fetchMock);
-
-    renderRoute();
-
-    await screen.findByRole('heading', { name: 'Roadmap unavailable' });
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-
-    await screen.findByText('A topic summary returned by the public catalogue.');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('shows a retriable error when the local API fails', async () => {

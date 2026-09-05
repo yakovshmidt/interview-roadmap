@@ -7,6 +7,7 @@ import { ArraysAndListsPage } from '../pages/arrays-and-lists-page';
 import { LoginErrorPage } from '../pages/login-error-page';
 import { LoginPage } from '../pages/login-page';
 import { LearnerTopicPage } from '../pages/learner-topic-page';
+import { LandingPage } from '../pages/landing-page';
 import { NotFoundPage } from '../pages/not-found-page';
 import { PendingPage } from '../pages/pending-page';
 import { ReadingOnlyTopicPage } from '../pages/reading-only-topic-page';
@@ -16,7 +17,8 @@ export const appRoutes: RouteObject[] = [
   {
     Component: RouteLayout,
     children: [
-      { index: true, Component: App },
+      { index: true, Component: LandingPage },
+      { path: 'roadmap', Component: App },
       { path: 'login', Component: LoginPage },
       { path: 'pending', Component: PendingPage },
       { path: 'login-error', Component: LoginErrorPage },

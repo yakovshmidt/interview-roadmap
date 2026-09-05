@@ -151,7 +151,7 @@ export function ArraysAndListsPage({
             : 'Lesson content could not be loaded. Try again.'}
         </p>
         {inaccessible ? (
-          <Link to="/">Return to your roadmap</Link>
+          <Link to="/roadmap">Return to your roadmap</Link>
         ) : (
           <button type="button" onClick={() => void contentQuery.refetch()}>
             Try again
@@ -209,7 +209,7 @@ export function ArraysAndListsPage({
 
         <main className="article-column" id="article-content" tabIndex={-1}>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link to="/">Algorithms</Link>
+            <Link to="/roadmap#algorithms">Algorithms</Link>
             <span aria-hidden="true">/</span>
             <span>Core data structures</span>
           </nav>
@@ -379,7 +379,7 @@ export function ArraysAndListsPage({
           ) : null}
 
           <nav className="article-navigation" aria-label="Lesson navigation">
-            <Link to="/">
+            <Link to="/roadmap">
               <span aria-hidden="true">←</span>
               <span>
                 <small>Back to</small>

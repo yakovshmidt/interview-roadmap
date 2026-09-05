@@ -142,6 +142,7 @@ describe('authentication controls', () => {
       'href',
       '/admin/users',
     );
+    expect(screen.getByRole('link', { name: 'My Roadmap' })).toHaveAttribute('href', '/roadmap');
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');
@@ -165,5 +166,127 @@ describe('authentication controls', () => {
 
     expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
+  });
+
+  it('shows My Roadmap when an active learner has a track grant', async () => {
+    const userId = '4d5ec96c-5c8e-4e2c-a985-646f40337921';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        Promise.resolve(
+          input === '/api/v1/learn/tracks'
+            ? jsonResponse({ tracks: [{ key: 'algorithms', title: 'Algorithms', topics: [] }] })
+            : jsonResponse({
+                authenticated: true,
+                userId,
+                status: 'ACTIVE',
+                administrator: false,
+              }),
+        ),
+      ),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+      'href',
+      '/roadmap',
+    );
+  });
+
+  it('hides My Roadmap when an active learner has no track grants', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        Promise.resolve(
+          input === '/api/v1/learn/tracks'
+            ? jsonResponse({ tracks: [] })
+            : jsonResponse({
+                authenticated: true,
+                userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+                status: 'ACTIVE',
+                administrator: false,
+              }),
+        ),
+      ),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Account active' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: 'My Roadmap' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('lets an active learner retry a failed roadmap access check', async () => {
+    const userId = '4d5ec96c-5c8e-4e2c-a985-646f40337921';
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/learn/tracks') {
+        const learnerTrackRequestCount = fetchMock.mock.calls.filter(
+          ([request]) => request === '/api/v1/learn/tracks',
+        ).length;
+        return Promise.resolve(
+          learnerTrackRequestCount === 1
+            ? jsonResponse({}, 503)
+            : jsonResponse({
+                tracks: [{ key: 'algorithms', title: 'Algorithms', topics: [] }],
+              }),
+        );
+      }
+      return Promise.resolve(
+        jsonResponse({
+          authenticated: true,
+          userId,
+          status: 'ACTIVE',
+          administrator: false,
+        }),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderControls();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry roadmap access' }));
+    expect(await screen.findByRole('link', { name: 'My Roadmap' })).toHaveAttribute(
+      'href',
+      '/roadmap',
+    );
+  });
+
+  it('refreshes a stale active session when the roadmap check is forbidden', async () => {
+    let sessionRequestCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/learn/tracks') {
+          return Promise.resolve(jsonResponse({}, 403));
+        }
+        sessionRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse(
+            sessionRequestCount === 1
+              ? {
+                  authenticated: true,
+                  userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+                  status: 'ACTIVE',
+                  administrator: false,
+                }
+              : {
+                  authenticated: false,
+                  userId: null,
+                  status: null,
+                  administrator: false,
+                },
+          ),
+        );
+      }),
+    );
+
+    renderControls();
+
+    expect(await screen.findByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: 'Retry roadmap access' })).not.toBeInTheDocument();
+    expect(sessionRequestCount).toBe(2);
   });
 });
