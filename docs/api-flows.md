@@ -31,6 +31,9 @@ learner route.
 ```text
 GET /api/v1/learn/tracks
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}
+GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress
+PUT /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{checkpointKey}
+DELETE /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{checkpointKey}
 ```
 
 `GET /api/v1/learn/tracks` returns active granted tracks, or every active track for an
@@ -114,10 +117,14 @@ backend grant check.
 
 ## Learner progress migration
 
-PostgreSQL now stores completion facts under ADR 0009. Authenticated progress endpoints and the
-frontend migration remain separate delivery steps. Until those steps land, the current checkboxes
-continue to use browser storage and do not yet synchronize with the new table.
+PostgreSQL stores completion facts under ADR 0009. The authenticated progress endpoints derive the
+learner from the session, hide inaccessible topics and unknown checkpoints with `404`, and require
+CSRF for `PUT` and `DELETE`. The response contains sorted completed checkpoint keys; aggregate
+progress remains derived.
 
-The future mutation endpoint must derive `user_id` from the authenticated session, verify access to
-the topic, and validate `checkpoint_key` against the current resource bundle. It must never accept
-a learner identity supplied by the browser.
+The database primary key rejects simultaneous duplicate completion writes. The API reports that
+rare race as `409`, allowing the client to reload the already-completed state without application
+locks or a database upsert.
+
+The frontend migration remains a separate delivery step. Until it lands, current checkboxes still
+use browser storage and do not synchronize with these endpoints.

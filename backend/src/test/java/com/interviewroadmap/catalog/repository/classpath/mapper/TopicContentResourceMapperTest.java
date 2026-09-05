@@ -39,7 +39,13 @@ class TopicContentResourceMapperTest {
 
     assertThat(result.article())
         .isEqualTo(
-            new TopicArticle("algorithms", "arrays", "Arrays", "Array summary", "Article body"));
+            new TopicArticle(
+                "material-arrays",
+                "algorithms",
+                "arrays",
+                "Arrays",
+                "Array summary",
+                "Article body"));
     assertThat(result.problems())
         .containsExactly(
             new TopicProblem(
@@ -82,6 +88,7 @@ class TopicContentResourceMapperTest {
     assertThat(result.article())
         .isEqualTo(
             new TopicArticle(
+                "material-leetcode",
                 "algorithms",
                 "leetcode-problem-solving",
                 "How to solve LeetCode problems effectively",

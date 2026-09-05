@@ -135,7 +135,8 @@ class ClasspathTopicContentRepositoryTest {
         .containsExactly("article", "problems", "quiz", "outroMarkdown", "resources");
     assertThat(TopicArticle.class.getRecordComponents())
         .extracting(java.lang.reflect.RecordComponent::getName)
-        .containsExactly("trackKey", "topicKey", "title", "summary", "articleMarkdown");
+        .containsExactly(
+            "checkpointKey", "trackKey", "topicKey", "title", "summary", "articleMarkdown");
   }
 
   @Test

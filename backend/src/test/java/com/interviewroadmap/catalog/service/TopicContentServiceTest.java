@@ -98,7 +98,12 @@ class TopicContentServiceTest {
   private TopicContent content() {
     TopicArticle article =
         new TopicArticle(
-            "algorithms", "arrays-and-lists", "Arrays & Lists", "Learn the trade-offs.", "Article");
+            "material-array-list",
+            "algorithms",
+            "arrays-and-lists",
+            "Arrays & Lists",
+            "Learn the trade-offs.",
+            "Article");
     return new TopicContent(
         article,
         List.of(),

@@ -1,3 +1,4 @@
 package com.interviewroadmap.catalog.model.response;
 
-public record TopicArticlePreviewResponse(String title, String summary, String markdown) {}
+public record TopicArticlePreviewResponse(
+    String checkpointKey, String title, String summary, String markdown) {}

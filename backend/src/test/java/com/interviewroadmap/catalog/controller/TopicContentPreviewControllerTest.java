@@ -55,6 +55,7 @@ class TopicContentPreviewControllerTest {
                     """
                     {
                       "article": {
+                        "checkpointKey": "material-array-list",
                         "title": "Arrays & Lists",
                         "summary": "Compare their trade-offs.",
                         "markdown": "# Arrays"
@@ -131,6 +132,7 @@ class TopicContentPreviewControllerTest {
         version ->
             new TopicContent(
                 new TopicArticle(
+                    "material-leetcode",
                     "algorithms",
                     "leetcode-problem-solving",
                     "How to solve LeetCode problems effectively",
@@ -157,6 +159,7 @@ class TopicContentPreviewControllerTest {
                     """
                     {
                       "article": {
+                        "checkpointKey": "material-leetcode",
                         "title": "How to solve LeetCode problems effectively",
                         "summary": "A repeatable problem-solving process.",
                         "markdown": "# Article"
@@ -190,6 +193,7 @@ class TopicContentPreviewControllerTest {
   private TopicContent previewContent() {
     return new TopicContent(
         new TopicArticle(
+            "material-array-list",
             "algorithms",
             "arrays-and-lists",
             "Arrays & Lists",

@@ -29,7 +29,7 @@ add to the current product, not by a delivery commitment.
 - [ ] Before production, use a dedicated ADR and security review to evaluate short-lived JWT access tokens with rotating, hashed, and revocable refresh tokens; keep server-side sessions unless the alternative demonstrates a concrete benefit.
 - [x] Replace the initial approval flow with grant-only curriculum access.
 - [x] Decide to persist completed topic checkpoints on the server.
-- [ ] Add authenticated progress endpoints with access and authored-checkpoint validation.
+- [x] Add authenticated progress endpoints with access and authored-checkpoint validation.
 - [ ] Replace browser-only completion with the progress API.
 - [ ] Add basic learner and administrator audit trails for access changes.
 - [ ] Change catalog and identity folders to gradle submodules
