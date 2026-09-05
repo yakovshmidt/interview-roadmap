@@ -187,6 +187,75 @@ paths:
           description: Active user session required
         '404':
           description: Topic is not accessible
+  /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress:
+    get:
+      operationId: getTopicProgress
+      summary: Get the current learner's topic progress
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+      responses:
+        '200':
+          description: Completed checkpoint keys
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopicProgressResponse'
+        '400':
+          description: Invalid track key or topic key
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session required
+        '404':
+          description: Topic is not accessible
+  /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{checkpointKey}:
+    put:
+      operationId: completeTopicCheckpoint
+      summary: Mark a topic checkpoint complete
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+        - $ref: '#/components/parameters/CheckpointKey'
+      responses:
+        '204':
+          description: Checkpoint is complete
+        '400':
+          description: Invalid track key or topic key
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session or valid CSRF token is missing
+        '404':
+          description: Topic or checkpoint is not accessible
+        '409':
+          description: Progress changed concurrently
+    delete:
+      operationId: uncompleteTopicCheckpoint
+      summary: Mark a topic checkpoint incomplete
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+        - $ref: '#/components/parameters/CheckpointKey'
+      responses:
+        '204':
+          description: Checkpoint is incomplete
+        '400':
+          description: Invalid track key or topic key
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session or valid CSRF token is missing
+        '404':
+          description: Topic or checkpoint is not accessible
   /api/v1/preview/tracks/{trackKey}/topics/{topicKey}:
     get:
       operationId: getTopicContentPreview
@@ -237,6 +306,14 @@ components:
       required: true
       schema:
         type: string
+    CheckpointKey:
+      name: checkpointKey
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9]+(?:(?:-|:)[a-z0-9]+)*$'
+        maxLength: 200
   schemas:
     AppUserStatus:
       type: string
@@ -380,14 +457,25 @@ components:
             $ref: '#/components/schemas/TopicResourcePreview'
     TopicArticlePreview:
       type: object
-      required: [title, summary, markdown]
+      required: [checkpointKey, title, summary, markdown]
       properties:
+        checkpointKey:
+          type: string
         title:
           type: string
         summary:
           type: string
         markdown:
           type: string
+    TopicProgressResponse:
+      type: object
+      required: [completedCheckpointKeys]
+      properties:
+        completedCheckpointKeys:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
     TopicProblemPreview:
       type: object
       required: [id, position, requirement, sourceGroup, provider, title, url]

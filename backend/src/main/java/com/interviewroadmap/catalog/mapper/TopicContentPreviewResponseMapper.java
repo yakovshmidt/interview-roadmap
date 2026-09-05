@@ -28,7 +28,7 @@ public class TopicContentPreviewResponseMapper {
 
   private TopicArticlePreviewResponse toResponse(TopicArticle article) {
     return new TopicArticlePreviewResponse(
-        article.title(), article.summary(), article.articleMarkdown());
+        article.checkpointKey(), article.title(), article.summary(), article.articleMarkdown());
   }
 
   private TopicProblemPreviewResponse toResponse(TopicProblem problem) {

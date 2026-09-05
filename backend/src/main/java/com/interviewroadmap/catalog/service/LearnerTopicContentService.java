@@ -1,5 +1,6 @@
 package com.interviewroadmap.catalog.service;
 
+import com.interviewroadmap.catalog.model.entity.AccessibleTopicContent;
 import com.interviewroadmap.catalog.model.entity.TopicContent;
 import com.interviewroadmap.catalog.model.entity.TopicKind;
 import com.interviewroadmap.catalog.model.entity.TrackAvailability;
@@ -39,6 +40,12 @@ public class LearnerTopicContentService {
   @Transactional(readOnly = true)
   public Optional<TopicContent> findAccessibleContent(
       UUID userId, String trackKey, String topicKey) {
+    return findAccessibleTopic(userId, trackKey, topicKey).map(AccessibleTopicContent::content);
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<AccessibleTopicContent> findAccessibleTopic(
+      UUID userId, String trackKey, String topicKey) {
     topicContentValidator.validateLookup(trackKey, topicKey);
     return trackRepository
         .findByKeyAndAvailability(trackKey, TrackAvailability.ACTIVE)
@@ -50,6 +57,9 @@ public class LearnerTopicContentService {
             track ->
                 topicRepository.findByTrack_IdAndKeyAndAvailabilityAndKind(
                     track.id(), topicKey, TrackAvailability.ACTIVE, TopicKind.MATERIAL))
-        .map(topic -> topicContentService.getContent(topic.contentReference()));
+        .map(
+            topic ->
+                new AccessibleTopicContent(
+                    topic.id(), topicContentService.getContent(topic.contentReference())));
   }
 }
