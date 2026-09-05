@@ -3,14 +3,14 @@
 This file is the working product backlog for Interview Roadmap. Items are ordered by the value they
 add to the current product, not by a delivery commitment.
 
-## Next: complete track access
+## Next: Blueprint and grant-based roadmap
 
-- [ ] Rename the catalogue schema and Java model to `track` and `topic`.
-- [ ] Remove topic-version persistence and store the current resource path on `topic`.
-- [ ] Add a protected learner API that returns only granted tracks and their active topics.
-- [ ] Add track grant and revoke controls to the administrator page.
-- [ ] Render only granted tracks on the learner home.
-- [ ] Protect direct topic-content requests with the same track-grant check.
+- [ ] Replace the public catalogue home with the Blueprint landing.
+- [ ] Move granted learning content to `My Roadmap`.
+- [ ] Register Google users as active basic accounts without an approval step.
+- [ ] Simplify the administrator page to user discovery and track grants.
+- [ ] Let administrators preview every active track without grants.
+- [ ] Move Algorithms foundations into its hierarchical topic tree.
 
 ## Next: finish the Algorithms learning experience
 
@@ -27,8 +27,7 @@ add to the current product, not by a delivery commitment.
 - [x] Persist authenticated sessions in PostgreSQL.
 - [x] Expose session, logout, and CSRF endpoints.
 - [ ] Before production, use a dedicated ADR and security review to evaluate short-lived JWT access tokens with rotating, hashed, and revocable refresh tokens; keep server-side sessions unless the alternative demonstrates a concrete benefit.
-- [x] Add administrator approval of registered learners through the local-only Swagger UI.
-- [x] Add an administrator frontend for reviewing and approving pending users.
+- [x] Add the initial administrator approval API and UI (superseded by grant-only access).
 - [ ] Decide whether learner progress needs server persistence after the protected learning flow is
   validated.
 - [ ] Add basic learner and administrator audit trails for access changes.

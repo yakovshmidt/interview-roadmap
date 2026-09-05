@@ -24,12 +24,12 @@ remote state, and component state handles only transient interface behavior.
 ## Routes
 
 ```text
-/                                      Public or learner home
+/                                      Public Blueprint landing
 /login                                Login method selection
-/pending                               Waiting for approval
+/roadmap                              Granted tracks or administrator preview
 /learn/:trackKey                      Granted track roadmap
 /learn/:trackKey/topics/:topicKey    Protected topic reader
-/admin/users                           User approval and track grants
+/admin/users                           Registered users and track grants
 /*                                     Not found
 ```
 
@@ -47,7 +47,7 @@ frontend/src
 │   ├── catalog/                       granted tracks and topics
 │   ├── content/                       topic resource rendering
 │   ├── progress/                      prototype local completion
-│   └── admin/                         approval and track-grant actions
+│   └── admin/                         user discovery and track-grant actions
 ├── components/                        current small shared UI set
 └── test/
 ```
@@ -61,7 +61,7 @@ Do not add a new abstraction or state store until a concrete second consumer req
 ['tracks', 'mine']
 ['track', trackKey]
 ['topic', trackKey, topicKey]
-['admin', 'users', status]
+['admin', 'users']
 ```
 
 ## Learner home
@@ -94,8 +94,8 @@ Short explanation
 ...
 ```
 
-The backend supplies the global order. There are no weekly, scheduled, or learner-specific
-sequences.
+The backend supplies the hierarchy and sibling order. There are no weekly, scheduled, or
+learner-specific sequences.
 
 ## Topic reader
 
@@ -135,7 +135,7 @@ access decision and does not unlock content.
 
 ### Unit and integration
 
-- Visitor, pending, active-without-grant, and active-with-grant states
+- Visitor, signed-in-without-grant, learner-with-grant, and administrator states
 - Granted-track filtering and topic order
 - Direct unavailable-topic navigation
 - Admin grant success, repeated action, error, and CSRF behavior
@@ -143,8 +143,9 @@ access decision and does not unlock content.
 
 ### End to end
 
-1. A new Google user reaches Pending.
-2. An administrator approves the user and grants Algorithms.
-3. The learner sees Algorithms and its active topics.
+1. A new Google user returns to the public landing as an active basic account.
+2. An administrator grants Algorithms.
+3. `My Roadmap` appears and the learner sees Algorithms and its active topics.
 4. An ungranted track or topic cannot be loaded directly.
-5. Prototype completion survives a browser reload.
+5. An administrator can preview every active track.
+6. Prototype completion survives a browser reload.

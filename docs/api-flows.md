@@ -33,16 +33,13 @@ GET /api/v1/learn/tracks
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}
 ```
 
-`GET /api/v1/learn/tracks` returns only active tracks granted to the current active user. A track
-response contains its active topics in global `position` order. The topic endpoint returns the
-current resource bundle only after checking the same track grant.
+`GET /api/v1/learn/tracks` returns active granted tracks, or every active track for an
+administrator. A response contains its active topic tree in sibling `position` order.
 
 ### Administrator
 
 ```text
-GET  /api/v1/admin/users?status=PENDING
-POST /api/v1/admin/users/{userId}/approve
-POST /api/v1/admin/users/{userId}/reject
+GET  /api/v1/admin/users
 
 GET    /api/v1/admin/users/{userId}/track-grants
 POST   /api/v1/admin/users/{userId}/track-grants
@@ -70,16 +67,14 @@ sequenceDiagram
     Web->>API: Open /oauth2/authorization/google
     API->>Google: OIDC authorization request
     Google-->>API: Verified callback
-    API->>DB: Create PENDING user, identity, and USER role
-    API-->>Web: Redirect /pending and set opaque session cookie
+    API->>DB: Create ACTIVE user, identity, and USER role
+    API-->>Web: Redirect to public landing and set opaque session cookie
 ```
 
 The callback validates the provider response and requires a verified email. Repeated login reuses
 the same external identity.
 
-## Administrator approval and grant
-
-Approval and track grant are separate commands:
+## Administrator track grant
 
 ```mermaid
 sequenceDiagram
@@ -87,16 +82,13 @@ sequenceDiagram
     participant Web as React
     participant API as Spring Boot
     participant DB as PostgreSQL
-    Admin->>Web: Approve pending user
-    Web->>API: POST /admin/users/{id}/approve + CSRF
-    API->>DB: Set account ACTIVE and append audit event
     Admin->>Web: Grant Algorithms
     Web->>API: POST /admin/users/{id}/track-grants + CSRF
     API->>DB: Insert or reactivate unique user + track grant
 ```
 
-Approval does not expose curriculum by itself. A grant requires an active user, active
-administrator, and active track. Repeating an already-active grant is safe.
+A grant requires an active user, active administrator, and active track. Repeating an
+already-active grant is safe.
 
 ## Learner home and topic access
 

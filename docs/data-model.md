@@ -12,7 +12,7 @@ app_user
   email                       unique and normalized
   display_name
   avatar_url
-  status                      PENDING | ACTIVE | REJECTED | SUSPENDED
+  status                      ACTIVE | SUSPENDED
   created_at
   updated_at
   last_login_at
@@ -39,8 +39,8 @@ admin_audit_log
   created_at
 ```
 
-`app_user.status` is the source of truth for account approval. Administrator decisions remain in
-the append-only audit log; a separate registration-request table is intentionally absent.
+New Google accounts are immediately `ACTIVE`. `SUSPENDED` is reserved for an explicit future
+account-blocking action. Curriculum access is represented only by track grants.
 
 ## Tracks and topics
 
@@ -57,17 +57,21 @@ track
 topic
   id
   track_id                    → track
+  parent_topic_id             → topic, nullable for a root topic
+  kind                        SECTION | MATERIAL
   key
   title
   description
   availability                ACTIVE | COMING_SOON | ARCHIVED
   position
-  resource_path               → current classpath material manifest
-  resource_sha256
+  resource_path               → current classpath material manifest, MATERIAL only
+  resource_sha256             MATERIAL only
   created_at
   updated_at
   unique(track_id, key)
-  unique(track_id, position)
+  unique(id, track_id)
+  foreign key(parent_topic_id, track_id) → topic(id, track_id)
+  unique nulls not distinct(track_id, parent_topic_id, position)
 
 track_grant
   user_id                     → app_user
@@ -79,7 +83,8 @@ track_grant
   primary key(user_id, track_id)
 ```
 
-A grant exposes every active topic in the track. Topic order is global. There are no release,
+A grant exposes every active topic in the track. Topics form an adjacency-list tree and siblings
+are ordered by `position`. There are no release,
 assignment, topic-grant, or content-version tables in the current model.
 
 ## Topic resource bundle
@@ -105,16 +110,12 @@ The backend returns a topic only when all conditions hold:
 ```text
 authenticated session
 AND app_user.status = ACTIVE
-AND track_grant.user_id = authenticated app_user.id
-AND track_grant.track_id = requested track.id
-AND track_grant.status = ACTIVE
+AND (user has ADMIN role OR owns an ACTIVE grant for the requested track)
 AND topic.track_id = requested track.id
 AND track.availability = ACTIVE
 AND topic.availability = ACTIVE
 ```
 
-Learner endpoints apply this rule to administrators too; the role does not bypass a missing grant.
-Any future administrator preview uses a separate, explicitly authorized and audited endpoint.
 Frontend route guards are never the authorization source of truth.
 
 ## Deferred data
