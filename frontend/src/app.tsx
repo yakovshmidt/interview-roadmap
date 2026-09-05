@@ -11,6 +11,7 @@ import { type TopicSummary, type TrackSummary } from './features/catalog/public-
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import {
   arraysAndListsArticleId,
+  getManualTopicCompletionCheckpointId,
   getTopicCompletionCheckpointId,
 } from './features/progress/topic-checkpoints';
 import { useLocalProgress } from './features/progress/use-local-progress';
@@ -214,8 +215,9 @@ function TopicTree({
         }
 
         const hasReader = trackKey === 'algorithms' && hasTopicReader(topic.key);
+        const articleId = getAlgorithmTopicArticleId(topic.key);
         const checkpointId = hasReader
-          ? getAlgorithmTopicCompletionId(topic.key)
+          ? getTopicCompletionCheckpointId(articleId)
           : `topic-${trackKey}-${topic.key}`;
         return hasReader ? (
           <ChecklistItem
@@ -225,7 +227,10 @@ function TopicTree({
             description={topic.summary}
             path={`/learn/${trackKey}/topics/${topic.key}`}
             checked={completedIds.has(checkpointId)}
-            onCheckedChange={setCompleted}
+            onCheckedChange={(id, completed) => {
+              setCompleted(id, completed);
+              setCompleted(getManualTopicCompletionCheckpointId(articleId), true);
+            }}
           />
         ) : (
           <li className="timeline-item upcoming-item" key={topic.key}>
@@ -241,8 +246,6 @@ function TopicTree({
   );
 }
 
-function getAlgorithmTopicCompletionId(topicKey: string): string {
-  return getTopicCompletionCheckpointId(
-    topicKey === 'arrays-and-lists' ? arraysAndListsArticleId : `material-${topicKey}`,
-  );
+function getAlgorithmTopicArticleId(topicKey: string): string {
+  return topicKey === 'arrays-and-lists' ? arraysAndListsArticleId : `material-${topicKey}`;
 }

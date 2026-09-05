@@ -21,6 +21,7 @@ import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
 import {
   arraysAndListsArticleId,
+  getManualTopicCompletionCheckpointId,
   getTopicCompletionCheckpointId,
   getTopicCheckpointSets,
 } from '../features/progress/topic-checkpoints';
@@ -55,6 +56,13 @@ export function ArraysAndListsPage({
     topicCheckpoints.required.length,
   );
   const topicCompletionCheckpointId = getTopicCompletionCheckpointId(arraysAndListsArticleId);
+  const manualTopicCompletionCheckpointId =
+    getManualTopicCompletionCheckpointId(arraysAndListsArticleId);
+  const hasManualTopicCompletion = completedIds.has(manualTopicCompletionCheckpointId);
+  const hasTopicProgress =
+    topicCompletedCount > 0 ||
+    completedIds.has(topicCompletionCheckpointId) ||
+    hasManualTopicCompletion;
   const isTopicComplete =
     topicCheckpoints.required.length > 0 &&
     requiredCompletedCount === topicCheckpoints.required.length;
@@ -100,7 +108,11 @@ export function ArraysAndListsPage({
     const confirmed = window.confirm('Reset Arrays & Lists progress on this device?');
 
     if (confirmed) {
-      clearCompleted([...topicCheckpoints.all, topicCompletionCheckpointId]);
+      clearCompleted([
+        ...topicCheckpoints.all,
+        topicCompletionCheckpointId,
+        manualTopicCompletionCheckpointId,
+      ]);
     }
   };
 
@@ -119,10 +131,17 @@ export function ArraysAndListsPage({
   }, [contentQuery.isError]);
 
   useEffect(() => {
-    if (contentQuery.data !== undefined) {
+    if (contentQuery.data !== undefined && !hasManualTopicCompletion) {
       setCompleted(topicCompletionCheckpointId, isTopicComplete);
     }
-  }, [contentQuery.data, isTopicComplete, setCompleted, topicCompletionCheckpointId]);
+  }, [
+    contentQuery.data,
+    hasManualTopicCompletion,
+    isTopicComplete,
+    manualTopicCompletionCheckpointId,
+    setCompleted,
+    topicCompletionCheckpointId,
+  ]);
 
   if (contentQuery.isPending) {
     return (
@@ -240,7 +259,7 @@ export function ArraysAndListsPage({
                 <button
                   className="reset-button topic-reset"
                   type="button"
-                  disabled={topicCompletedCount === 0}
+                  disabled={!hasTopicProgress}
                   onClick={resetTopicProgress}
                 >
                   Reset topic

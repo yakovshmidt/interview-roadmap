@@ -149,6 +149,8 @@ the protected learner route.
 - White or warm-neutral surfaces and one restrained accent color.
 - Strong typography, generous spacing, and thin separators.
 - Progress shown simply; no gamification, badges, streaks, or invented metrics.
+- Tracks and section topics form non-interactive hierarchy nodes; only material topics have
+  completion checkboxes.
 - Desktop and mobile preserve the same content order.
 
 ## Delivery order
