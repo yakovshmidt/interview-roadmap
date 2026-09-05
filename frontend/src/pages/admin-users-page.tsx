@@ -140,12 +140,12 @@ function UsersSection() {
                 <a href={`mailto:${user.email}`}>{user.email}</a>
                 <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
               </div>
-              {user.administrator ? (
-                <p className="admin-track-state">Administrator · All active tracks available</p>
-              ) : user.status === 'ACTIVE' ? (
-                <TrackGrantControls user={user} />
-              ) : (
+              {user.status === 'SUSPENDED' ? (
                 <p className="admin-track-state">Account suspended</p>
+              ) : user.administrator ? (
+                <p className="admin-track-state">Administrator · All active tracks available</p>
+              ) : (
+                <TrackGrantControls user={user} />
               )}
             </article>
           ))}

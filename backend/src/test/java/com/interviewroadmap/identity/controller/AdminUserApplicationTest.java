@@ -257,6 +257,9 @@ class AdminUserApplicationTest {
             jsonPath("$.components.schemas.GrantTrackRequest.properties.trackKey.pattern")
                 .value("^[a-z0-9]+(?:-[a-z0-9]+)*$"))
         .andExpect(jsonPath("$.components.schemas.UsersResponse").exists())
+        .andExpect(
+            jsonPath("$.components.schemas.UserResponse.properties.administrator.type")
+                .value("boolean"))
         .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
   }
 

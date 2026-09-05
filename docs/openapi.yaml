@@ -265,7 +265,7 @@ components:
             $ref: '#/components/schemas/UserResponse'
     UserResponse:
       type: object
-      required: [userId, email, displayName, status, createdAt]
+      required: [userId, email, displayName, status, createdAt, administrator]
       properties:
         userId:
           type: string
@@ -280,6 +280,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        administrator:
+          type: boolean
     SessionResponse:
       type: object
       required: [authenticated, userId, status, administrator]
