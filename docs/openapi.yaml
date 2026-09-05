@@ -328,7 +328,7 @@ components:
             $ref: '#/components/schemas/Topic'
     Topic:
       type: object
-      required: [key, title, summary, position]
+      required: [key, title, summary, position, kind, children]
       properties:
         key:
           type: string
@@ -339,6 +339,13 @@ components:
         position:
           type: integer
           minimum: 1
+        kind:
+          type: string
+          enum: [SECTION, MATERIAL]
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topic'
     TopicContentPreviewResponse:
       type: object
       required: [article, problems, quiz, outroMarkdown, resources]

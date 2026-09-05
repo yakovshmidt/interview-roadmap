@@ -7,6 +7,7 @@ import com.interviewroadmap.catalog.model.entity.CurriculumResource.MaterialRefe
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackFile;
 import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackReference;
 import com.interviewroadmap.catalog.model.entity.Topic;
+import com.interviewroadmap.catalog.model.entity.TopicKind;
 import com.interviewroadmap.catalog.model.entity.Track;
 import com.interviewroadmap.catalog.repository.TrackRepository;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
@@ -60,7 +61,13 @@ public final class ClasspathTrackRepository implements TrackRepository {
         reader.readYaml(
             CURRICULUM_ROOT + trackDirectory + "/" + reference.path(), new TypeReference<>() {});
     validator.validate(reference, material);
-    return new Topic(material.key(), material.title(), material.summary(), reference.position());
+    return new Topic(
+        material.key(),
+        material.title(),
+        material.summary(),
+        reference.position(),
+        TopicKind.MATERIAL,
+        List.of());
   }
 
   private String directoryOf(String path) {

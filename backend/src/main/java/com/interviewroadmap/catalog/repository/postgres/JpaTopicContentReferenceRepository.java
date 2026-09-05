@@ -25,6 +25,7 @@ interface JpaTopicContentReferenceRepository
       join topic.track track
       where track.key = :trackKey
         and topic.key = :topicKey
+        and topic.kind = com.interviewroadmap.catalog.model.entity.TopicKind.MATERIAL
       """)
   Optional<TopicContentReference> findByTrackKeyAndTopicKey(
       @Param("trackKey") String trackKey, @Param("topicKey") String topicKey);

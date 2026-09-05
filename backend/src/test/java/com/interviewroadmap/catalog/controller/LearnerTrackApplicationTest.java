@@ -94,9 +94,13 @@ class LearnerTrackApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks.length()").value(1))
         .andExpect(jsonPath("$.tracks[0].key").value("algorithms"))
-        .andExpect(jsonPath("$.tracks[0].topics.length()").value(14))
-        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("leetcode-problem-solving"))
-        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("time-complexity"))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(12))
+        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("foundations"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(3))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[0].children[0].key").value("leetcode-problem-solving"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[1].key").value("time-complexity"))
         .andExpect(jsonPath("$.tracks[0].topics[*].key", not(hasItem("strings"))));
   }
 
@@ -146,7 +150,9 @@ class LearnerTrackApplicationTest {
         .andExpect(
             jsonPath("$.paths['/api/v1/learn/tracks'].get.security[0].sessionCookie").isArray())
         .andExpect(jsonPath("$.paths['/api/v1/learn/tracks'].get.responses['200']").exists())
-        .andExpect(jsonPath("$.components.schemas.TracksResponse").exists());
+        .andExpect(jsonPath("$.components.schemas.TracksResponse").exists())
+        .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.kind").exists())
+        .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.children").exists());
   }
 
   @Test
@@ -206,6 +212,7 @@ class LearnerTrackApplicationTest {
     createTopic(otherTrackId, "arrays-and-lists-copy", "Arrays copy", "ACTIVE", 1);
 
     performContent(learner, "algorithms", "strings").andExpect(status().isNotFound());
+    performContent(learner, "algorithms", "foundations").andExpect(status().isNotFound());
     performContent(learner, "other-content", "arrays-and-lists-copy")
         .andExpect(status().isNotFound());
     performContent(learner, "algorithms", "arrays-and-lists-copy").andExpect(status().isNotFound());
@@ -284,8 +291,8 @@ class LearnerTrackApplicationTest {
         """
         insert into topic (
           track_id, key, title, description, availability, position,
-          resource_path, resource_sha256
-        ) values (?, ?, ?, ?, ?, ?, ?, ?)
+          kind, resource_path, resource_sha256
+        ) values (?, ?, ?, ?, ?, ?, 'MATERIAL', ?, ?)
         """,
         trackId,
         key,

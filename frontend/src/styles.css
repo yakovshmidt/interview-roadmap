@@ -426,10 +426,43 @@ p {
 }
 
 .timeline-list,
-.topic-list {
+.topic-list,
+.topic-children {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.roadmap-topic-section {
+  padding: 14px 0 8px;
+}
+
+.roadmap-topic-section-heading {
+  margin: 0 0 14px 44px;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+}
+
+.roadmap-topic-section-heading h3,
+.roadmap-topic-section-heading h4,
+.roadmap-topic-section-heading h5,
+.roadmap-topic-section-heading h6 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.roadmap-topic-section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.topic-children {
+  margin-left: 20px;
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
 }
 
 .timeline-list > * {

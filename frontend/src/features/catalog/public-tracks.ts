@@ -11,6 +11,8 @@ export type TopicSummary = {
   readonly title: string;
   readonly summary: string;
   readonly position: number;
+  readonly kind: 'SECTION' | 'MATERIAL';
+  readonly children: readonly TopicSummary[];
 };
 
 type TracksResponse = {
@@ -27,7 +29,10 @@ function isTopicSummary(value: unknown): value is TopicSummary {
     typeof topic.key === 'string' &&
     typeof topic.title === 'string' &&
     typeof topic.summary === 'string' &&
-    typeof topic.position === 'number'
+    typeof topic.position === 'number' &&
+    (topic.kind === 'SECTION' || topic.kind === 'MATERIAL') &&
+    Array.isArray(topic.children) &&
+    topic.children.every(isTopicSummary)
   );
 }
 

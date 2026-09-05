@@ -10,7 +10,7 @@ add to the current product, not by a delivery commitment.
 - [x] Register Google users as active basic accounts without an approval step.
 - [x] Simplify the administrator page to user discovery and track grants.
 - [x] Let administrators preview every active track without grants.
-- [ ] Move Algorithms foundations into its hierarchical topic tree.
+- [x] Move Algorithms foundations into its hierarchical topic tree.
 
 ## Next: finish the Algorithms learning experience
 

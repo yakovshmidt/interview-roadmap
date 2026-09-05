@@ -1,6 +1,7 @@
 package com.interviewroadmap.catalog.service;
 
 import com.interviewroadmap.catalog.model.entity.TopicContent;
+import com.interviewroadmap.catalog.model.entity.TopicKind;
 import com.interviewroadmap.catalog.model.entity.TrackAvailability;
 import com.interviewroadmap.catalog.repository.CurriculumAccessRepository;
 import com.interviewroadmap.catalog.repository.TopicEntityRepository;
@@ -47,8 +48,8 @@ public class LearnerTopicContentService {
                     || trackAccessRepository.hasAccessToTrack(userId, track.id()))
         .flatMap(
             track ->
-                topicRepository.findByTrack_IdAndKeyAndAvailability(
-                    track.id(), topicKey, TrackAvailability.ACTIVE))
+                topicRepository.findByTrack_IdAndKeyAndAvailabilityAndKind(
+                    track.id(), topicKey, TrackAvailability.ACTIVE, TopicKind.MATERIAL))
         .map(topic -> topicContentService.getContent(topic.contentReference()));
   }
 }

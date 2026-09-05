@@ -56,8 +56,9 @@ track ──< topic
   └──< track_grant >── app_user
 ```
 
-`topic.resource_path` references one current classpath manifest. There is no topic-version,
-release, assignment, or scheduled-availability persistence.
+Material topics reference one current classpath manifest through `topic.resource_path`. Section
+topics organize child topics and have no content resource. There is no topic-version, release,
+assignment, or scheduled-availability persistence.
 
 ## Authentication and authorization
 
@@ -89,6 +90,7 @@ tracks through the same learner endpoints.
 - Use `track` and `topic` consistently in Java, SQL, APIs, and documentation.
 - Track and topic keys are stable URL identifiers.
 - Track positions are global; topic positions order siblings under the same parent.
+- `SECTION` topics organize the tree; `MATERIAL` topics are readable and own content resources.
 - `ACTIVE`, `COMING_SOON`, and `ARCHIVED` express availability.
 - A track grant exposes all active topics in that track.
 - The current topic bundle may contain an article, ordered problems, ordered resources, and an

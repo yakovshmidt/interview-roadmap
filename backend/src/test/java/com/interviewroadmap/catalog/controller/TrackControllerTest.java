@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.interviewroadmap.catalog.mapper.TrackResponseMapper;
 import com.interviewroadmap.catalog.model.entity.Topic;
+import com.interviewroadmap.catalog.model.entity.TopicKind;
 import com.interviewroadmap.catalog.model.entity.Track;
 import com.interviewroadmap.catalog.repository.TrackRepository;
 import com.interviewroadmap.catalog.service.TrackService;
@@ -28,7 +29,12 @@ class TrackControllerTest {
                     "Algorithms",
                     List.of(
                         new Topic(
-                            "arrays-and-lists", "Arrays & Lists", "Learn the trade-offs.", 1))));
+                            "arrays-and-lists",
+                            "Arrays & Lists",
+                            "Learn the trade-offs.",
+                            1,
+                            TopicKind.MATERIAL,
+                            List.of()))));
     MockMvc mockMvc =
         MockMvcBuilders.standaloneSetup(
                 new TrackController(new TrackService(repository), new TrackResponseMapper()))
@@ -52,7 +58,9 @@ class TrackControllerTest {
                               "key": "arrays-and-lists",
                               "title": "Arrays & Lists",
                               "summary": "Learn the trade-offs.",
-                              "position": 1
+                              "position": 1,
+                              "kind": "MATERIAL",
+                              "children": []
                             }
                           ]
                         }

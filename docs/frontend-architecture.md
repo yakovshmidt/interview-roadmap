@@ -71,9 +71,11 @@ Header
 Introduction + Continue
 Granted tracks
   Algorithms
-    Ordered active topics
+    Foundations
+      Ordered foundation materials
+    Ordered active root materials
   Java Backend
-    Ordered active topics
+    Ordered active topic tree
 ```
 
 An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic
@@ -87,10 +89,12 @@ The track page answers one question: "What should I study in this track?"
 Algorithms
 Short explanation
 
-1. How to Solve LeetCode Problems Effectively
-2. Time Complexity and Big O
-3. Space Complexity
-4. Arrays and Lists
+1. Foundations
+   1. How to Solve LeetCode Problems Effectively
+   2. Time Complexity and Big O
+   3. Space Complexity
+2. Coding Mocks
+3. Arrays and Lists
 ...
 ```
 

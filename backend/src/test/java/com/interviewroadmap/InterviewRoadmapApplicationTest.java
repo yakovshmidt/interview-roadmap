@@ -88,6 +88,7 @@ class InterviewRoadmapApplicationTest {
             from topic
             join track on track.id = topic.track_id
             where track.key = 'algorithms'
+              and topic.kind = 'MATERIAL'
             order by topic.position
             """,
             (resultSet, rowNumber) ->
@@ -99,6 +100,16 @@ class InterviewRoadmapApplicationTest {
       assertThat(seededResource.checksum())
           .isEqualTo(sha256ClassPathResource(seededResource.path()));
     }
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from topic child
+                join topic parent on parent.id = child.parent_topic_id
+                where parent.key = 'foundations'
+                """,
+                Integer.class))
+        .isEqualTo(3);
 
     UUID trackId =
         jdbcTemplate.queryForObject(
@@ -116,8 +127,8 @@ class InterviewRoadmapApplicationTest {
                     """
                     insert into topic (
                       track_id, key, title, description, availability, position,
-                      resource_path, resource_sha256
-                    ) values (?, 'unsafe-topic', 'Unsafe', 'Unsafe path', 'ACTIVE', 1,
+                      kind, resource_path, resource_sha256
+                    ) values (?, 'unsafe-topic', 'Unsafe', 'Unsafe path', 'ACTIVE', 1, 'MATERIAL',
                       'curriculum/../application.yml', ?)
                     """,
                     trackId,
@@ -129,8 +140,8 @@ class InterviewRoadmapApplicationTest {
             """
             insert into topic (
               track_id, key, title, description, availability, position,
-              resource_path, resource_sha256
-            ) values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 'ACTIVE', 1,
+              kind, resource_path, resource_sha256
+            ) values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 'ACTIVE', 1, 'MATERIAL',
               'curriculum/test-algorithms/arrays-and-lists/material.yaml', ?)
             returning id
             """,
@@ -139,6 +150,35 @@ class InterviewRoadmapApplicationTest {
             "a".repeat(64));
 
     assertThat(topicId).isNotNull();
+
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    """
+                    insert into topic (
+                      track_id, parent_topic_id, key, title, description, availability, position,
+                      kind, resource_path, resource_sha256
+                    ) values (?, ?, 'invalid-child', 'Invalid child', 'Invalid child', 'ACTIVE', 1,
+                      'MATERIAL', 'curriculum/test-algorithms/invalid-child/material.yaml', ?)
+                    """,
+                    trackId,
+                    topicId,
+                    "a".repeat(64)))
+        .isInstanceOf(DataIntegrityViolationException.class);
+
+    UUID firstSectionId = insertSection(trackId, "first-section", 2);
+    UUID secondSectionId = insertSection(trackId, "second-section", 3);
+    jdbcTemplate.update(
+        "update topic set parent_topic_id = ?, position = 1 where id = ?",
+        secondSectionId,
+        firstSectionId);
+    assertThatThrownBy(
+            () ->
+                jdbcTemplate.update(
+                    "update topic set parent_topic_id = ?, position = 1 where id = ?",
+                    firstSectionId,
+                    secondSectionId))
+        .isInstanceOf(DataIntegrityViolationException.class);
   }
 
   @Test
@@ -213,8 +253,25 @@ class InterviewRoadmapApplicationTest {
         .isInstanceOf(DataIntegrityViolationException.class);
   }
 
+  private UUID insertSection(UUID trackId, String key, int position) {
+    return jdbcTemplate.queryForObject(
+        """
+        insert into topic (
+          track_id, key, title, description, availability, position, kind
+        ) values (?, ?, ?, ?, 'ACTIVE', ?, 'SECTION')
+        returning id
+        """,
+        UUID.class,
+        trackId,
+        key,
+        key,
+        key,
+        position);
+  }
+
   @Test
   void loadsTheSeededTopicContent() {
+    assertThat(topicContentService.findContent("algorithms", "foundations")).isEmpty();
     assertThat(topicContentService.findContent("algorithms", "leetcode-problem-solving"))
         .hasValueSatisfying(
             content -> {
