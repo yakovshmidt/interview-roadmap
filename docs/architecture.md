@@ -121,7 +121,8 @@ flowchart TD
 3. Flyway plus Spring Data JPA with Hibernate schema validation only.
 4. `track` and `topic` are the curriculum domain terms and database table names.
 5. A track grant exposes every active topic in that track.
-6. Each topic points to one current classpath resource bundle; updates apply to every learner.
+6. Each material topic points to one current classpath resource bundle; section topics organize the
+   tree without owning content.
 7. Completion remains local to the prototype browser until separately redesigned.
 8. Same-origin browser routing through Vite locally and Caddy in production.
 9. Docker Compose on one VPS; Kubernetes is deferred.

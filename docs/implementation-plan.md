@@ -43,13 +43,15 @@ refactor(identity): use grants as curriculum access
 
 ### PR 5 — Add hierarchical Algorithms foundations
 
+Status: completed.
+
 ```text
 feat(catalog): organize topics as a tree
 ```
 
-- Add parent-child topic relationships and ordered siblings.
-- Put Foundations and its existing materials inside Algorithms.
-- Render the hierarchy without changing the content bundle format.
+- [x] Add parent-child topic relationships and ordered siblings.
+- [x] Put Foundations and its existing materials inside Algorithms.
+- [x] Render the hierarchy without changing the content bundle format.
 
 ## Later, only when needed
 

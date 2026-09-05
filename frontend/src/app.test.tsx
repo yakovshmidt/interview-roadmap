@@ -172,18 +172,24 @@ const publicTracks = {
           title: 'How to Solve LeetCode Problems Effectively',
           summary: 'A foundation article returned by the public catalogue.',
           position: 1,
+          kind: 'MATERIAL',
+          children: [],
         },
         {
           key: 'map',
           title: 'Maps from API',
           summary: 'A second topic returned by the public catalogue.',
           position: 3,
+          kind: 'MATERIAL',
+          children: [],
         },
         {
           key: 'arrays-and-lists',
           title: 'Arrays & Lists from API',
           summary: 'A topic summary returned by the public catalogue.',
           position: 2,
+          kind: 'MATERIAL',
+          children: [],
         },
       ],
     },
@@ -641,10 +647,21 @@ describe('Interview Roadmap routes', () => {
           title: 'Algorithms',
           topics: [
             {
-              key: 'arrays-and-lists',
-              title: 'Granted Arrays & Lists',
-              summary: 'Visible through the learner grant.',
+              key: 'foundations',
+              title: 'Foundations',
+              summary: 'Begin with reusable interview foundations.',
               position: 1,
+              kind: 'SECTION',
+              children: [
+                {
+                  key: 'arrays-and-lists',
+                  title: 'Granted Arrays & Lists',
+                  summary: 'Visible through the learner grant.',
+                  position: 1,
+                  kind: 'MATERIAL',
+                  children: [],
+                },
+              ],
             },
           ],
         },
@@ -657,6 +674,8 @@ describe('Interview Roadmap routes', () => {
               title: 'JVM Memory',
               summary: 'A Java topic visible through the learner grant.',
               position: 1,
+              kind: 'MATERIAL',
+              children: [],
             },
           ],
         },
@@ -668,11 +687,15 @@ describe('Interview Roadmap routes', () => {
     const { router } = renderRoute('/roadmap');
 
     expect(screen.getByText('Loading your roadmap…')).toBeInTheDocument();
+    const foundations = await screen.findByRole('heading', { name: 'Foundations' });
     expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
     expect(screen.getByText('Visible through the learner grant.')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
     ).toHaveAttribute('href', '/learn/algorithms/topics/arrays-and-lists');
+    expect(foundations.closest('.topic-section')).toContainElement(
+      screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
+    );
     expect(screen.getByText('JVM Memory')).toBeInTheDocument();
     expect(
       screen.getByText(/A Java topic visible through the learner grant\./),

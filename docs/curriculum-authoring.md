@@ -43,6 +43,11 @@ backend/src/main/resources/db/migration/V2__seed_algorithms_resource_catalogue.s
    entry in `frontend/src/content/algorithms.ts`. Set its section and next-topic metadata, then
    update the previous topic's `next` link. Without this step, the roadmap intentionally shows
    the catalogue topic as **Reader coming soon**.
+
+Database topics use `kind = MATERIAL` and may reference a parent section. A section uses
+`kind = SECTION`, has no resource path or checksum, and exists only to organize child sections or
+materials. Positions are unique among siblings; keep the visible hierarchy to three levels or fewer
+unless a deeper structure is genuinely easier to navigate.
 7. Run the verification commands before opening a PR.
 
 Minimal `material.yaml`:

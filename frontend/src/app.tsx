@@ -7,7 +7,7 @@ import { SiteHeader } from './components/site-header';
 import { hasTopicReader } from './content/algorithms';
 import { useAuthSession } from './features/auth/auth-session';
 import { LearnerTracksApiError, useLearnerTracks } from './features/catalog/learner-tracks';
-import { type TrackSummary } from './features/catalog/public-tracks';
+import { type TopicSummary, type TrackSummary } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import {
   arraysAndListsArticleId,
@@ -144,36 +144,8 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
                 <h2 id={`track-${track.key}-title`}>{track.title}</h2>
                 <p>Topics included in your access</p>
               </div>
-              <ul className="timeline-list topic-list">
-                {track.topics.map((topic) => {
-                  const hasReader = track.key === 'algorithms' && hasTopicReader(topic.key);
-                  const checkpointId = hasReader
-                    ? getAlgorithmTopicCompletionId(topic.key)
-                    : `topic-${track.key}-${topic.key}`;
-
-                  return hasReader ? (
-                    <ChecklistItem
-                      key={topic.key}
-                      id={checkpointId}
-                      title={topic.title}
-                      description={topic.summary}
-                      path={`/learn/${track.key}/topics/${topic.key}`}
-                      checked={completedIds.has(checkpointId)}
-                      onCheckedChange={setCompleted}
-                    />
-                  ) : (
-                    <li className="timeline-item upcoming-item" key={topic.key}>
-                      <span className="timeline-placeholder" aria-hidden="true" />
-                      <span className="upcoming-copy">
-                        <span className="item-title">{topic.title}</span>
-                        <small className="item-description">
-                          {topic.summary} · Reader coming soon
-                        </small>
-                      </span>
-                    </li>
-                  );
-                })}
-                {track.topics.length === 0 ? (
+              {track.topics.length === 0 ? (
+                <ul className="timeline-list topic-list">
                   <li className="timeline-item upcoming-item">
                     <span className="timeline-placeholder" aria-hidden="true" />
                     <span className="upcoming-copy">
@@ -183,8 +155,15 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
                       </small>
                     </span>
                   </li>
-                ) : null}
-              </ul>
+                </ul>
+              ) : (
+                <TopicTree
+                  trackKey={track.key}
+                  topics={track.topics}
+                  completedIds={completedIds}
+                  setCompleted={setCompleted}
+                />
+              )}
             </section>
           ))}
         </section>
@@ -193,6 +172,68 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
         <p>Local prototype · progress stays in this browser</p>
       </footer>
     </>
+  );
+}
+
+function TopicTree({
+  trackKey,
+  topics,
+  completedIds,
+  setCompleted,
+  nested = false,
+}: {
+  readonly trackKey: string;
+  readonly topics: readonly TopicSummary[];
+  readonly completedIds: ReadonlySet<string>;
+  readonly setCompleted: (id: string, completed: boolean) => void;
+  readonly nested?: boolean;
+}) {
+  return (
+    <ul className={nested ? 'topic-children' : 'timeline-list topic-list'}>
+      {topics.map((topic) => {
+        if (topic.kind === 'SECTION') {
+          return (
+            <li className="topic-section" key={topic.key}>
+              <div className="topic-section-heading">
+                <h3>{topic.title}</h3>
+                <p>{topic.summary}</p>
+              </div>
+              <TopicTree
+                trackKey={trackKey}
+                topics={topic.children}
+                completedIds={completedIds}
+                setCompleted={setCompleted}
+                nested
+              />
+            </li>
+          );
+        }
+
+        const hasReader = trackKey === 'algorithms' && hasTopicReader(topic.key);
+        const checkpointId = hasReader
+          ? getAlgorithmTopicCompletionId(topic.key)
+          : `topic-${trackKey}-${topic.key}`;
+        return hasReader ? (
+          <ChecklistItem
+            key={topic.key}
+            id={checkpointId}
+            title={topic.title}
+            description={topic.summary}
+            path={`/learn/${trackKey}/topics/${topic.key}`}
+            checked={completedIds.has(checkpointId)}
+            onCheckedChange={setCompleted}
+          />
+        ) : (
+          <li className="timeline-item upcoming-item" key={topic.key}>
+            <span className="timeline-placeholder" aria-hidden="true" />
+            <span className="upcoming-copy">
+              <span className="item-title">{topic.title}</span>
+              <small className="item-description">{topic.summary} · Reader coming soon</small>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

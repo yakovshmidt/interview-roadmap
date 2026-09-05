@@ -21,6 +21,12 @@ public class TrackResponseMapper {
   }
 
   private TopicResponse toResponse(Topic topic) {
-    return new TopicResponse(topic.key(), topic.title(), topic.summary(), topic.position());
+    return new TopicResponse(
+        topic.key(),
+        topic.title(),
+        topic.summary(),
+        topic.position(),
+        topic.kind(),
+        topic.children().stream().map(this::toResponse).toList());
   }
 }

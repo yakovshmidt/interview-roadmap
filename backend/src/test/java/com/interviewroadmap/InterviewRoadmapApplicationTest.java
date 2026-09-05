@@ -88,6 +88,7 @@ class InterviewRoadmapApplicationTest {
             from topic
             join track on track.id = topic.track_id
             where track.key = 'algorithms'
+              and topic.kind = 'MATERIAL'
             order by topic.position
             """,
             (resultSet, rowNumber) ->
@@ -99,6 +100,16 @@ class InterviewRoadmapApplicationTest {
       assertThat(seededResource.checksum())
           .isEqualTo(sha256ClassPathResource(seededResource.path()));
     }
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from topic child
+                join topic parent on parent.id = child.parent_topic_id
+                where parent.key = 'foundations'
+                """,
+                Integer.class))
+        .isEqualTo(3);
 
     UUID trackId =
         jdbcTemplate.queryForObject(
@@ -116,8 +127,8 @@ class InterviewRoadmapApplicationTest {
                     """
                     insert into topic (
                       track_id, key, title, description, availability, position,
-                      resource_path, resource_sha256
-                    ) values (?, 'unsafe-topic', 'Unsafe', 'Unsafe path', 'ACTIVE', 1,
+                      kind, resource_path, resource_sha256
+                    ) values (?, 'unsafe-topic', 'Unsafe', 'Unsafe path', 'ACTIVE', 1, 'MATERIAL',
                       'curriculum/../application.yml', ?)
                     """,
                     trackId,
@@ -129,8 +140,8 @@ class InterviewRoadmapApplicationTest {
             """
             insert into topic (
               track_id, key, title, description, availability, position,
-              resource_path, resource_sha256
-            ) values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 'ACTIVE', 1,
+              kind, resource_path, resource_sha256
+            ) values (?, 'arrays-and-lists', 'Arrays & Lists', 'Foundations', 'ACTIVE', 1, 'MATERIAL',
               'curriculum/test-algorithms/arrays-and-lists/material.yaml', ?)
             returning id
             """,
@@ -215,6 +226,7 @@ class InterviewRoadmapApplicationTest {
 
   @Test
   void loadsTheSeededTopicContent() {
+    assertThat(topicContentService.findContent("algorithms", "foundations")).isEmpty();
     assertThat(topicContentService.findContent("algorithms", "leetcode-problem-solving"))
         .hasValueSatisfying(
             content -> {

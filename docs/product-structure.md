@@ -21,7 +21,8 @@ Public Blueprint landing
 My Roadmap (visible with at least one track grant)
 └── Granted tracks
     ├── Algorithms
-    │   ├── Topic
+    │   ├── Section (optional, recursively nested)
+    │   │   └── Topic
     │   │   ├── Article
     │   │   ├── Practice problems
     │   │   ├── Extra resources
@@ -98,6 +99,9 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 - How to Solve LeetCode Problems Effectively
 - Time Complexity and Big O Notation
 - Space Complexity
+
+### Remaining root topics
+
 - How to Act as an Interviewer and Interviewee in Coding Mocks
 
 ### Core data structures
@@ -133,12 +137,12 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 /                              Public Blueprint landing
 /login                         Login method selection
 /roadmap                       Granted tracks, or every track for an administrator
-/algorithms/:topicKey          Current prototype topic reader
+/learn/:trackKey/topics/:topicKey   Protected topic reader
 /admin/users                   Registered users and track grants
 ```
 
-The topic route will move to `/learn/:trackKey/topics/:topicKey` when the learner API replaces the
-prototype reader. That routing change is not part of the data-model simplification.
+Section topics organize the roadmap and are not directly readable. Material topics open through
+the protected learner route.
 
 ## Visual direction
 
