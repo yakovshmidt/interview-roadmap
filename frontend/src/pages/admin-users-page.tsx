@@ -398,7 +398,7 @@ function AdminUsersError({ error, retry }: { readonly error: Error; readonly ret
           : 'The server could not load pending users.'}
       </p>
       {accessDenied ? (
-        <Link to="/">Return to the roadmap</Link>
+        <Link to="/">Return to Blueprint home</Link>
       ) : (
         <button type="button" onClick={retry}>
           Try again

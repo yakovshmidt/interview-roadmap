@@ -99,7 +99,7 @@ describe('admin users page', () => {
 
     renderPage({ loadActiveUsers: true });
 
-    expect(await screen.findByRole('link', { name: 'Return to the roadmap' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Return to Blueprint home' })).toHaveAttribute(
       'href',
       '/',
     );

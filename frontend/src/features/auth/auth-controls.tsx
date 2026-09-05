@@ -63,6 +63,15 @@ export function AuthControls() {
           My Roadmap
         </Link>
       ) : null}
+      {learnerTracksQuery.isError ? (
+        <button
+          className="header-action roadmap-access-retry"
+          type="button"
+          onClick={() => void learnerTracksQuery.refetch()}
+        >
+          Retry roadmap access
+        </button>
+      ) : null}
       {sessionQuery.data.administrator ? (
         <Link className="admin-navigation-link" to="/admin/users">
           Admin

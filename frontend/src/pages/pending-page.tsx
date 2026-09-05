@@ -14,7 +14,7 @@ export function PendingPage() {
           You can close this page. Access will become available after an administrator approves your
           account.
         </p>
-        <p>Sign out to return to the public roadmap.</p>
+        <p>Sign out to return to Blueprint home.</p>
       </main>
     </>
   );

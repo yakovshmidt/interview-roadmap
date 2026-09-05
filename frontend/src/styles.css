@@ -1633,14 +1633,21 @@ body.dialog-open {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1024px) {
   .site-header {
-    min-height: 58px;
-    padding: 0 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 20px;
   }
 
   .header-navigation {
-    gap: 12px;
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .site-header {
+    min-height: 58px;
+    padding: 6px 16px;
   }
 
   .header-link {
@@ -1653,6 +1660,18 @@ body.dialog-open {
 
   .roadmap-navigation-link {
     display: inline-flex;
+  }
+
+  .header-actions,
+  .auth-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .header-actions:has(.curriculum-button) .roadmap-navigation-link,
+  .header-actions:has(.curriculum-button) .roadmap-access-retry {
+    display: none;
   }
 
   .landing-hero,

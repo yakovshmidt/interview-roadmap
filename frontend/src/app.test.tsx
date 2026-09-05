@@ -354,7 +354,7 @@ describe('Interview Roadmap routes', () => {
     });
   });
 
-  it('supports direct topic and not-found routes', () => {
+  it('supports direct topic and not-found routes', async () => {
     const { unmount: unmountArrays } = renderRoute('/algorithms/arrays-and-lists');
     expect(screen.getByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
 
@@ -377,6 +377,16 @@ describe('Interview Roadmap routes', () => {
     expect(
       screen.getByRole('heading', { name: 'Time Complexity and Big O Notation' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Algorithms' })).toHaveAttribute(
+      'href',
+      '/roadmap#algorithms',
+    );
+
+    cleanup();
+    renderRoute('/algorithms/dynamic-programming');
+    expect(
+      await screen.findByRole('link', { name: /Next topic Algorithms roadmap/ }),
+    ).toHaveAttribute('href', '/roadmap#algorithms');
   });
 
   it('falls back to the page heading for malformed or unknown fragments', async () => {

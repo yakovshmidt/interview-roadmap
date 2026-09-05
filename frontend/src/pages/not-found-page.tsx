@@ -13,7 +13,7 @@ export function NotFoundPage() {
         <p className="article-kicker">404</p>
         <h1 tabIndex={-1}>This roadmap page does not exist.</h1>
         <p>The topic may not be part of the local prototype yet.</p>
-        <Link to="/">Return to the Algorithms roadmap</Link>
+        <Link to="/">Return to Blueprint home</Link>
       </main>
     </>
   );

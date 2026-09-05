@@ -118,7 +118,7 @@ export const readingOnlyMaterials: readonly ReadingOnlyMaterial[] = [
     'Solve overlapping subproblems once and reuse their results across common dynamic-programming patterns.',
     'Problem-solving patterns',
     'Algorithms roadmap',
-    '/#algorithms',
+    '/roadmap#algorithms',
   ),
 ];
 

@@ -161,7 +161,7 @@ function ReadingOnlyTopic({
 
       <main className="reading-only-page" id="article-content" tabIndex={-1}>
         <nav className="breadcrumbs" aria-label="Breadcrumb">
-          <Link to="/#algorithms">Algorithms</Link>
+          <Link to="/roadmap#algorithms">Algorithms</Link>
           <span aria-hidden="true">/</span>
           <span>{material.section}</span>
         </nav>
