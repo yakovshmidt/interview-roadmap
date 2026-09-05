@@ -142,6 +142,7 @@ describe('authentication controls', () => {
       'href',
       '/admin/users',
     );
+    expect(screen.getByRole('link', { name: 'My Roadmap' })).toHaveAttribute('href', '/roadmap');
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');

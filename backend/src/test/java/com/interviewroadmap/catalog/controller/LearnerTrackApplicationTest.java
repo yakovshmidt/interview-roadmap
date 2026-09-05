@@ -73,6 +73,20 @@ class LearnerTrackApplicationTest {
   }
 
   @Test
+  void returnsAllActiveTracksAndTopicsToAnAdministratorWithoutGrants() throws Exception {
+    AuthenticatedUser administrator = createUser("administrator", AppUserStatus.ACTIVE);
+    makeAdministrator(administrator.id());
+    UUID javaTrackId = createTrack("admin-java", "Admin Java", "ACTIVE", 101);
+    createTopic(javaTrackId, "admin-java-core", "Java Core", "ACTIVE", 1);
+
+    performList(administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks[*].key", hasItem("algorithms")))
+        .andExpect(jsonPath("$.tracks[*].key", hasItem("admin-java")))
+        .andExpect(jsonPath("$..key", hasItem("admin-java-core")));
+  }
+
+  @Test
   void returnsGrantedActiveTracksAndTopicsInGlobalOrder() throws Exception {
     AuthenticatedUser learner = createUser("ordered", AppUserStatus.ACTIVE);
     UUID trackId = trackId("algorithms");
@@ -157,6 +171,16 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.article.title").value("Arrays & Lists"))
         .andExpect(jsonPath("$.problems").isArray())
         .andExpect(jsonPath("$.quiz.title").value("Arrays & Lists knowledge check"));
+  }
+
+  @Test
+  void returnsActiveTopicContentToAnAdministratorWithoutAGrant() throws Exception {
+    AuthenticatedUser administrator = createUser("administrator-content", AppUserStatus.ACTIVE);
+    makeAdministrator(administrator.id());
+
+    performContent(administrator, "algorithms", "arrays-and-lists")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.article.title").value("Arrays & Lists"));
   }
 
   @Test
@@ -293,6 +317,10 @@ class LearnerTrackApplicationTest {
         userId,
         Timestamp.from(grantedAt),
         "REVOKED".equals(status) ? Timestamp.from(grantedAt.plusSeconds(60)) : null);
+  }
+
+  private void makeAdministrator(UUID userId) {
+    jdbcTemplate.update("insert into user_role (user_id, role) values (?, 'ADMIN')", userId);
   }
 
   private TestingAuthenticationToken sessionAuthentication(AuthenticatedUser user) {

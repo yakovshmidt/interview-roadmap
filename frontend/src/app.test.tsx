@@ -814,7 +814,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('This topic is not available in your roadmap.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Return to your roadmap' })).toHaveAttribute(
       'href',
-      '/',
+      '/roadmap',
     );
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });

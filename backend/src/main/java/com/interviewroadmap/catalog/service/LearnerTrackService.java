@@ -5,6 +5,7 @@ import com.interviewroadmap.catalog.model.entity.TopicEntity;
 import com.interviewroadmap.catalog.model.entity.Track;
 import com.interviewroadmap.catalog.model.entity.TrackAvailability;
 import com.interviewroadmap.catalog.model.entity.TrackEntity;
+import com.interviewroadmap.catalog.repository.CurriculumAccessRepository;
 import com.interviewroadmap.catalog.repository.TopicEntityRepository;
 import com.interviewroadmap.catalog.repository.TrackAccessRepository;
 import com.interviewroadmap.catalog.repository.TrackEntityRepository;
@@ -17,16 +18,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class LearnerTrackService {
 
   private final TrackAccessRepository trackAccessRepository;
+  private final CurriculumAccessRepository curriculumAccessRepository;
   private final TrackEntityRepository trackRepository;
   private final TopicEntityRepository topicRepository;
   private final TrackEntityMapper trackMapper;
 
   public LearnerTrackService(
       TrackAccessRepository trackAccessRepository,
+      CurriculumAccessRepository curriculumAccessRepository,
       TrackEntityRepository trackRepository,
       TopicEntityRepository topicRepository,
       TrackEntityMapper trackMapper) {
     this.trackAccessRepository = trackAccessRepository;
+    this.curriculumAccessRepository = curriculumAccessRepository;
     this.trackRepository = trackRepository;
     this.topicRepository = topicRepository;
     this.trackMapper = trackMapper;
@@ -34,14 +38,7 @@ public class LearnerTrackService {
 
   @Transactional(readOnly = true)
   public List<Track> listAccessibleTracks(UUID userId) {
-    List<UUID> trackIds = trackAccessRepository.findAccessibleTrackIds(userId);
-    if (trackIds.isEmpty()) {
-      return List.of();
-    }
-
-    List<TrackEntity> tracks =
-        trackRepository.findAllByIdInAndAvailabilityOrderByPositionAsc(
-            trackIds, TrackAvailability.ACTIVE);
+    List<TrackEntity> tracks = findAccessibleTracks(userId);
     List<UUID> activeTrackIds = tracks.stream().map(TrackEntity::id).toList();
     if (activeTrackIds.isEmpty()) {
       return List.of();
@@ -58,5 +55,18 @@ public class LearnerTrackService {
             track ->
                 trackMapper.toTrack(track, topicsByTrackId.getOrDefault(track.id(), List.of())))
         .toList();
+  }
+
+  private List<TrackEntity> findAccessibleTracks(UUID userId) {
+    if (curriculumAccessRepository.hasAdministratorAccess(userId)) {
+      return trackRepository.findAllByAvailabilityOrderByPositionAsc(TrackAvailability.ACTIVE);
+    }
+
+    List<UUID> trackIds = trackAccessRepository.findAccessibleTrackIds(userId);
+    if (trackIds.isEmpty()) {
+      return List.of();
+    }
+    return trackRepository.findAllByIdInAndAvailabilityOrderByPositionAsc(
+        trackIds, TrackAvailability.ACTIVE);
   }
 }

@@ -120,7 +120,7 @@ function ReadingOnlyTopic({
             : 'Lesson content could not be loaded. Try again.'}
         </p>
         {inaccessible ? (
-          <Link to="/">Return to your roadmap</Link>
+          <Link to="/roadmap">Return to your roadmap</Link>
         ) : (
           <button type="button" onClick={() => void contentQuery.refetch()}>
             Try again
