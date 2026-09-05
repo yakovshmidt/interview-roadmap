@@ -35,12 +35,7 @@ export function App() {
     return <LearnerRoadmap userId={sessionQuery.data.userId} />;
   }
   if (sessionQuery.data.authenticated) {
-    return (
-      <Navigate
-        replace
-        to={sessionQuery.data.status === 'PENDING' ? '/pending' : '/access-unavailable'}
-      />
-    );
+    return <Navigate replace to="/access-unavailable" />;
   }
 
   return <Navigate replace to="/" />;

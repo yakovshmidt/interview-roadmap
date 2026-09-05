@@ -23,11 +23,11 @@ add to the current product, not by a delivery commitment.
 
 ## Product foundations
 
-- [x] Add Google sign-in and a pending-access screen.
+- [x] Add Google sign-in that creates an active basic account.
 - [x] Persist authenticated sessions in PostgreSQL.
 - [x] Expose session, logout, and CSRF endpoints.
 - [ ] Before production, use a dedicated ADR and security review to evaluate short-lived JWT access tokens with rotating, hashed, and revocable refresh tokens; keep server-side sessions unless the alternative demonstrates a concrete benefit.
-- [x] Add the initial administrator approval API and UI (superseded by grant-only access).
+- [x] Replace the initial approval flow with grant-only curriculum access.
 - [ ] Decide whether learner progress needs server persistence after the protected learning flow is
   validated.
 - [ ] Add basic learner and administrator audit trails for access changes.

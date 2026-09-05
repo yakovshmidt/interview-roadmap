@@ -21,17 +21,6 @@ describe('authentication status pages', () => {
     queryClient.clear();
   });
 
-  it('explains that a pending account is waiting for approval', () => {
-    renderRoute('/pending');
-
-    expect(
-      screen.getByRole('heading', { name: 'Your account is waiting for approval.' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/administrator approves your account/i)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /public roadmap/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/sign out to return/i)).toBeInTheDocument();
-  });
-
   it('offers Google login and marks credentials as coming soon', () => {
     renderRoute('/login');
 
@@ -52,7 +41,7 @@ describe('authentication status pages', () => {
     expect(screen.queryByText(/sensitive-provider-error/i)).not.toBeInTheDocument();
   });
 
-  it('keeps rejected or suspended accounts out of the learning area', () => {
+  it('keeps suspended accounts out of the learning area', () => {
     renderRoute('/access-unavailable');
 
     expect(

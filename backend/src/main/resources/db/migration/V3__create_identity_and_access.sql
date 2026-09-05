@@ -9,7 +9,7 @@ create table app_user (
   updated_at timestamptz not null default current_timestamp,
   last_login_at timestamptz,
   constraint app_user_email_normalized_check check (email = lower(email)),
-  constraint app_user_status_check check (status in ('PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED'))
+  constraint app_user_status_check check (status in ('ACTIVE', 'SUSPENDED'))
 );
 
 create table external_identity (

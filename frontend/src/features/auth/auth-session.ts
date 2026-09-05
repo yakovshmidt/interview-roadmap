@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export type AccountStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED';
 
 export type AuthSession =
   | {
@@ -31,7 +31,7 @@ const anonymousSession: AuthSession = {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isAccountStatus(value: unknown): value is AccountStatus {
-  return value === 'PENDING' || value === 'ACTIVE' || value === 'REJECTED' || value === 'SUSPENDED';
+  return value === 'ACTIVE' || value === 'SUSPENDED';
 }
 
 function parseAuthSession(value: unknown): AuthSession {

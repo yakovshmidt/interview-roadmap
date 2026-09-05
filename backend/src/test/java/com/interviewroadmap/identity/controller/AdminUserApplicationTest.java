@@ -10,7 +10,6 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,7 +18,6 @@ import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.GoogleLoginService;
-import com.interviewroadmap.identity.service.UserAdministrationService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -54,27 +52,24 @@ class AdminUserApplicationTest {
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   private final GoogleLoginService googleLoginService;
-  private final UserAdministrationService administrationService;
   private final JdbcTemplate jdbcTemplate;
   private final MockMvc mockMvc;
 
   @Autowired
   AdminUserApplicationTest(
       GoogleLoginService googleLoginService,
-      UserAdministrationService administrationService,
       JdbcTemplate jdbcTemplate,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
-    this.administrationService = administrationService;
     this.jdbcTemplate = jdbcTemplate;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
 
   @Test
-  void listsPendingUsersForAnActiveAdministrator() throws Exception {
+  void listsRegisteredUsersForAnActiveAdministrator() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("list");
+    AuthenticatedUser learner = activeLearner("list");
 
     mockMvc
         .perform(
@@ -82,12 +77,12 @@ class AdminUserApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.users[*].userId", hasItem(learner.id().toString())))
         .andExpect(jsonPath("$.users[*].email", hasItem("list@example.com")))
-        .andExpect(jsonPath("$.users[*].status", hasItem("PENDING")));
+        .andExpect(jsonPath("$.users[*].status", hasItem("ACTIVE")));
   }
 
   @Test
   void deniesTheAdminApiToANonAdministrator() throws Exception {
-    AuthenticatedUser learner = pendingLearner("denied");
+    AuthenticatedUser learner = activeLearner("denied");
     jdbcTemplate.update("update app_user set status = 'ACTIVE' where id = ?", learner.id());
 
     mockMvc
@@ -96,43 +91,9 @@ class AdminUserApplicationTest {
   }
 
   @Test
-  void approvesOnceAndRejectsAConflictingDecision() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("approve");
-
-    performDecision(learner.id(), "approve", administrator).andExpect(status().isNoContent());
-    performDecision(learner.id(), "approve", administrator).andExpect(status().isNoContent());
-
-    assertThat(userStatus(learner.id())).isEqualTo("ACTIVE");
-    assertThat(auditCount("USER_APPROVED", administrator.id(), learner.id())).isOne();
-
-    performDecision(learner.id(), "reject", administrator)
-        .andExpect(status().isConflict())
-        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-        .andExpect(jsonPath("$.code").value("USER_STATUS_CONFLICT"));
-    assertThat(auditCount("USER_APPROVED", administrator.id(), learner.id())).isOne();
-  }
-
-  @Test
-  void rejectsOnceAndApprovingARejectedUserConflicts() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("reject");
-
-    performDecision(learner.id(), "reject", administrator).andExpect(status().isNoContent());
-    performDecision(learner.id(), "reject", administrator).andExpect(status().isNoContent());
-
-    assertThat(userStatus(learner.id())).isEqualTo("REJECTED");
-    assertThat(auditCount("USER_REJECTED", administrator.id(), learner.id())).isOne();
-
-    performDecision(learner.id(), "approve", administrator).andExpect(status().isConflict());
-    assertThat(auditCount("USER_REJECTED", administrator.id(), learner.id())).isOne();
-  }
-
-  @Test
   void grantsAnActiveTrackOnceToAnActiveUser() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("track-grant");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("track-grant");
 
     performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
     performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
@@ -158,8 +119,7 @@ class AdminUserApplicationTest {
   @Test
   void listsActiveTracksAndTheirGrantStateForAnActiveUser() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("list-track-grants");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("list-track-grants");
     performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
 
     mockMvc
@@ -176,8 +136,7 @@ class AdminUserApplicationTest {
   @Test
   void revokesAndReactivatesATrackGrant() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("revoke-track-grant");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("revoke-track-grant");
     performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
 
     performTrackRevoke(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
@@ -195,25 +154,9 @@ class AdminUserApplicationTest {
   }
 
   @Test
-  void rejectsATrackGrantForAPendingUser() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("pending-track-grant");
-
-    performTrackGrant(learner.id(), "algorithms", administrator)
-        .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.code").value("USER_NOT_ACTIVE"));
-
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "select count(*) from track_grant where user_id = ?", Integer.class, learner.id()))
-        .isZero();
-  }
-
-  @Test
   void returnsNotFoundForAnUnknownTrackGrant() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("unknown-track-grant");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("unknown-track-grant");
 
     performTrackGrant(learner.id(), "unknown-track", administrator)
         .andExpect(status().isNotFound())
@@ -223,8 +166,7 @@ class AdminUserApplicationTest {
   @Test
   void rejectsAnInvalidTrackKey() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("invalid-track-key");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("invalid-track-key");
 
     performTrackGrant(learner.id(), "Not A Slug", administrator)
         .andExpect(status().isBadRequest())
@@ -232,24 +174,9 @@ class AdminUserApplicationTest {
   }
 
   @Test
-  void requiresCsrfForAStateChangingDecision() throws Exception {
-    AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("csrf");
-
-    mockMvc
-        .perform(
-            post("/api/v1/admin/users/{userId}/approve", learner.id())
-                .with(authentication(sessionAuthentication(administrator))))
-        .andExpect(status().isForbidden());
-
-    assertThat(userStatus(learner.id())).isEqualTo("PENDING");
-  }
-
-  @Test
   void requiresCsrfForATrackGrant() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("track-grant-csrf");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("track-grant-csrf");
 
     mockMvc
         .perform(
@@ -268,8 +195,7 @@ class AdminUserApplicationTest {
   @Test
   void requiresCsrfForATrackRevoke() throws Exception {
     AuthenticatedUser administrator = administrator();
-    AuthenticatedUser learner = pendingLearner("track-revoke-csrf");
-    administrationService.approve(learner.id(), administrator.id());
+    AuthenticatedUser learner = activeLearner("track-revoke-csrf");
     performTrackGrant(learner.id(), "algorithms", administrator).andExpect(status().isNoContent());
 
     mockMvc
@@ -285,15 +211,6 @@ class AdminUserApplicationTest {
   }
 
   @Test
-  void returnsNotFoundForAnUnknownUser() throws Exception {
-    AuthenticatedUser administrator = administrator();
-
-    performDecision(UUID.randomUUID(), "approve", administrator)
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-  }
-
-  @Test
   void exposesTheAdminContractInLocalOpenApi() throws Exception {
     mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
 
@@ -302,25 +219,6 @@ class AdminUserApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.operationId").value("listUsers"))
         .andExpect(jsonPath("$.paths['/api/v1/admin/users'].get.responses['200']").exists())
-        .andExpect(
-            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.operationId")
-                .value("approveUser"))
-        .andExpect(
-            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.responses['204']")
-                .exists())
-        .andExpect(
-            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.responses['409']")
-                .exists())
-        .andExpect(
-            jsonPath(
-                    "$.paths['/api/v1/admin/users/{userId}/approve'].post.security[0].sessionCookie")
-                .isArray())
-        .andExpect(
-            jsonPath("$.paths['/api/v1/admin/users/{userId}/approve'].post.security[0].csrfToken")
-                .isArray())
-        .andExpect(
-            jsonPath("$.paths['/api/v1/admin/users/{userId}/reject'].post.operationId")
-                .value("rejectUser"))
         .andExpect(
             jsonPath("$.paths['/api/v1/admin/users/{userId}/track-grants'].post.operationId")
                 .value("grantTrack"))
@@ -359,14 +257,6 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
   }
 
-  private org.springframework.test.web.servlet.ResultActions performDecision(
-      UUID userId, String decision, AuthenticatedUser administrator) throws Exception {
-    return mockMvc.perform(
-        post("/api/v1/admin/users/{userId}/{decision}", userId, decision)
-            .with(authentication(sessionAuthentication(administrator)))
-            .with(csrf()));
-  }
-
   private org.springframework.test.web.servlet.ResultActions performTrackGrant(
       UUID userId, String trackKey, AuthenticatedUser administrator) throws Exception {
     return mockMvc.perform(
@@ -389,10 +279,10 @@ class AdminUserApplicationTest {
     return authenticate("administrator-subject", "admin@example.com", "Administrator");
   }
 
-  private AuthenticatedUser pendingLearner(String key) {
+  private AuthenticatedUser activeLearner(String key) {
     AuthenticatedUser learner =
         authenticate(key + "-subject", key + "@example.com", "Learner " + key);
-    assertThat(learner.status()).isEqualTo(AppUserStatus.PENDING);
+    assertThat(learner.status()).isEqualTo(AppUserStatus.ACTIVE);
     return learner;
   }
 
@@ -401,23 +291,6 @@ class AdminUserApplicationTest {
         GoogleIdentity.verified(
             "https://accounts.google.com", subject, email, true, displayName, null);
     return googleLoginService.authenticate(identity, Instant.parse("2026-09-03T12:00:00Z"));
-  }
-
-  private String userStatus(UUID userId) {
-    return jdbcTemplate.queryForObject(
-        "select status from app_user where id = ?", String.class, userId);
-  }
-
-  private int auditCount(String action, UUID actorId, UUID targetId) {
-    return jdbcTemplate.queryForObject(
-        """
-        select count(*) from admin_audit_log
-        where action = ? and actor_user_id = ? and target_user_id = ?
-        """,
-        Integer.class,
-        action,
-        actorId,
-        targetId);
   }
 
   private String trackGrantStatus(UUID userId, String trackKey) {

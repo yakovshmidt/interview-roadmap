@@ -60,11 +60,8 @@ class IdentityServiceConfiguration {
   }
 
   @Bean
-  UserAdministrationService userAdministrationService(
-      AppUserRepository userRepository,
-      UserRoleRepository roleRepository,
-      AdminAuditLogRepository adminAuditLogRepository) {
-    return new UserAdministrationService(userRepository, roleRepository, adminAuditLogRepository);
+  UserAdministrationService userAdministrationService(AppUserRepository userRepository) {
+    return new UserAdministrationService(userRepository);
   }
 
   @Bean

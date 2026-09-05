@@ -10,8 +10,6 @@ export type AdminUser = {
   readonly createdAt: string;
 };
 
-export type UserDecision = 'approve' | 'reject';
-
 export type TrackGrantOption = {
   readonly trackKey: string;
   readonly title: string;
@@ -20,11 +18,6 @@ export type TrackGrantOption = {
 
 type UsersResponse = {
   readonly users: readonly AdminUser[];
-};
-
-type UserDecisionInput = {
-  readonly userId: string;
-  readonly decision: UserDecision;
 };
 
 export type TrackGrantInput = {
@@ -40,12 +33,12 @@ export class AdminUsersApiError extends Error {
   }
 }
 
-const usersQueryKey = (status: AccountStatus) => ['admin', 'users', status] as const;
+const usersQueryKey = ['admin', 'users'] as const;
 const trackGrantsQueryKey = (userId: string) => ['admin', 'users', userId, 'track-grants'] as const;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isAccountStatus(value: unknown): value is AccountStatus {
-  return value === 'PENDING' || value === 'ACTIVE' || value === 'REJECTED' || value === 'SUSPENDED';
+  return value === 'ACTIVE' || value === 'SUSPENDED';
 }
 
 function isAdminUser(value: unknown): value is AdminUser {
@@ -96,8 +89,8 @@ function isTrackGrantOptionsResponse(
   return Array.isArray(tracks) && tracks.every(isTrackGrantOption);
 }
 
-async function fetchUsers(status: AccountStatus): Promise<readonly AdminUser[]> {
-  const response = await fetch(`/api/v1/admin/users?status=${status}`, {
+async function fetchUsers(): Promise<readonly AdminUser[]> {
+  const response = await fetch('/api/v1/admin/users', {
     credentials: 'same-origin',
   });
   if (!response.ok) {
@@ -125,29 +118,10 @@ async function fetchTrackGrantOptions(userId: string): Promise<readonly TrackGra
   return body.tracks;
 }
 
-async function decideUser({ userId, decision }: UserDecisionInput): Promise<void> {
-  const csrfToken = await fetchCsrfToken();
-  const response = await fetch(`/api/v1/admin/users/${userId}/${decision}`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { [csrfToken.headerName]: csrfToken.token },
-  });
-  if (!response.ok) {
-    throw new AdminUsersApiError(response.status);
-  }
-}
-
-export function usePendingUsers() {
+export function useUsers() {
   return useQuery({
-    queryKey: usersQueryKey('PENDING'),
-    queryFn: () => fetchUsers('PENDING'),
-  });
-}
-
-export function useActiveUsers() {
-  return useQuery({
-    queryKey: usersQueryKey('ACTIVE'),
-    queryFn: () => fetchUsers('ACTIVE'),
+    queryKey: usersQueryKey,
+    queryFn: fetchUsers,
   });
 }
 
@@ -155,24 +129,6 @@ export function useTrackGrantOptions(userId: string) {
   return useQuery({
     queryKey: trackGrantsQueryKey(userId),
     queryFn: () => fetchTrackGrantOptions(userId),
-  });
-}
-
-export function useUserDecision() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: decideUser,
-    onError: async (error) => {
-      if (error instanceof AdminUsersApiError && error.status === 409) {
-        await queryClient.invalidateQueries({ queryKey: usersQueryKey('PENDING') });
-      }
-    },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: usersQueryKey('PENDING') }),
-        queryClient.invalidateQueries({ queryKey: usersQueryKey('ACTIVE') }),
-      ]);
-    },
   });
 }
 
@@ -202,7 +158,7 @@ export function useTrackGrantMutation(userId: string) {
         return;
       }
       if (error.status === 409) {
-        await queryClient.invalidateQueries({ queryKey: usersQueryKey('ACTIVE') });
+        await queryClient.invalidateQueries({ queryKey: usersQueryKey });
       } else if (error.status === 404) {
         await queryClient.invalidateQueries({ queryKey: trackGrantsQueryKey(userId) });
       }

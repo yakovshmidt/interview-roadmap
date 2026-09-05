@@ -34,8 +34,7 @@ public final class GoogleLoginHandler
     String path =
         switch (status) {
           case ACTIVE -> "/";
-          case PENDING -> "/pending";
-          case REJECTED, SUSPENDED -> "/access-unavailable";
+          case SUSPENDED -> "/access-unavailable";
         };
     redirect(response, path);
   }

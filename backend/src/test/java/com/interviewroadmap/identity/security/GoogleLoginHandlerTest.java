@@ -23,17 +23,6 @@ class GoogleLoginHandlerTest {
       new GoogleLoginHandler(URI.create("http://127.0.0.1:5173"));
 
   @Test
-  void redirectsPendingUsersToTheApprovalPage() throws Exception {
-    MockHttpServletResponse response = new MockHttpServletResponse();
-
-    handler.onAuthenticationSuccess(
-        new MockHttpServletRequest(), response, authenticationFor(AppUserStatus.PENDING));
-
-    assertThat(response.getStatus()).isEqualTo(303);
-    assertThat(response.getHeader("Location")).isEqualTo("http://127.0.0.1:5173/pending");
-  }
-
-  @Test
   void redirectsActiveUsersToTheApplication() throws Exception {
     MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -41,17 +30,6 @@ class GoogleLoginHandlerTest {
         new MockHttpServletRequest(), response, authenticationFor(AppUserStatus.ACTIVE));
 
     assertThat(response.getHeader("Location")).isEqualTo("http://127.0.0.1:5173/");
-  }
-
-  @Test
-  void redirectsRejectedUsersAwayFromTheLearningArea() throws Exception {
-    MockHttpServletResponse response = new MockHttpServletResponse();
-
-    handler.onAuthenticationSuccess(
-        new MockHttpServletRequest(), response, authenticationFor(AppUserStatus.REJECTED));
-
-    assertThat(response.getHeader("Location"))
-        .isEqualTo("http://127.0.0.1:5173/access-unavailable");
   }
 
   @Test

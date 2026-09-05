@@ -16,7 +16,7 @@ function renderControls(
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
   const router = createMemoryRouter([{ path: '*', element: <AuthControls /> }], {
-    initialEntries: ['/pending'],
+    initialEntries: ['/'],
   });
 
   return {
@@ -55,24 +55,31 @@ describe('authentication controls', () => {
   });
 
   it('uses the server CSRF contract and clears an authenticated session on logout', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({
-          authenticated: true,
-          userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
-          status: 'PENDING',
-          administrator: false,
-        }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/auth/session') {
+        return Promise.resolve(
+          jsonResponse({
+            authenticated: true,
+            userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+            status: 'ACTIVE',
+            administrator: false,
+          }),
+        );
+      }
+      if (input === '/api/v1/learn/tracks') {
+        return Promise.resolve(jsonResponse({ tracks: [] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(['admin', 'users', 'PENDING'], [{ email: 'private@example.com' }]);
+    queryClient.setQueryData(['admin', 'users'], [{ email: 'private@example.com' }]);
     queryClient.setQueryData(
       ['tracks', 'mine', '4d5ec96c-5c8e-4e2c-a985-646f40337921'],
       [{ key: 'private-track' }],
@@ -83,16 +90,16 @@ describe('authentication controls', () => {
     );
     renderControls(queryClient);
 
-    expect(await screen.findByRole('link', { name: 'Approval pending' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Account active' })).toHaveAttribute(
       'href',
-      '/pending',
+      '/',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Login' })).toBeInTheDocument();
     });
-    expect(queryClient.getQueryData(['admin', 'users', 'PENDING'])).toBeUndefined();
+    expect(queryClient.getQueryData(['admin', 'users'])).toBeUndefined();
     expect(
       queryClient.getQueryData(['tracks', 'mine', '4d5ec96c-5c8e-4e2c-a985-646f40337921']),
     ).toBeUndefined();
@@ -104,13 +111,13 @@ describe('authentication controls', () => {
         'arrays-and-lists',
       ]),
     ).toBeUndefined();
-    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/v1/auth/session', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
       credentials: 'same-origin',
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/v1/auth/csrf', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/csrf', {
       credentials: 'same-origin',
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(3, '/api/v1/auth/logout', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'X-CSRF-TOKEN': 'csrf-value' },

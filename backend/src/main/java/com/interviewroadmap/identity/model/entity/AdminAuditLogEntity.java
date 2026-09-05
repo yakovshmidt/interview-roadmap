@@ -48,14 +48,6 @@ public class AdminAuditLogEntity {
     return bootstrap("BOOTSTRAP_ADMIN_PROMOTED", administrator);
   }
 
-  public static AdminAuditLogEntity userApproved(AppUserEntity administrator, AppUserEntity user) {
-    return administratorAction("USER_APPROVED", administrator, user);
-  }
-
-  public static AdminAuditLogEntity userRejected(AppUserEntity administrator, AppUserEntity user) {
-    return administratorAction("USER_REJECTED", administrator, user);
-  }
-
   public static AdminAuditLogEntity trackGranted(
       AppUserEntity administrator, AppUserEntity user, UUID trackId) {
     AdminAuditLogEntity auditLog = administratorAction("TRACK_GRANTED", administrator, user);

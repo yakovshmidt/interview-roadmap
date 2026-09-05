@@ -148,7 +148,7 @@ class InterviewRoadmapApplicationTest {
                 jdbcTemplate.update(
                     """
                     insert into app_user (email, display_name, status)
-                    values ('Learner@Example.com', 'Learner', 'PENDING')
+                    values ('Learner@Example.com', 'Learner', 'ACTIVE')
                     """))
         .isInstanceOf(DataIntegrityViolationException.class);
 
@@ -156,7 +156,7 @@ class InterviewRoadmapApplicationTest {
         jdbcTemplate.queryForObject(
             """
             insert into app_user (email, display_name, status)
-            values ('learner@example.com', 'Learner', 'PENDING')
+            values ('learner@example.com', 'Learner', 'ACTIVE')
             returning id
             """,
             UUID.class);
@@ -197,7 +197,7 @@ class InterviewRoadmapApplicationTest {
         jdbcTemplate.queryForObject(
             """
             insert into app_user (email, display_name, status)
-            values ('second-learner@example.com', 'Second learner', 'PENDING')
+            values ('second-learner@example.com', 'Second learner', 'ACTIVE')
             returning id
             """,
             UUID.class);

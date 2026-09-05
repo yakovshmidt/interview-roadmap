@@ -6,6 +6,7 @@ import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.ExternalIdentityEntity;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
+import com.interviewroadmap.identity.model.entity.UserRole;
 import com.interviewroadmap.identity.model.entity.UserRoleEntity;
 import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
@@ -48,9 +49,9 @@ public class UserRegistrationService {
   }
 
   @Transactional
-  public AuthenticatedUser registerPendingUser(GoogleIdentity identity, Instant authenticatedAt) {
+  public AuthenticatedUser registerUser(GoogleIdentity identity, Instant authenticatedAt) {
     AppUserEntity user =
-        AppUserEntity.pending(
+        AppUserEntity.active(
             identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt);
     saveUserAndIdentity(user, identity);
     roleRepository.save(UserRoleEntity.user(user.persistedId()));
@@ -72,12 +73,13 @@ public class UserRegistrationService {
   }
 
   @Transactional
-  public void promotePendingAdministratorIfEligible(AppUserEntity user, String verifiedEmail) {
-    if (user.status() != AppUserStatus.PENDING || !isAdministratorEmail(verifiedEmail)) {
+  public void promoteAdministratorIfEligible(AppUserEntity user, String verifiedEmail) {
+    if (user.status() != AppUserStatus.ACTIVE
+        || !isAdministratorEmail(verifiedEmail)
+        || roleRepository.existsByUserIdAndRole(user.persistedId(), UserRole.ADMIN)) {
       return;
     }
     roleRepository.save(UserRoleEntity.administrator(user.persistedId()));
-    user.activate();
     adminAuditLogRepository.save(AdminAuditLogEntity.administratorPromoted(user));
   }
 

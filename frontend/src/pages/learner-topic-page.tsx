@@ -42,12 +42,7 @@ export function LearnerTopicPage() {
     return <Navigate replace to="/login" />;
   }
   if (sessionQuery.data.status !== 'ACTIVE') {
-    return (
-      <Navigate
-        replace
-        to={sessionQuery.data.status === 'PENDING' ? '/pending' : '/access-unavailable'}
-      />
-    );
+    return <Navigate replace to="/access-unavailable" />;
   }
   if (trackKey !== 'algorithms' || topicKey === undefined) {
     return <NotFoundPage />;
