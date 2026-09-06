@@ -42,7 +42,7 @@ refactor(identity): use grants as curriculum access
 - Grant or revoke a complete track.
 - Preserve CSRF, audit, retry, loading, and error behavior.
 
-### Current — Move learner progress to the backend
+### Completed — Move learner progress to the backend
 
 ```text
 feat(progress): persist topic checkpoint completion
