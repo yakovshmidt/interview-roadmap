@@ -9,12 +9,7 @@ import { useAuthSession } from './features/auth/auth-session';
 import { LearnerTracksApiError, useLearnerTracks } from './features/catalog/learner-tracks';
 import { type TopicSummary, type TrackSummary } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
-import {
-  arraysAndListsArticleId,
-  getManualTopicCompletionCheckpointId,
-  getTopicCompletionCheckpointId,
-} from './features/progress/topic-checkpoints';
-import { useLocalProgress } from './features/progress/use-local-progress';
+import { useTopicProgress } from './features/progress/use-topic-progress';
 
 export function App() {
   useDocumentTitle('Preparation Track | Blueprint');
@@ -81,7 +76,7 @@ function LearnerRoadmap({ userId }: { readonly userId: string }) {
     );
   }
 
-  return <GrantedRoadmap tracks={tracksQuery.data} />;
+  return <GrantedRoadmap tracks={tracksQuery.data} userId={userId} />;
 }
 
 function RoadmapLoading({ copy }: { readonly copy: string }) {
@@ -118,9 +113,13 @@ function PageHeading({ children, id }: { readonly children: ReactNode; readonly 
   );
 }
 
-function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }) {
-  const { completedIds, setCompleted } = useLocalProgress();
-
+function GrantedRoadmap({
+  tracks,
+  userId,
+}: {
+  readonly tracks: readonly TrackSummary[];
+  readonly userId: string;
+}) {
   return (
     <>
       <SiteHeader />
@@ -157,19 +156,14 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
                   </li>
                 </ul>
               ) : (
-                <TopicTree
-                  trackKey={track.key}
-                  topics={track.topics}
-                  completedIds={completedIds}
-                  setCompleted={setCompleted}
-                />
+                <TopicTree trackKey={track.key} topics={track.topics} userId={userId} />
               )}
             </section>
           ))}
         </section>
       </main>
       <footer>
-        <p>Local prototype · progress stays in this browser</p>
+        <p>Your progress is saved to your Blueprint account</p>
       </footer>
     </>
   );
@@ -178,15 +172,13 @@ function GrantedRoadmap({ tracks }: { readonly tracks: readonly TrackSummary[] }
 function TopicTree({
   trackKey,
   topics,
-  completedIds,
-  setCompleted,
+  userId,
   nested = false,
   depth = 0,
 }: {
   readonly trackKey: string;
   readonly topics: readonly TopicSummary[];
-  readonly completedIds: ReadonlySet<string>;
-  readonly setCompleted: (id: string, completed: boolean) => void;
+  readonly userId: string;
   readonly nested?: boolean;
   readonly depth?: number;
 }) {
@@ -204,8 +196,7 @@ function TopicTree({
               <TopicTree
                 trackKey={trackKey}
                 topics={topic.children}
-                completedIds={completedIds}
-                setCompleted={setCompleted}
+                userId={userId}
                 nested
                 depth={depth + 1}
               />
@@ -214,23 +205,8 @@ function TopicTree({
         }
 
         const hasReader = trackKey === 'algorithms' && hasTopicReader(topic.key);
-        const articleId = getAlgorithmTopicArticleId(topic.key);
-        const checkpointId = hasReader
-          ? getTopicCompletionCheckpointId(articleId)
-          : `topic-${trackKey}-${topic.key}`;
         return hasReader ? (
-          <ChecklistItem
-            key={topic.key}
-            id={checkpointId}
-            title={topic.title}
-            description={topic.summary}
-            path={`/learn/${trackKey}/topics/${topic.key}`}
-            checked={completedIds.has(checkpointId)}
-            onCheckedChange={(id, completed) => {
-              setCompleted(id, completed);
-              setCompleted(getManualTopicCompletionCheckpointId(articleId), true);
-            }}
-          />
+          <RoadmapMaterial key={topic.key} trackKey={trackKey} topic={topic} userId={userId} />
         ) : (
           <li className="timeline-item upcoming-item" key={topic.key}>
             <span className="timeline-placeholder" aria-hidden="true" />
@@ -245,6 +221,36 @@ function TopicTree({
   );
 }
 
-function getAlgorithmTopicArticleId(topicKey: string): string {
-  return topicKey === 'arrays-and-lists' ? arraysAndListsArticleId : `material-${topicKey}`;
+function RoadmapMaterial({
+  trackKey,
+  topic,
+  userId,
+}: {
+  readonly trackKey: string;
+  readonly topic: TopicSummary;
+  readonly userId: string;
+}) {
+  const progress = useTopicProgress({ kind: 'learner', userId }, trackKey, topic.key);
+  const completed =
+    progress.requiredIds.length > 0 &&
+    progress.requiredIds.every((checkpointKey) => progress.completedIds.has(checkpointKey));
+
+  return (
+    <ChecklistItem
+      id={`topic-${trackKey}-${topic.key}`}
+      title={topic.title}
+      description={topic.summary}
+      path={`/learn/${trackKey}/topics/${topic.key}`}
+      checked={completed}
+      disabled={progress.isPending || progress.isLoadError}
+      statusMessage={progress.isPending ? 'Loading progress…' : undefined}
+      errorMessage={
+        progress.isError ? `${topic.title} progress could not be loaded or saved.` : undefined
+      }
+      onErrorRetry={progress.isLoadError ? progress.retry : undefined}
+      onCheckedChange={(_id, checked) => {
+        progress.setTopicCompleted(checked);
+      }}
+    />
+  );
 }

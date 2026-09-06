@@ -615,6 +615,11 @@ input[type='checkbox']:focus-visible {
   outline-offset: 3px;
 }
 
+input[type='checkbox']:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
 .checklist-copy,
 .practice-copy {
   min-width: 0;
@@ -654,6 +659,41 @@ input[type='checkbox']:focus-visible {
   color: var(--success);
   font-size: 0.76rem;
   font-weight: 650;
+}
+
+.material-progress-error,
+.material-progress-status {
+  margin: 4px 0 0 44px;
+  font-size: 0.76rem;
+}
+
+.material-progress-error {
+  color: #a33a2b;
+}
+
+.material-progress-error button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-left: 8px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.material-progress-status {
+  color: var(--muted);
+}
+
+.progress-save-error {
+  margin: 8px 0 0;
+  color: #a33a2b;
+  font-size: 0.82rem;
 }
 
 .item-title,

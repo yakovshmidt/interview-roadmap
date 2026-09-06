@@ -21,6 +21,15 @@ type CsrfToken = {
   readonly headerName: string;
 };
 
+export class AuthApiError extends Error {
+  constructor(
+    readonly status: number,
+    action: string,
+  ) {
+    super(`${action} failed with ${String(status)}`);
+  }
+}
+
 const anonymousSession: AuthSession = {
   authenticated: false,
   userId: null,
@@ -89,7 +98,7 @@ async function fetchSession(): Promise<AuthSession> {
 export async function fetchCsrfToken(): Promise<CsrfToken> {
   const response = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
   if (!response.ok) {
-    throw new Error(`CSRF request failed with ${String(response.status)}`);
+    throw new AuthApiError(response.status, 'CSRF request');
   }
   return parseCsrfToken(await response.json());
 }
@@ -122,6 +131,7 @@ export function useLogout() {
       queryClient.removeQueries({ queryKey: ['admin'] });
       queryClient.removeQueries({ queryKey: ['tracks', 'mine'] });
       queryClient.removeQueries({ queryKey: ['learner-content'] });
+      queryClient.removeQueries({ queryKey: ['topic-progress'] });
       queryClient.setQueryData(['session'], anonymousSession);
     },
   });

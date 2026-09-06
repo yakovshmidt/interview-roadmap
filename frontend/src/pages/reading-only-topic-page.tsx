@@ -19,12 +19,10 @@ import {
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
 import {
-  getManualTopicCompletionCheckpointId,
   getScopedTopicCheckpointId,
-  getTopicCompletionCheckpointId,
   getTopicCheckpointSets,
 } from '../features/progress/topic-checkpoints';
-import { useLocalProgress } from '../features/progress/use-local-progress';
+import { useTopicProgress } from '../features/progress/use-topic-progress';
 import { NotFoundPage } from './not-found-page';
 
 const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
@@ -56,58 +54,43 @@ function ReadingOnlyTopic({
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
   const stateHeadingRef = useRef<HTMLHeadingElement>(null);
   const contentQuery = useTopicContent(contentAccess, material.trackKey, material.topicKey);
-  const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
-  const toItemCheckpointId = (itemId: string) => getScopedTopicCheckpointId(material.id, itemId);
+  const progress = useTopicProgress(contentAccess, material.trackKey, material.topicKey);
+  const articleCheckpointKey = contentQuery.data?.article.checkpointKey ?? material.id;
+  const toItemCheckpointId = (itemId: string) =>
+    contentAccess.kind === 'preview'
+      ? getScopedTopicCheckpointId(articleCheckpointKey, itemId)
+      : itemId;
   const topicCheckpoints =
     contentQuery.data === undefined
       ? { all: [], required: [], optional: [] }
-      : getTopicCheckpointSets(contentQuery.data, material.id, toItemCheckpointId);
-  const requiredCompletedCount = countCompleted(completedIds, topicCheckpoints.required);
+      : getTopicCheckpointSets(contentQuery.data, articleCheckpointKey, toItemCheckpointId);
+  const { completedIds, setCompleted, clearCompleted } = progress;
+  const requiredCheckpointIds =
+    contentAccess.kind === 'learner' ? progress.requiredIds : topicCheckpoints.required;
+  const requiredCompletedCount = countCompleted(completedIds, requiredCheckpointIds);
   const optionalCompletedCount = countCompleted(completedIds, topicCheckpoints.optional);
   const topicCompletedCount = countCompleted(completedIds, topicCheckpoints.all);
-  const topicCompletionCheckpointId = getTopicCompletionCheckpointId(material.id);
-  const manualTopicCompletionCheckpointId = getManualTopicCompletionCheckpointId(material.id);
-  const hasManualTopicCompletion = completedIds.has(manualTopicCompletionCheckpointId);
-  const hasTopicProgress =
-    topicCompletedCount > 0 ||
-    completedIds.has(topicCompletionCheckpointId) ||
-    hasManualTopicCompletion;
-  const isTopicComplete =
-    topicCheckpoints.required.length > 0 &&
-    requiredCompletedCount === topicCheckpoints.required.length;
+  const hasTopicProgress = topicCompletedCount > 0;
   const progressPercent = calculateProgressPercent(
     requiredCompletedCount,
-    topicCheckpoints.required.length,
+    requiredCheckpointIds.length,
   );
 
   useEffect(() => {
-    if (contentQuery.data !== undefined) {
+    if (contentQuery.data !== undefined && !progress.isPending) {
       window.requestAnimationFrame(() => {
         pageHeadingRef.current?.focus();
       });
     }
-  }, [contentQuery.data]);
+  }, [contentQuery.data, progress.isPending]);
 
   useEffect(() => {
-    if (contentQuery.isError) {
+    if (contentQuery.isError || progress.isLoadError) {
       window.requestAnimationFrame(() => stateHeadingRef.current?.focus());
     }
-  }, [contentQuery.isError]);
+  }, [contentQuery.isError, progress.isLoadError]);
 
-  useEffect(() => {
-    if (contentQuery.data !== undefined && !hasManualTopicCompletion) {
-      setCompleted(topicCompletionCheckpointId, isTopicComplete);
-    }
-  }, [
-    contentQuery.data,
-    hasManualTopicCompletion,
-    isTopicComplete,
-    manualTopicCompletionCheckpointId,
-    setCompleted,
-    topicCompletionCheckpointId,
-  ]);
-
-  if (contentQuery.isPending) {
+  if (contentQuery.isPending || progress.isPending) {
     return (
       <main className="content-state" aria-busy="true">
         <h1 ref={stateHeadingRef} tabIndex={-1}>
@@ -118,7 +101,7 @@ function ReadingOnlyTopic({
     );
   }
 
-  if (contentQuery.isError) {
+  if (contentQuery.isError || progress.isLoadError) {
     const inaccessible =
       contentAccess.kind === 'learner' &&
       contentQuery.error instanceof TopicContentApiError &&
@@ -136,7 +119,13 @@ function ReadingOnlyTopic({
         {inaccessible ? (
           <Link to="/roadmap">Return to your roadmap</Link>
         ) : (
-          <button type="button" onClick={() => void contentQuery.refetch()}>
+          <button
+            type="button"
+            onClick={() => {
+              void contentQuery.refetch();
+              progress.retry();
+            }}
+          >
             Try again
           </button>
         )}
@@ -158,15 +147,11 @@ function ReadingOnlyTopic({
   ];
   const resetProgress = () => {
     const prompt = hasStructuredChecklists
-      ? `Reset ${content.article.title} progress on this device?`
-      : 'Reset this article progress on this device?';
+      ? `Reset ${content.article.title} progress?`
+      : 'Reset this article progress?';
 
     if (window.confirm(prompt)) {
-      clearCompleted([
-        ...topicCheckpoints.all,
-        topicCompletionCheckpointId,
-        manualTopicCompletionCheckpointId,
-      ]);
+      clearCompleted(topicCheckpoints.all);
     }
   };
 
@@ -202,7 +187,7 @@ function ReadingOnlyTopic({
                   <span aria-hidden="true"> · </span>
                   {hasStructuredChecklists ? (
                     <>
-                      {requiredCompletedCount}/{topicCheckpoints.required.length} required
+                      {requiredCompletedCount}/{requiredCheckpointIds.length} required
                       {topicCheckpoints.optional.length > 0 ? (
                         <>
                           <span aria-hidden="true"> · </span>
@@ -229,11 +214,16 @@ function ReadingOnlyTopic({
             </div>
             <progress
               value={requiredCompletedCount}
-              max={topicCheckpoints.required.length}
+              max={requiredCheckpointIds.length}
               aria-label={`${material.title} ${hasStructuredChecklists ? 'topic' : 'article'} progress`}
             >
               {progressPercent}%
             </progress>
+            {progress.hasSaveError ? (
+              <p className="progress-save-error" role="alert">
+                Progress could not be saved. Try the checkbox again.
+              </p>
+            ) : null}
           </section>
         </header>
 
@@ -244,14 +234,14 @@ function ReadingOnlyTopic({
         </article>
 
         <section className="theory-completion" aria-labelledby="article-completion-title">
-          <label htmlFor={material.id}>
+          <label htmlFor={articleCheckpointKey}>
             <input
-              id={material.id}
+              id={articleCheckpointKey}
               type="checkbox"
-              checked={completedIds.has(material.id)}
+              checked={completedIds.has(articleCheckpointKey)}
               aria-labelledby="article-completion-title"
               onChange={(event) => {
-                setCompleted(material.id, event.target.checked);
+                setCompleted(articleCheckpointKey, event.target.checked);
               }}
             />
             <span>

@@ -30,7 +30,7 @@ add to the current product, not by a delivery commitment.
 - [x] Replace the initial approval flow with grant-only curriculum access.
 - [x] Decide to persist completed topic checkpoints on the server.
 - [x] Add authenticated progress endpoints with access and authored-checkpoint validation.
-- [ ] Replace browser-only completion with the progress API.
+- [x] Replace browser-only learner completion with the progress API; keep local storage only for public previews.
 - [ ] Add basic learner and administrator audit trails for access changes.
 - [ ] Change catalog and identity folders to gradle submodules
 
