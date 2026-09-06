@@ -306,7 +306,7 @@ describe('Interview Roadmap routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: /focused Slack groups for practical career growth/i,
+        name: /a focused community for practical career growth/i,
       }),
     ).toBeInTheDocument();
     expect(

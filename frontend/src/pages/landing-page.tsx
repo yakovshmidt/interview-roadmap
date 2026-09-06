@@ -36,7 +36,7 @@ export function LandingPage() {
         <div className="landing-community">
           <section aria-labelledby="community-title">
             <p className="article-kicker">Inside Blueprint</p>
-            <h2 id="community-title">Focused Slack groups for practical career growth.</h2>
+            <h2 id="community-title">A focused community for practical career growth.</h2>
             <p className="landing-community-intro">
               Blueprint brings together carefully selected IT professionals with clear goals for the
               next stage of their careers. It is a place to exchange useful experience, find people
