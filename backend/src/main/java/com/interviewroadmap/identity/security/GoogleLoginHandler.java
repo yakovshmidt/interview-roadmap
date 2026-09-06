@@ -6,15 +6,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 
 public final class GoogleLoginHandler
     implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
+
+  private static final Logger LOGGER = LoggerFactory.getLogger(GoogleLoginHandler.class);
 
   private final URI frontendBaseUrl;
 
@@ -42,6 +47,11 @@ public final class GoogleLoginHandler
   @Override
   public void onAuthenticationFailure(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) {
+    String errorCode =
+        exception instanceof OAuth2AuthenticationException oauthException
+            ? oauthException.getError().getErrorCode()
+            : "authentication_failure";
+    LOGGER.warn("Google sign-in failed with OAuth error code: {}", errorCode);
     redirect(response, "/login-error");
   }
 
