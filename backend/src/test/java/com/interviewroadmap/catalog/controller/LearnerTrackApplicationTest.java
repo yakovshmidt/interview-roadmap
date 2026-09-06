@@ -98,18 +98,18 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.tracks[0].topics.length()").value(2))
         .andExpect(jsonPath("$.tracks[0].topics[0].key").value("foundations"))
         .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
-        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(3))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(4))
         .andExpect(
             jsonPath("$.tracks[0].topics[0].children[0].key").value("leetcode-problem-solving"))
         .andExpect(jsonPath("$.tracks[0].topics[0].children[1].key").value("time-complexity"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[3].key").value("coding-mocks"))
         .andExpect(jsonPath("$.tracks[0].topics[1].key").value("data-structures-and-algorithms"))
         .andExpect(jsonPath("$.tracks[0].topics[1].kind").value("SECTION"))
-        .andExpect(jsonPath("$.tracks[0].topics[1].children.length()").value(11))
+        .andExpect(jsonPath("$.tracks[0].topics[1].children.length()").value(10))
         .andExpect(
             jsonPath(
                 "$.tracks[0].topics[1].children[*].key",
                 contains(
-                    "coding-mocks",
                     "arrays-and-lists",
                     "map",
                     "stack-and-queue",
