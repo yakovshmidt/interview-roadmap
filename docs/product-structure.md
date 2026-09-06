@@ -68,8 +68,8 @@ reviewed topic exists.
 ## Public landing and learner roadmap
 
 The public home remains a restrained Blueprint community landing. It explains who the community is
-for, summarizes its focused Slack groups, answers common questions, and links directly to the
-external application form. Login remains available in the header. `/roadmap` contains:
+for, summarizes its professional groups and activities, answers common questions, and links directly
+to the external application form. Login remains available in the header. `/roadmap` contains:
 
 1. Short roadmap introduction and progress summary.
 2. Granted tracks in global `position` order.
