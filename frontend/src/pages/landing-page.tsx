@@ -36,11 +36,11 @@ export function LandingPage() {
         <div className="landing-community">
           <section aria-labelledby="community-title">
             <p className="article-kicker">Inside Blueprint</p>
-            <h2 id="community-title">A focused community built around professional growth.</h2>
+            <h2 id="community-title">Focused Slack groups for practical career growth.</h2>
             <p className="landing-community-intro">
               Blueprint brings together carefully selected IT professionals with clear goals for the
-              next stage of their careers. Conversations happen in focused Slack groups, so it is
-              easy to find relevant people and practical support.
+              next stage of their careers. It is a place to exchange useful experience, find people
+              who understand your situation, and get support when you are unsure where to ask.
             </p>
 
             <ul className="community-groups">
@@ -62,6 +62,14 @@ export function LandingPage() {
           <section className="community-faq" aria-labelledby="faq-title">
             <h2 id="faq-title">Frequently asked questions</h2>
             <details>
+              <summary>Does it cost anything to join?</summary>
+              <p>
+                No. Membership in the Blueprint community is completely free. Submit the short
+                application form, and if the community is a good fit for you, you will be invited to
+                join.
+              </p>
+            </details>
+            <details>
               <summary>Who is Blueprint for?</summary>
               <p>
                 IT professionals who have a clear growth goal, value thoughtful conversations, and
@@ -71,22 +79,27 @@ export function LandingPage() {
             <details>
               <summary>What happens inside the community?</summary>
               <p>
-                Members meet in focused Slack groups for locations, specializations, interview
-                preparation, English practice, and other professional topics.
+                Members exchange insights about relocation, interview preparation, the job market,
+                English practice, and solving real career challenges. The community also hosts
+                occasional workshops and group sessions.
               </p>
             </details>
             <details>
               <summary>How do I join?</summary>
               <p>
-                Complete the short application form. Applications are reviewed to keep the community
-                useful and focused.
+                Complete the short application form. Each application is reviewed, and people who
+                match the community's purpose receive an invitation.
+              </p>
+            </details>
+            <details>
+              <summary>Who is welcome?</summary>
+              <p>
+                People of every nationality, gender, background, and appearance are welcome. We care
+                about your professional goals, respectful participation, and willingness to help
+                others grow.
               </p>
             </details>
           </section>
-
-          <a className="primary-link" href={communityApplicationUrl}>
-            Join the Community
-          </a>
         </div>
       </main>
     </>

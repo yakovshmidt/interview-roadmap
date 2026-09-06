@@ -306,7 +306,7 @@ describe('Interview Roadmap routes', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: /focused community built around professional growth/,
+        name: /focused Slack groups for practical career growth/i,
       }),
     ).toBeInTheDocument();
     expect(
@@ -315,10 +315,12 @@ describe('Interview Roadmap routes', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: 'Local connections' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Join the Community' })).toHaveLength(2);
-    for (const applicationLink of screen.getAllByRole('link', { name: 'Join the Community' })) {
-      expect(applicationLink).toHaveAttribute('href', 'https://forms.gle/RgAGoMB6h6xy8tnX6');
-    }
+    expect(screen.getByText('Does it cost anything to join?')).toBeInTheDocument();
+    expect(screen.getByText('Who is welcome?')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Join the Community' })).toHaveAttribute(
+      'href',
+      'https://forms.gle/RgAGoMB6h6xy8tnX6',
+    );
     expect(screen.queryByText('Arrays & Lists from API')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
     expect(screen.queryByText('Community applications coming soon')).not.toBeInTheDocument();
