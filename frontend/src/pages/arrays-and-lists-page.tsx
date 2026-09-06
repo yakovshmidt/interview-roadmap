@@ -21,11 +21,9 @@ import { useDocumentTitle } from '../features/navigation/use-document-title';
 import { calculateProgressPercent, countCompleted } from '../features/progress/progress';
 import {
   arraysAndListsArticleId,
-  getManualTopicCompletionCheckpointId,
-  getTopicCompletionCheckpointId,
   getTopicCheckpointSets,
 } from '../features/progress/topic-checkpoints';
-import { useLocalProgress } from '../features/progress/use-local-progress';
+import { useTopicProgress } from '../features/progress/use-topic-progress';
 
 const practiceSourceGroups = ['Easy', 'Medium', 'Hard'] as const;
 
@@ -42,30 +40,24 @@ export function ArraysAndListsPage({
   const stateHeadingRef = useRef<HTMLHeadingElement>(null);
   const [isCurriculumOpen, setCurriculumOpen] = useState(false);
   const contentQuery = useTopicContent(contentAccess, 'algorithms', 'arrays-and-lists');
+  const progress = useTopicProgress(contentAccess, 'algorithms', 'arrays-and-lists');
+  const articleCheckpointKey = contentQuery.data?.article.checkpointKey ?? arraysAndListsArticleId;
   const topicCheckpoints =
     contentQuery.data === undefined
       ? { all: [], required: [], optional: [] }
-      : getTopicCheckpointSets(contentQuery.data, arraysAndListsArticleId);
-  const { completedIds, setCompleted, clearCompleted } = useLocalProgress();
+      : getTopicCheckpointSets(contentQuery.data, articleCheckpointKey);
+  const { completedIds, setCompleted, clearCompleted } = progress;
 
-  const requiredCompletedCount = countCompleted(completedIds, topicCheckpoints.required);
+  const requiredCheckpointIds =
+    contentAccess.kind === 'learner' ? progress.requiredIds : topicCheckpoints.required;
+  const requiredCompletedCount = countCompleted(completedIds, requiredCheckpointIds);
   const optionalCompletedCount = countCompleted(completedIds, topicCheckpoints.optional);
   const topicCompletedCount = countCompleted(completedIds, topicCheckpoints.all);
   const topicProgressPercent = calculateProgressPercent(
     requiredCompletedCount,
-    topicCheckpoints.required.length,
+    requiredCheckpointIds.length,
   );
-  const topicCompletionCheckpointId = getTopicCompletionCheckpointId(arraysAndListsArticleId);
-  const manualTopicCompletionCheckpointId =
-    getManualTopicCompletionCheckpointId(arraysAndListsArticleId);
-  const hasManualTopicCompletion = completedIds.has(manualTopicCompletionCheckpointId);
-  const hasTopicProgress =
-    topicCompletedCount > 0 ||
-    completedIds.has(topicCompletionCheckpointId) ||
-    hasManualTopicCompletion;
-  const isTopicComplete =
-    topicCheckpoints.required.length > 0 &&
-    requiredCompletedCount === topicCheckpoints.required.length;
+  const hasTopicProgress = topicCompletedCount > 0;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -105,45 +97,28 @@ export function ArraysAndListsPage({
   };
 
   const resetTopicProgress = () => {
-    const confirmed = window.confirm('Reset Arrays & Lists progress on this device?');
+    const confirmed = window.confirm('Reset Arrays & Lists progress?');
 
     if (confirmed) {
-      clearCompleted([
-        ...topicCheckpoints.all,
-        topicCompletionCheckpointId,
-        manualTopicCompletionCheckpointId,
-      ]);
+      clearCompleted(topicCheckpoints.all);
     }
   };
 
   useEffect(() => {
-    if (contentQuery.data !== undefined) {
+    if (contentQuery.data !== undefined && !progress.isPending) {
       window.requestAnimationFrame(() => {
         pageHeadingRef.current?.focus();
       });
     }
-  }, [contentQuery.data]);
+  }, [contentQuery.data, progress.isPending]);
 
   useEffect(() => {
-    if (contentQuery.isError) {
+    if (contentQuery.isError || progress.isLoadError) {
       window.requestAnimationFrame(() => stateHeadingRef.current?.focus());
     }
-  }, [contentQuery.isError]);
+  }, [contentQuery.isError, progress.isLoadError]);
 
-  useEffect(() => {
-    if (contentQuery.data !== undefined && !hasManualTopicCompletion) {
-      setCompleted(topicCompletionCheckpointId, isTopicComplete);
-    }
-  }, [
-    contentQuery.data,
-    hasManualTopicCompletion,
-    isTopicComplete,
-    manualTopicCompletionCheckpointId,
-    setCompleted,
-    topicCompletionCheckpointId,
-  ]);
-
-  if (contentQuery.isPending) {
+  if (contentQuery.isPending || progress.isPending) {
     return (
       <main className="content-state" aria-busy="true">
         <h1 ref={stateHeadingRef} tabIndex={-1}>
@@ -154,7 +129,7 @@ export function ArraysAndListsPage({
     );
   }
 
-  if (contentQuery.isError) {
+  if (contentQuery.isError || progress.isLoadError) {
     const inaccessible =
       contentAccess.kind === 'learner' &&
       contentQuery.error instanceof TopicContentApiError &&
@@ -172,7 +147,13 @@ export function ArraysAndListsPage({
         {inaccessible ? (
           <Link to="/roadmap">Return to your roadmap</Link>
         ) : (
-          <button type="button" onClick={() => void contentQuery.refetch()}>
+          <button
+            type="button"
+            onClick={() => {
+              void contentQuery.refetch();
+              progress.retry();
+            }}
+          >
             Try again
           </button>
         )}
@@ -247,7 +228,7 @@ export function ArraysAndListsPage({
                   <p className="topic-progress-status" aria-live="polite">
                     <strong>{topicProgressPercent}% complete</strong>
                     <span aria-hidden="true"> · </span>
-                    {requiredCompletedCount}/{topicCheckpoints.required.length} required
+                    {requiredCompletedCount}/{requiredCheckpointIds.length} required
                     {topicCheckpoints.optional.length > 0 ? (
                       <>
                         <span aria-hidden="true"> · </span>
@@ -267,11 +248,16 @@ export function ArraysAndListsPage({
               </div>
               <progress
                 value={requiredCompletedCount}
-                max={topicCheckpoints.required.length}
+                max={requiredCheckpointIds.length}
                 aria-label="Arrays and Lists topic progress"
               >
                 {topicProgressPercent}%
               </progress>
+              {progress.hasSaveError ? (
+                <p className="progress-save-error" role="alert">
+                  Progress could not be saved. Try the checkbox again.
+                </p>
+              ) : null}
             </section>
           </header>
 
@@ -286,14 +272,14 @@ export function ArraysAndListsPage({
           </article>
 
           <section className="theory-completion" aria-labelledby="theory-completion-title">
-            <label htmlFor={arraysAndListsArticleId}>
+            <label htmlFor={articleCheckpointKey}>
               <input
-                id={arraysAndListsArticleId}
+                id={articleCheckpointKey}
                 type="checkbox"
-                checked={completedIds.has(arraysAndListsArticleId)}
+                checked={completedIds.has(articleCheckpointKey)}
                 aria-labelledby="theory-completion-title"
                 onChange={(event) => {
-                  setCompleted(arraysAndListsArticleId, event.target.checked);
+                  setCompleted(articleCheckpointKey, event.target.checked);
                 }}
               />
               <span>

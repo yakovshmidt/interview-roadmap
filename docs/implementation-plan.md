@@ -50,7 +50,7 @@ feat(progress): persist topic checkpoint completion
 
 - [x] Add the PostgreSQL completion model and backend service.
 - [x] Add authenticated progress endpoints with topic-access and checkpoint validation.
-- [ ] Connect roadmap and reader checkboxes to the API, then remove browser-only storage.
+- [x] Connect authenticated roadmap and reader checkboxes to the API; retain browser storage only for local previews.
 
 ### PR 5 — Add hierarchical Algorithms foundations
 

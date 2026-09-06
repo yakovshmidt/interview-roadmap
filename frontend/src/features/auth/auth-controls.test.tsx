@@ -90,6 +90,10 @@ describe('authentication controls', () => {
       ['learner-content', '4d5ec96c-5c8e-4e2c-a985-646f40337921', 'algorithms', 'arrays-and-lists'],
       { article: { title: 'Private content' } },
     );
+    queryClient.setQueryData(
+      ['topic-progress', '4d5ec96c-5c8e-4e2c-a985-646f40337921', 'algorithms', 'arrays-and-lists'],
+      { completedCheckpointKeys: ['private-checkpoint'], requiredCheckpointKeys: [] },
+    );
     renderControls(queryClient);
 
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
@@ -106,6 +110,14 @@ describe('authentication controls', () => {
     expect(
       queryClient.getQueryData([
         'learner-content',
+        '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+        'algorithms',
+        'arrays-and-lists',
+      ]),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData([
+        'topic-progress',
         '4d5ec96c-5c8e-4e2c-a985-646f40337921',
         'algorithms',
         'arrays-and-lists',

@@ -131,5 +131,5 @@ The database primary key rejects simultaneous duplicate completion writes. The A
 rare race as `409`, allowing the client to reload the already-completed state without application
 locks or a database upsert.
 
-The frontend migration remains a separate delivery step. Until it lands, current checkboxes still
-use browser storage and do not synchronize with these endpoints.
+Authenticated roadmap and reader checkboxes synchronize through these endpoints. Public preview
+routes remain intentionally device-local because they have no learner identity.

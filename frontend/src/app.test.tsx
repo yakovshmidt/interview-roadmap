@@ -21,6 +21,7 @@ const activeSession = {
 
 const previewContent = {
   article: {
+    checkpointKey: 'material-array-list',
     title: 'Arrays & Lists',
     summary: 'A contract fixture returned by the local content API.',
     markdown: [
@@ -93,6 +94,7 @@ const previewContent = {
 
 const foundationPreviewContent = {
   article: {
+    checkpointKey: 'material-leetcode-problem-solving',
     title: 'How to Solve LeetCode Problems Effectively',
     summary: 'A repeatable problem-solving process.',
     markdown: [
@@ -113,6 +115,7 @@ const foundationPreviewContent = {
 
 const structuredTopicPreviewContent = {
   article: {
+    checkpointKey: 'material-map',
     title: 'Map',
     summary: 'Use key-value lookup in interview problems.',
     markdown: '## Map operations\n\nRead the map article.',
@@ -160,6 +163,37 @@ const structuredTopicPreviewContent = {
     },
   ],
 };
+
+const arraysRequiredCheckpointKeys = [
+  previewContent.article.checkpointKey,
+  ...previewContent.problems
+    .filter((problem) => problem.requirement === 'REQUIRED')
+    .map((problem) => problem.id),
+  ...previewContent.quiz.questions.map((question) => question.id),
+  ...previewContent.resources
+    .filter(
+      (resource) => resource.requirement === 'REQUIRED' && resource.completionPolicy === 'MANUAL',
+    )
+    .map((resource) => resource.id),
+];
+
+function topicProgress(
+  completedCheckpointKeys: readonly string[] = [],
+  requiredCheckpointKeys: readonly string[] = arraysRequiredCheckpointKeys,
+) {
+  return { completedCheckpointKeys, requiredCheckpointKeys };
+}
+
+function cacheTopicProgress(
+  topicKey = 'arrays-and-lists',
+  completedCheckpointKeys: readonly string[] = [],
+  requiredCheckpointKeys: readonly string[] = arraysRequiredCheckpointKeys,
+) {
+  queryClient.setQueryData(
+    ['topic-progress', activeSession.userId, 'algorithms', topicKey],
+    topicProgress(completedCheckpointKeys, requiredCheckpointKeys),
+  );
+}
 
 const publicTracks = {
   tracks: [
@@ -227,11 +261,13 @@ describe('Interview Roadmap routes', () => {
       vi.fn((input: string) =>
         Promise.resolve(
           jsonResponse(
-            input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
-              ? publicTracks
-              : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
-                ? foundationPreviewContent
-                : previewContent,
+            input.includes('/progress')
+              ? topicProgress()
+              : input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
+                ? publicTracks
+                : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
+                  ? foundationPreviewContent
+                  : previewContent,
           ),
         ),
       ),
@@ -327,9 +363,8 @@ describe('Interview Roadmap routes', () => {
     expect(window.localStorage.getItem(storageKey)).not.toContain('material-map:complete');
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Article reviewed' }));
-    await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toContain('material-map:complete');
-    });
+    expect(screen.getByText(/2\/2 required/)).toBeInTheDocument();
+    expect(window.localStorage.getItem(storageKey)).not.toContain('material-map:complete');
 
     const outline = screen.getByRole('navigation', { name: 'On this page' });
     fireEvent.click(within(outline).getByRole('link', { name: 'Extra materials' }));
@@ -427,8 +462,69 @@ describe('Interview Roadmap routes', () => {
     ).toBeChecked();
   });
 
-  it('keeps and resets a manually completed material topic from its reader', async () => {
+  it('disables a roadmap checkbox until failed progress is retried', async () => {
     grantAlgorithmsInTestSession();
+    let arraysProgressRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input.includes('/arrays-and-lists/progress')) {
+          arraysProgressRequests += 1;
+          return Promise.resolve(
+            arraysProgressRequests === 1 ? jsonResponse({}, 503) : jsonResponse(topicProgress()),
+          );
+        }
+        if (input.includes('/progress'))
+          return Promise.resolve(jsonResponse(topicProgress([], [])));
+        return Promise.resolve(jsonResponse(publicTracks));
+      }),
+    );
+
+    renderRoute('/roadmap');
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Arrays & Lists from API' });
+    await waitFor(() => {
+      expect(checkbox).toBeDisabled();
+    });
+    const alert = await screen.findByRole('alert');
+    fireEvent.click(
+      within(alert).getByRole('button', {
+        name: 'Try loading Arrays & Lists from API progress again',
+      }),
+    );
+    await waitFor(() => {
+      expect(checkbox).toBeEnabled();
+      expect(checkbox).toHaveFocus();
+    });
+    expect(arraysProgressRequests).toBe(2);
+  });
+
+  it('keeps and resets server-backed topic completion between roadmap and reader', async () => {
+    grantAlgorithmsInTestSession();
+    cacheTopicProgress();
+    let serverCompleted = false;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN' }));
+      }
+      if (input.endsWith('/progress/completion')) {
+        serverCompleted = init?.method === 'PUT';
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input.includes('/progress/checkpoints/')) {
+        if (init?.method === 'DELETE') serverCompleted = false;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input === '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists') {
+        return Promise.resolve(jsonResponse(previewContent));
+      }
+      if (input.endsWith('/progress')) {
+        const completed = serverCompleted ? arraysRequiredCheckpointKeys : [];
+        return Promise.resolve(jsonResponse(topicProgress(completed)));
+      }
+      return Promise.resolve(jsonResponse(publicTracks));
+    });
+    vi.stubGlobal('fetch', fetchMock);
     const { router } = renderRoute('/roadmap');
 
     const topicCheckbox = screen.getByRole('checkbox', { name: 'Arrays & Lists from API' });
@@ -436,11 +532,13 @@ describe('Interview Roadmap routes', () => {
 
     fireEvent.click(topicCheckbox);
 
-    expect(topicCheckbox).toBeChecked();
-    expect(window.localStorage.getItem(storageKey)).toContain('material-array-list:complete');
-    expect(window.localStorage.getItem(storageKey)).toContain(
-      'material-array-list:complete:manual',
-    );
+    await waitFor(() => {
+      expect(topicCheckbox).toBeChecked();
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists/progress/completion',
+        expect.objectContaining({ method: 'PUT' }),
+      );
+    });
     expect(
       screen.getByRole('link', { name: /Topic completed\. Arrays & Lists from API/ }),
     ).toBeInTheDocument();
@@ -467,7 +565,7 @@ describe('Interview Roadmap routes', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(resetButton);
     await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).not.toContain('material-array-list:complete');
+      expect(screen.getByRole('checkbox', { name: 'Theory reviewed' })).not.toBeChecked();
     });
 
     fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
@@ -475,6 +573,56 @@ describe('Interview Roadmap routes', () => {
       expect(router.state.location.pathname).toBe('/roadmap');
     });
     expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).not.toBeChecked();
+  });
+
+  it('waits for every reset request before reconciling a partial failure', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    cacheTopicProgress('arrays-and-lists', ['material-array-list', 'problem-fixture-1']);
+    queryClient.setQueryData(
+      ['learner-content', activeSession.userId, 'algorithms', 'arrays-and-lists'],
+      previewContent,
+    );
+    let resolveSlowDelete: ((response: Response) => void) | undefined;
+    let progressReads = 0;
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN' }));
+      }
+      if (input.endsWith('/checkpoints/material-array-list')) {
+        return Promise.resolve(jsonResponse({}, 503));
+      }
+      if (input.endsWith('/checkpoints/problem-fixture-1')) {
+        return new Promise<Response>((resolve) => {
+          resolveSlowDelete = resolve;
+        });
+      }
+      if (input.includes('/checkpoints/'))
+        return Promise.resolve(new Response(null, { status: 204 }));
+      if (input.endsWith('/progress')) {
+        progressReads += 1;
+        return Promise.resolve(
+          jsonResponse(topicProgress(['material-array-list', 'problem-fixture-1'])),
+        );
+      }
+      return Promise.resolve(jsonResponse(previewContent));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset topic' }));
+    await waitFor(() => {
+      expect(resolveSlowDelete).toBeDefined();
+    });
+    expect(progressReads).toBe(0);
+
+    resolveSlowDelete?.(new Response(null, { status: 204 }));
+    await waitFor(() => {
+      expect(progressReads).toBe(1);
+    });
+    expect(screen.getByRole('checkbox', { name: 'Theory reviewed' })).toBeChecked();
+    expect(screen.getByText('Progress could not be saved. Try the checkbox again.')).toBeVisible();
   });
 
   it('reveals an authored answer and updates topic progress', () => {
@@ -558,56 +706,6 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic not completed/,
     );
-  });
-
-  it('marks Arrays & Lists complete on the roadmap after every required checkpoint', async () => {
-    grantAlgorithmsInTestSession();
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify([
-        'material-array-list',
-        ...Array.from({ length: 16 }, (_, index) =>
-          index === 15 ? 'api-only-checkpoint' : `problem-fixture-${String(index + 1)}`,
-        ),
-        'quiz-fixture-1',
-        'quiz-fixture-2',
-        'quiz-fixture-3',
-        'quiz-fixture-4',
-        'resource-1',
-      ]),
-    );
-    const { router } = renderRoute('/algorithms/arrays-and-lists');
-
-    await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).toContain('material-array-list:complete');
-    });
-
-    fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/roadmap');
-    });
-    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
-      /Topic completed/,
-    );
-
-    fireEvent.click(screen.getByRole('link', { name: /Topic completed.*Arrays & Lists/ }));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/learn/algorithms/topics/arrays-and-lists');
-    });
-
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Theory reviewed' }));
-    await waitFor(() => {
-      expect(window.localStorage.getItem(storageKey)).not.toContain('material-array-list:complete');
-    });
-
-    fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/roadmap');
-    });
-    expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
-      /Topic not completed/,
-    );
-    expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).not.toBeChecked();
   });
 
   it('opens the curriculum dialog with unique labels and no duplicate page outline', () => {
@@ -764,6 +862,7 @@ describe('Interview Roadmap routes', () => {
         },
       ],
     };
+    cacheTopicProgress('arrays-and-lists', ['material-array-list'], ['material-array-list']);
     const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(learnerTracks)));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -887,6 +986,7 @@ describe('Interview Roadmap routes', () => {
   it('loads granted topic content from the protected learner API', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
+    cacheTopicProgress();
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(previewContent));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -903,9 +1003,120 @@ describe('Interview Roadmap routes', () => {
     );
   });
 
+  it('saves an authenticated reader checkpoint with CSRF protection', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    cacheTopicProgress();
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN' }));
+      }
+      if (input.includes('/progress/checkpoints/')) {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input.endsWith('/progress')) {
+        return Promise.resolve(jsonResponse(topicProgress(['material-array-list'])));
+      }
+      return Promise.resolve(jsonResponse(previewContent));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Theory reviewed' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists/progress/checkpoints/material-array-list',
+        {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-TOKEN': 'csrf-value' },
+        },
+      );
+    });
+  });
+
+  it('refreshes the session when a progress mutation cannot obtain CSRF', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    cacheTopicProgress();
+    const suspendedSession = { ...activeSession, status: 'SUSPENDED' };
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/auth/csrf') return Promise.resolve(jsonResponse({}, 401));
+      if (input === '/api/v1/auth/session') return Promise.resolve(jsonResponse(suspendedSession));
+      if (input.endsWith('/progress')) return Promise.resolve(jsonResponse(topicProgress()));
+      return Promise.resolve(jsonResponse(previewContent));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Theory reviewed' }));
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'This account cannot access the learning area.',
+      }),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
+      credentials: 'same-origin',
+    });
+  });
+
+  it('retries a progress-only load failure', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    let progressRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input.endsWith('/progress')) {
+          progressRequests += 1;
+          return Promise.resolve(
+            progressRequests === 1 ? jsonResponse({}, 503) : jsonResponse(topicProgress()),
+          );
+        }
+        return Promise.resolve(jsonResponse(previewContent));
+      }),
+    );
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+    const errorHeading = await screen.findByRole('heading', { name: 'Arrays & Lists unavailable' });
+    await waitFor(() => {
+      expect(errorHeading).toHaveFocus();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'Arrays & Lists' })).toBeInTheDocument();
+    expect(progressRequests).toBe(2);
+  });
+
+  it('refreshes the session when progress access becomes forbidden', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const suspendedSession = { ...activeSession, status: 'SUSPENDED' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/auth/session')
+          return Promise.resolve(jsonResponse(suspendedSession));
+        if (input.endsWith('/progress')) return Promise.resolve(jsonResponse({}, 403));
+        return Promise.resolve(jsonResponse(previewContent));
+      }),
+    );
+
+    renderRoute('/learn/algorithms/topics/arrays-and-lists');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'This account cannot access the learning area.',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('does not reuse protected topic content cached for another learner', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
+    cacheTopicProgress();
     queryClient.setQueryData(
       ['learner-content', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'algorithms', 'arrays-and-lists'],
       { ...previewContent, article: { ...previewContent.article, title: 'User A private topic' } },
@@ -955,10 +1166,15 @@ describe('Interview Roadmap routes', () => {
   it('retries protected topic content after a server failure', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse(previewContent));
+    cacheTopicProgress();
+    let contentRequests = 0;
+    const fetchMock = vi.fn((input: string) => {
+      if (input.endsWith('/progress')) return Promise.resolve(jsonResponse(topicProgress()));
+      contentRequests += 1;
+      return Promise.resolve(
+        contentRequests === 1 ? jsonResponse({}, 503) : jsonResponse(previewContent),
+      );
+    });
     vi.stubGlobal('fetch', fetchMock);
 
     renderRoute('/learn/algorithms/topics/arrays-and-lists');

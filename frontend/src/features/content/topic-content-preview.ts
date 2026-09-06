@@ -5,6 +5,7 @@ export type Requirement = 'REQUIRED' | 'RECOMMENDED' | 'OPTIONAL';
 
 export type TopicContentPreview = {
   readonly article: {
+    readonly checkpointKey: string;
     readonly title: string;
     readonly summary: string;
     readonly markdown: string;
@@ -61,6 +62,7 @@ function isRequirement(value: unknown): value is Requirement {
 function isArticle(value: unknown): value is TopicContentPreview['article'] {
   return (
     isRecord(value) &&
+    typeof value.checkpointKey === 'string' &&
     typeof value.title === 'string' &&
     typeof value.summary === 'string' &&
     typeof value.markdown === 'string'
