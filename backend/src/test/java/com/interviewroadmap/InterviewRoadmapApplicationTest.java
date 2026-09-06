@@ -101,15 +101,17 @@ class InterviewRoadmapApplicationTest {
           .isEqualTo(sha256ClassPathResource(seededResource.path()));
     }
     assertThat(
-            jdbcTemplate.queryForObject(
+            jdbcTemplate.queryForList(
                 """
-                select count(*)
+                select child.key
                 from topic child
                 join topic parent on parent.id = child.parent_topic_id
                 where parent.key = 'foundations'
+                order by child.position
                 """,
-                Integer.class))
-        .isEqualTo(3);
+                String.class))
+        .containsExactly(
+            "leetcode-problem-solving", "time-complexity", "space-complexity", "coding-mocks");
     assertThat(
             jdbcTemplate.queryForList(
                 """
@@ -121,7 +123,6 @@ class InterviewRoadmapApplicationTest {
                 """,
                 String.class))
         .containsExactly(
-            "coding-mocks",
             "arrays-and-lists",
             "map",
             "stack-and-queue",

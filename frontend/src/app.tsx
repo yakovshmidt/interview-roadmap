@@ -128,7 +128,10 @@ function GrantedRoadmap({
           <PageHeading id="page-title">
             Interview <span>Roadmap</span>
           </PageHeading>
-          <p className="hero-copy">Your granted interview preparation tracks</p>
+          <p className="hero-copy">
+            Follow your preparation path, complete each topic, and keep moving toward your next
+            interview.
+          </p>
         </section>
 
         <section className="roadmap" aria-label="Granted roadmap">

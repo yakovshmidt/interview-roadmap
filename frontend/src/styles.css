@@ -449,9 +449,19 @@ p {
 }
 
 .group-heading {
-  margin-bottom: 22px;
-  padding: 2px 0;
+  position: relative;
+  margin-bottom: 0;
+  padding: 2px 0 22px;
   text-align: left;
+}
+
+.group-heading::after {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 24px;
+  border-left: 2px solid var(--line);
+  content: '';
 }
 
 .group-heading h2 {
