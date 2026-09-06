@@ -31,6 +31,10 @@ function renderControls(
   };
 }
 
+async function openAccountMenu() {
+  fireEvent.click(await screen.findByLabelText('Account menu'));
+}
+
 describe('authentication controls', () => {
   afterEach(() => {
     cleanup();
@@ -96,7 +100,9 @@ describe('authentication controls', () => {
     );
     renderControls(queryClient);
 
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
+    await openAccountMenu();
+    expect(screen.getByRole('link', { name: 'My account' })).toHaveAttribute('href', '/account');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
     expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
@@ -165,7 +171,8 @@ describe('authentication controls', () => {
       'href',
       '/roadmap',
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await openAccountMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed. Try again.');
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
@@ -186,7 +193,8 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
+    await openAccountMenu();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
     expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
   });
@@ -262,7 +270,8 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeEnabled();
+    await openAccountMenu();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
     expect(screen.queryByText('Account active')).not.toBeInTheDocument();
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: 'Preparation Track' })).not.toBeInTheDocument();

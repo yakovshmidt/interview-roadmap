@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { App } from '../app';
 import { AccessUnavailablePage } from '../pages/access-unavailable-page';
+import { AccountPage } from '../pages/account-page';
 import { AdminUsersPage } from '../pages/admin-users-page';
 import { ArraysAndListsPage } from '../pages/arrays-and-lists-page';
 import { LoginErrorPage } from '../pages/login-error-page';
@@ -21,6 +22,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'login', Component: LoginPage },
       { path: 'login-error', Component: LoginErrorPage },
       { path: 'access-unavailable', Component: AccessUnavailablePage },
+      { path: 'account', Component: AccountPage },
       { path: 'admin/users', Component: AdminUsersPage },
       { path: 'learn/:trackKey/topics/:topicKey', Component: LearnerTopicPage },
       { path: 'algorithms/arrays-and-lists', Component: ArraysAndListsPage },

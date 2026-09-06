@@ -11,35 +11,30 @@ export function LoginPage() {
         <section aria-labelledby="login-title">
           <p className="article-kicker">Interview Roadmap</p>
           <h1 id="login-title" tabIndex={-1}>
-            Login
+            Welcome back.
           </h1>
-          <p className="login-introduction">Choose how you want to continue.</p>
+          <p className="login-introduction">Sign in to continue to your Preparation Track.</p>
 
-          <div className="login-options">
-            <a className="login-option login-option-available" href="/oauth2/authorization/google">
-              <span>
-                <strong>Continue with Google</strong>
-                <span className="login-option-description">
-                  Use your Google account to sign in or register.
-                </span>
+          <section className="credentials-preview" aria-labelledby="credentials-title">
+            <h2 id="credentials-title">Email and password</h2>
+            <p>
+              Secure registration, password recovery, and Remember me will be added together in the
+              next authentication step.
+            </p>
+          </section>
+
+          <div className="login-divider" aria-hidden="true">
+            <span>or</span>
+          </div>
+
+          <div className="google-login">
+            <p>Use your existing Google account</p>
+            <a className="google-login-button" href="/oauth2/authorization/google">
+              <span className="google-mark" aria-hidden="true">
+                G
               </span>
-              <span aria-hidden="true">→</span>
+              <span>Continue with Google</span>
             </a>
-
-            <button
-              className="login-option login-option-unavailable"
-              type="button"
-              aria-label="Email and password (coming soon)"
-              disabled
-            >
-              <span>
-                <strong>Email and password</strong>
-                <span className="login-option-description">
-                  Register or sign in with your credentials.
-                </span>
-              </span>
-              <span className="login-coming-soon">Coming soon</span>
-            </button>
           </div>
         </section>
       </main>
