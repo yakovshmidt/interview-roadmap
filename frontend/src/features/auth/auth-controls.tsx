@@ -94,20 +94,30 @@ export function AuthControls() {
           Access suspended
         </Link>
       ) : null}
-      <button
-        className="header-action"
-        type="button"
-        aria-label={logoutMutation.isPending ? 'Signing out' : 'Sign out'}
-        disabled={logoutMutation.isPending}
-        onClick={signOut}
-      >
-        {logoutMutation.isPending ? 'Signing out…' : 'Sign out'}
-      </button>
-      {logoutMutation.isError ? (
-        <span className="auth-error" role="alert">
-          Sign out failed. Try again.
-        </span>
-      ) : null}
+      <details className="account-menu">
+        <summary aria-label="Account menu">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.25" />
+            <path d="M5.75 19c.65-3.1 2.73-4.75 6.25-4.75S17.6 15.9 18.25 19" />
+          </svg>
+        </summary>
+        <div className="account-menu-panel">
+          <Link to="/account">My account</Link>
+          <button
+            type="button"
+            aria-label={logoutMutation.isPending ? 'Signing out' : 'Sign out'}
+            disabled={logoutMutation.isPending}
+            onClick={signOut}
+          >
+            {logoutMutation.isPending ? 'Signing out…' : 'Sign out'}
+          </button>
+          {logoutMutation.isError ? (
+            <span className="auth-error" role="alert">
+              Sign out failed. Try again.
+            </span>
+          ) : null}
+        </div>
+      </details>
     </div>
   );
 }

@@ -21,15 +21,30 @@ describe('authentication status pages', () => {
     queryClient.clear();
   });
 
-  it('offers Google login and marks credentials as coming soon', () => {
+  it('offers compact Google login and explains the next credentials step', () => {
     renderRoute('/login');
 
-    expect(screen.getByRole('heading', { name: 'Login' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome back.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /continue with google/i })).toHaveAttribute(
       'href',
       '/oauth2/authorization/google',
     );
-    expect(screen.getByRole('button', { name: /email and password.*coming soon/i })).toBeDisabled();
+    expect(screen.getByRole('heading', { name: 'Email and password' })).toBeInTheDocument();
+    expect(screen.getByText(/password recovery, and Remember me/)).toBeInTheDocument();
+  });
+
+  it('shows the current sign-in method on the authenticated account page', () => {
+    queryClient.setQueryData(['session'], {
+      authenticated: true,
+      userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+      status: 'ACTIVE',
+      administrator: false,
+    });
+
+    renderRoute('/account');
+
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument();
+    expect(screen.getByText('Your account currently uses Google sign-in.')).toBeInTheDocument();
   });
 
   it('shows a retry-safe message when Google sign-in fails', () => {
