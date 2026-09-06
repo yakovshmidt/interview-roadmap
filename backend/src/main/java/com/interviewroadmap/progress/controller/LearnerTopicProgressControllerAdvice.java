@@ -2,6 +2,7 @@ package com.interviewroadmap.progress.controller;
 
 import com.interviewroadmap.catalog.validator.InvalidTopicContentLookupException;
 import com.interviewroadmap.progress.service.TopicProgressNotFoundException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -22,7 +23,7 @@ public class LearnerTopicProgressControllerAdvice {
         HttpStatus.NOT_FOUND, "TOPIC_PROGRESS_NOT_FOUND", "Topic progress was not found");
   }
 
-  @ExceptionHandler(DataIntegrityViolationException.class)
+  @ExceptionHandler({DataIntegrityViolationException.class, ConcurrencyFailureException.class})
   ProblemDetail conflict() {
     return problem(
         HttpStatus.CONFLICT,

@@ -256,6 +256,51 @@ paths:
           description: Active user session or valid CSRF token is missing
         '404':
           description: Topic or checkpoint is not accessible
+  /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/completion:
+    put:
+      operationId: completeTopic
+      summary: Mark every required topic checkpoint complete
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+      responses:
+        '204':
+          description: Every required checkpoint is complete
+        '400':
+          description: Invalid track key or topic key
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session or valid CSRF token is missing
+        '404':
+          description: Topic is not accessible
+        '409':
+          description: Progress changed concurrently
+    delete:
+      operationId: uncompleteTopic
+      summary: Mark every required topic checkpoint incomplete
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/TrackKey'
+        - $ref: '#/components/parameters/TopicKey'
+      responses:
+        '204':
+          description: Every required checkpoint is incomplete
+        '400':
+          description: Invalid track key or topic key
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session or valid CSRF token is missing
+        '404':
+          description: Topic is not accessible
+        '409':
+          description: Progress changed concurrently
   /api/v1/preview/tracks/{trackKey}/topics/{topicKey}:
     get:
       operationId: getTopicContentPreview
@@ -469,11 +514,17 @@ components:
           type: string
     TopicProgressResponse:
       type: object
-      required: [completedCheckpointKeys]
+      required: [completedCheckpointKeys, requiredCheckpointKeys]
       properties:
         completedCheckpointKeys:
           type: array
           uniqueItems: true
+          items:
+            type: string
+        requiredCheckpointKeys:
+          type: array
+          uniqueItems: true
+          minItems: 1
           items:
             type: string
     TopicProblemPreview:
