@@ -161,11 +161,124 @@ class InterviewRoadmapApplicationTest {
             "optimization-techniques:multidimensional-dynamic-programming",
             "interview-practice:coding-mocks");
 
+    assertThat(
+            jdbcTemplate.queryForList(
+                """
+                select section.key
+                from topic section
+                join track on track.id = section.track_id
+                where track.key = 'system-design'
+                  and section.parent_topic_id is null
+                order by section.position
+                """,
+                String.class))
+        .containsExactly(
+            "design-foundations",
+            "client-to-server",
+            "data-storage",
+            "scaling-data",
+            "caching-and-content-delivery",
+            "asynchronous-processing",
+            "distributed-system-patterns",
+            "reliability-and-resilience",
+            "observability-and-security",
+            "design-exercises");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from topic material
+                join track on track.id = material.track_id
+                where track.key = 'system-design'
+                  and material.kind = 'MATERIAL'
+                  and material.availability = 'COMING_SOON'
+                  and material.resource_path is null
+                  and material.resource_sha256 is null
+                """,
+                Integer.class))
+        .isEqualTo(64);
+    assertThat(
+            jdbcTemplate.queryForList(
+                """
+                select parent.key || ':' || child.key
+                from topic child
+                join topic parent on parent.id = child.parent_topic_id
+                join track on track.id = parent.track_id
+                where track.key = 'system-design'
+                order by parent.position, child.position
+                """,
+                String.class))
+        .containsExactly(
+            "design-foundations:system-design-interview-process",
+            "design-foundations:functional-requirements",
+            "design-foundations:non-functional-requirements",
+            "design-foundations:back-of-the-envelope-estimation",
+            "design-foundations:api-design",
+            "design-foundations:data-modeling",
+            "client-to-server:dns",
+            "client-to-server:network-protocols",
+            "client-to-server:persistent-connections-and-websockets",
+            "client-to-server:forward-and-reverse-proxies",
+            "client-to-server:api-gateway",
+            "client-to-server:load-balancing",
+            "client-to-server:service-discovery",
+            "data-storage:relational-databases",
+            "data-storage:nosql-databases",
+            "data-storage:indexes-and-query-patterns",
+            "data-storage:transactions-and-isolation-levels",
+            "data-storage:object-and-blob-storage",
+            "data-storage:choosing-the-right-storage",
+            "scaling-data:database-replication",
+            "scaling-data:partitioning-and-sharding",
+            "scaling-data:consistency-models",
+            "scaling-data:cap-theorem",
+            "scaling-data:consistent-hashing",
+            "scaling-data:distributed-id-generation",
+            "caching-and-content-delivery:caching-fundamentals",
+            "caching-and-content-delivery:cache-strategies",
+            "caching-and-content-delivery:cache-invalidation",
+            "caching-and-content-delivery:distributed-caches",
+            "caching-and-content-delivery:content-delivery-networks",
+            "asynchronous-processing:background-jobs",
+            "asynchronous-processing:message-queues",
+            "asynchronous-processing:publish-subscribe",
+            "asynchronous-processing:event-streaming",
+            "asynchronous-processing:delivery-guarantees",
+            "asynchronous-processing:idempotency",
+            "distributed-system-patterns:distributed-coordination",
+            "distributed-system-patterns:leader-election",
+            "distributed-system-patterns:distributed-locks",
+            "distributed-system-patterns:transactional-outbox",
+            "distributed-system-patterns:saga-pattern",
+            "distributed-system-patterns:rate-limiting",
+            "reliability-and-resilience:timeouts",
+            "reliability-and-resilience:retries-and-exponential-backoff",
+            "reliability-and-resilience:circuit-breakers",
+            "reliability-and-resilience:fault-isolation",
+            "reliability-and-resilience:health-checks-and-failover",
+            "reliability-and-resilience:disaster-recovery",
+            "reliability-and-resilience:multi-region-systems",
+            "observability-and-security:metrics-logs-and-traces",
+            "observability-and-security:monitoring-and-alerting",
+            "observability-and-security:sli-slo-and-sla",
+            "observability-and-security:capacity-planning-and-cost",
+            "observability-and-security:authentication-and-authorization",
+            "observability-and-security:encryption-and-secrets",
+            "observability-and-security:abuse-prevention",
+            "design-exercises:design-url-shortener",
+            "design-exercises:design-rate-limiter",
+            "design-exercises:design-notification-system",
+            "design-exercises:design-chat-application",
+            "design-exercises:design-news-feed",
+            "design-exercises:design-file-storage-system",
+            "design-exercises:design-search-and-autocomplete",
+            "design-exercises:design-video-streaming-platform");
+
     UUID trackId =
         jdbcTemplate.queryForObject(
             """
             insert into track (key, title, availability, position)
-            values ('test-algorithms', 'Test Algorithms', 'ACTIVE', 2)
+            values ('test-algorithms', 'Test Algorithms', 'ACTIVE', 200)
             returning id
             """,
             UUID.class);

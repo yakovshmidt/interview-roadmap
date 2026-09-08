@@ -80,7 +80,9 @@ class LearnerTrackApplicationTest {
     performList(administrator)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks[*].key", hasItem("algorithms")))
+        .andExpect(jsonPath("$.tracks[*].key", hasItem("system-design")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("admin-java")))
+        .andExpect(jsonPath("$..key", hasItem("system-design-interview-process")))
         .andExpect(jsonPath("$..key", hasItem("admin-java-core")));
   }
 
@@ -138,7 +140,7 @@ class LearnerTrackApplicationTest {
   @Test
   void returnsTheGrantedTrackWithActiveAndComingSoonTopics() throws Exception {
     AuthenticatedUser learner = createUser("java", AppUserStatus.ACTIVE);
-    UUID javaTrackId = createTrack("java-backend", "Java Backend", "ACTIVE", 2);
+    UUID javaTrackId = createTrack("java-backend", "Java Backend", "ACTIVE", 102);
     createTopic(javaTrackId, "spring", "Spring", "ACTIVE", 2);
     createTopic(javaTrackId, "java-core", "Java Core", "ACTIVE", 1);
     createTopic(javaTrackId, "jvm-internals", "JVM Internals", "COMING_SOON", 3);
@@ -157,9 +159,37 @@ class LearnerTrackApplicationTest {
   }
 
   @Test
+  void returnsTheGrantedSystemDesignOutlineAsComingSoon() throws Exception {
+    AuthenticatedUser learner = createUser("system-design", AppUserStatus.ACTIVE);
+    grant(learner.id(), trackId("system-design"), "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].key").value("system-design"))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(10))
+        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("design-foundations"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(6))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[0].children[0].key")
+                .value("system-design-interview-process"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[0].availability").value("COMING_SOON"))
+        .andExpect(jsonPath("$.tracks[0].topics[9].key").value("design-exercises"))
+        .andExpect(jsonPath("$.tracks[0].topics[9].children.length()").value(8))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[9].children[7].key")
+                .value("design-video-streaming-platform"));
+
+    performContent(learner, "system-design", "functional-requirements")
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
   void ignoresAnUnavailableGrantedTrack() throws Exception {
     AuthenticatedUser learner = createUser("unavailable", AppUserStatus.ACTIVE);
-    UUID trackId = createTrack("system-design", "System Design", "COMING_SOON", 3);
+    UUID trackId =
+        createTrack("unavailable-system-design", "Unavailable System Design", "COMING_SOON", 3);
     createTopic(trackId, "foundations", "Foundations", "ACTIVE", 1);
     grant(learner.id(), trackId, "ACTIVE");
 

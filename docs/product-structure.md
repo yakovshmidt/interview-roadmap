@@ -35,8 +35,9 @@ Preparation Track (visible with at least one track grant)
     └── CV
 ```
 
-Only Algorithms has curriculum content now. Other tracks can remain unavailable until their first
-reviewed topic exists.
+Only Algorithms has readable curriculum content now. System Design exposes its planned outline as
+`Coming soon`; other tracks remain unavailable until their first reviewed topic or approved outline
+exists.
 
 ## Main user states
 
@@ -53,13 +54,14 @@ reviewed topic exists.
 ### Learner with a track grant
 
 - Sees only tracks granted by an administrator.
-- Immediately sees all active topics in each granted track.
+- Immediately sees all active topics and disabled coming-soon topics in each granted track.
 - Reads the current topic content and uses its problems, resources, and optional quiz.
 - Keeps prototype completion state in the current browser.
 
 ### Administrator
 
-- Sees every active track and topic without requiring grants for their own account.
+- Sees every active track, its readable topics, and its coming-soon outline without requiring grants
+  for their own account.
 - Opens `Preparation Track` to preview the learner experience.
 - Reviews registered users.
 - Grants or revokes complete tracks.
@@ -164,6 +166,17 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 The roadmap shows reviewed materials as readable checklist items and uncovered topics as disabled
 `Coming soon` leaves. Coming-soon leaves have no reader link or completion control. Within each
 branch, an advanced pattern immediately follows the foundation it extends.
+
+## System Design order
+
+System Design follows ten dependency-ordered sections: Design Foundations, From Client to Server,
+Data Storage, Scaling Data, Caching and Content Delivery, Asynchronous Processing, Distributed
+System Patterns, Reliability and Resilience, Observability and Security, and Design Exercises. The
+complete topic outline and authoring rules live in `system-design-content-plan.md`.
+
+All System Design materials initially appear as disabled `Coming soon` leaves. The track is active
+so administrators can preview its complete outline and grant it to a learner; no topic opens until
+its reviewed resource bundle is promoted to `ACTIVE`.
 
 ## Access rules
 

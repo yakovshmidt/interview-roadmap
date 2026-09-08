@@ -124,7 +124,7 @@ flowchart TD
 2. Server-side sessions stored in PostgreSQL.
 3. Flyway plus Spring Data JPA with Hibernate schema validation only.
 4. `track` and `topic` are the curriculum domain terms and database table names.
-5. A track grant exposes every active topic in that track.
+5. A track grant exposes every active topic and disabled coming-soon topic metadata in that track.
 6. Each material topic points to one current classpath resource bundle; section topics organize the
    tree without owning content.
 7. PostgreSQL stores completed topic checkpoint facts; aggregate progress is derived.
