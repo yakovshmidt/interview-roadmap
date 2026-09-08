@@ -81,8 +81,10 @@ class LearnerTrackApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks[*].key", hasItem("algorithms")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("system-design")))
+        .andExpect(jsonPath("$.tracks[*].key", hasItem("behavioral")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("admin-java")))
         .andExpect(jsonPath("$..key", hasItem("system-design-interview-process")))
+        .andExpect(jsonPath("$..key", hasItem("tell-me-about-yourself")))
         .andExpect(jsonPath("$..key", hasItem("admin-java-core")));
   }
 
@@ -186,10 +188,36 @@ class LearnerTrackApplicationTest {
   }
 
   @Test
+  void returnsTheGrantedBehavioralOutlineAsComingSoon() throws Exception {
+    AuthenticatedUser learner = createUser("behavioral", AppUserStatus.ACTIVE);
+    grant(learner.id(), trackId("behavioral"), "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].key").value("behavioral"))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(3))
+        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("behavioral-foundations"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(6))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[0].children[0].key")
+                .value("behavioral-interview-fundamentals"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[0].availability").value("COMING_SOON"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("non-star-questions"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].children.length()").value(12))
+        .andExpect(jsonPath("$.tracks[0].topics[2].key").value("star-questions"))
+        .andExpect(jsonPath("$.tracks[0].topics[2].children.length()").value(23))
+        .andExpect(jsonPath("$.tracks[0].topics[2].children[22].key").value("ethical-ambiguity"));
+
+    performContent(learner, "behavioral", "what-star-means").andExpect(status().isNotFound());
+  }
+
+  @Test
   void ignoresAnUnavailableGrantedTrack() throws Exception {
     AuthenticatedUser learner = createUser("unavailable", AppUserStatus.ACTIVE);
     UUID trackId =
-        createTrack("unavailable-system-design", "Unavailable System Design", "COMING_SOON", 3);
+        createTrack("unavailable-system-design", "Unavailable System Design", "COMING_SOON", 103);
     createTopic(trackId, "foundations", "Foundations", "ACTIVE", 1);
     grant(learner.id(), trackId, "ACTIVE");
 

@@ -94,6 +94,13 @@ Granted tracks
   System Design
     Ten ordered sections
       Disabled coming-soon materials
+  Behavioral
+    Foundations
+      Disabled coming-soon preparation materials
+    Non-STAR
+      Disabled coming-soon question materials
+    STAR
+      Disabled coming-soon question materials
 ```
 
 An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic

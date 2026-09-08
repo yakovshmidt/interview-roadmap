@@ -62,9 +62,11 @@ These examples remain authoring references. They are not runtime releases or lea
 
 ### Preserved for later tracks
 
-The export also contains material for Java, behavioral interviews, CV/resume,
-system-design examples, and personal interview experiences. It remains source
-material for later tracks and is not silently mixed into Algorithms. In
+The export also contains material for Java, CV/resume, system-design examples, and personal
+interview experiences. Separate private behavioral-interview notes supplied on 2026-09-08 provide
+only the neutral question headings for the planned Behavioral outline; answers, employment stories,
+coaching feedback, and company notes remain outside the repository. All source material is kept out
+of Algorithms. In
 particular, the Java section already contains Garbage Collection and Concurrency
 drafts with images, while the `Strings` Algorithms page is currently only a
 placeholder and is not publishable yet.
