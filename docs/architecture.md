@@ -92,7 +92,8 @@ Track grant      Which interview tracks may this person access?
 Topic            What ordered subject and current content appear inside a track?
 ```
 
-Login does not grant a track. A track grant exposes all active topics inside that track; the
+Login does not grant a track. A track grant exposes all active topics and disabled coming-soon topic
+metadata inside that track; the
 `ADMIN` role bypasses grants so the owner can preview the complete learner experience.
 
 ## Primary flow

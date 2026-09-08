@@ -63,6 +63,7 @@ feat(catalog): organize topics as a tree
 - [x] Add parent-child topic relationships and ordered siblings.
 - [x] Put Foundations and its existing materials inside Algorithms.
 - [x] Render the hierarchy without changing the content bundle format.
+- [x] Organize reviewed Algorithms materials into a dependency-aware learning path.
 
 ## Later, only when needed
 

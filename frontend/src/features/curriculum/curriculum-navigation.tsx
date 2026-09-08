@@ -1,12 +1,22 @@
 import { Link } from 'react-router';
 
-import { learningMaterials, upcomingTopics } from '../../content/algorithms';
+import { learningMaterials } from '../../content/algorithms';
 
 type CurriculumNavigationProps = {
   readonly idPrefix: string;
 };
 
 const foundationMaterials = learningMaterials.filter(({ id }) => id !== 'material-array-list');
+
+const arraysStringsAndHashingTopics = [
+  { title: 'Arrays & Lists', availability: 'ACTIVE' },
+  { title: 'Map', availability: 'ACTIVE' },
+  { title: 'Strings', availability: 'COMING_SOON' },
+  { title: 'Two Pointers', availability: 'COMING_SOON' },
+  { title: 'Sliding Window', availability: 'COMING_SOON' },
+  { title: 'Prefix Sums', availability: 'COMING_SOON' },
+  { title: 'Binary Search', availability: 'COMING_SOON' },
+] as const;
 
 export function CurriculumNavigation({ idPrefix }: CurriculumNavigationProps) {
   const foundationsTitleId = `${idPrefix}-curriculum-foundations-title`;
@@ -31,16 +41,24 @@ export function CurriculumNavigation({ idPrefix }: CurriculumNavigationProps) {
       </section>
 
       <section aria-labelledby={structuresTitleId}>
-        <h2 id={structuresTitleId}>Core data structures</h2>
+        <h2 id={structuresTitleId}>Arrays, Strings and Hashing</h2>
         <ul>
-          <li className="curriculum-item is-current">
-            <span className="curriculum-node" aria-hidden="true" />
-            <span aria-current="page">Arrays &amp; Lists</span>
-          </li>
-          {upcomingTopics.slice(0, 6).map((topic) => (
-            <li className="curriculum-item is-upcoming" key={topic}>
+          {arraysStringsAndHashingTopics.map((topic) => (
+            <li
+              className={`curriculum-item${
+                topic.title === 'Arrays & Lists'
+                  ? ' is-current'
+                  : topic.availability === 'COMING_SOON'
+                    ? ' is-upcoming'
+                    : ''
+              }`}
+              key={topic.title}
+            >
               <span className="curriculum-node" aria-hidden="true" />
-              <span>{topic}</span>
+              <span aria-current={topic.title === 'Arrays & Lists' ? 'page' : undefined}>
+                {topic.title}
+                {topic.availability === 'COMING_SOON' ? ' — Coming soon' : ''}
+              </span>
             </li>
           ))}
         </ul>

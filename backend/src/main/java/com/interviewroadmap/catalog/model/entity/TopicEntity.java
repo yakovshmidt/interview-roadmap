@@ -87,6 +87,10 @@ public class TopicEntity {
     return kind;
   }
 
+  public TrackAvailability availability() {
+    return availability;
+  }
+
   public TopicContentReference contentReference() {
     return new TopicContentReference(
         track.key(),

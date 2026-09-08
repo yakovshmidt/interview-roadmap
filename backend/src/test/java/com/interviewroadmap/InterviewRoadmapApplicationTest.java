@@ -89,6 +89,7 @@ class InterviewRoadmapApplicationTest {
             join track on track.id = topic.track_id
             where track.key = 'algorithms'
               and topic.kind = 'MATERIAL'
+              and topic.resource_path is not null
             order by topic.position
             """,
             (resultSet, rowNumber) ->
@@ -110,30 +111,55 @@ class InterviewRoadmapApplicationTest {
                 order by child.position
                 """,
                 String.class))
-        .containsExactly(
-            "leetcode-problem-solving", "time-complexity", "space-complexity", "coding-mocks");
+        .containsExactly("leetcode-problem-solving", "time-complexity", "space-complexity");
     assertThat(
             jdbcTemplate.queryForList(
                 """
-                select child.key
+                select parent.key || ':' || child.key
                 from topic child
                 join topic parent on parent.id = child.parent_topic_id
-                where parent.key = 'data-structures-and-algorithms'
-                order by child.position
+                join track on track.id = parent.track_id
+                where track.key = 'algorithms'
+                  and parent.key <> 'foundations'
+                order by parent.position, child.position
                 """,
                 String.class))
         .containsExactly(
-            "arrays-and-lists",
-            "map",
-            "stack-and-queue",
-            "heap-priority-queue",
-            "trees",
-            "graphs",
-            "tries",
-            "strings",
-            "backtracking",
-            "greedy",
-            "dynamic-programming");
+            "arrays-strings-and-hashing:arrays-and-lists",
+            "arrays-strings-and-hashing:map",
+            "arrays-strings-and-hashing:strings",
+            "arrays-strings-and-hashing:two-pointers",
+            "arrays-strings-and-hashing:sliding-window",
+            "arrays-strings-and-hashing:prefix-sums",
+            "arrays-strings-and-hashing:binary-search",
+            "stacks-queues-and-heaps:stack-and-queue",
+            "stacks-queues-and-heaps:monotonic-stack",
+            "stacks-queues-and-heaps:monotonic-queue",
+            "stacks-queues-and-heaps:heap-priority-queue",
+            "stacks-queues-and-heaps:top-k-and-two-heaps",
+            "recursion-and-exhaustive-search:recursion-fundamentals",
+            "recursion-and-exhaustive-search:divide-and-conquer",
+            "recursion-and-exhaustive-search:backtracking",
+            "sorting-and-ordering:sorting-fundamentals",
+            "sorting-and-ordering:merge-sort",
+            "sorting-and-ordering:quick-sort",
+            "sorting-and-ordering:heap-sort",
+            "sorting-and-ordering:quickselect",
+            "sorting-and-ordering:intervals",
+            "trees-and-tries:trees",
+            "trees-and-tries:depth-first-tree-traversal",
+            "trees-and-tries:breadth-first-tree-traversal",
+            "trees-and-tries:binary-search-trees",
+            "trees-and-tries:tries",
+            "graph-algorithms:graphs",
+            "graph-algorithms:graph-traversal",
+            "graph-algorithms:topological-sorting",
+            "graph-algorithms:union-find",
+            "graph-algorithms:shortest-paths",
+            "optimization-techniques:greedy",
+            "optimization-techniques:dynamic-programming",
+            "optimization-techniques:multidimensional-dynamic-programming",
+            "interview-practice:coding-mocks");
 
     UUID trackId =
         jdbcTemplate.queryForObject(
@@ -313,6 +339,7 @@ class InterviewRoadmapApplicationTest {
               assertThat(content.problems()).hasSize(19);
               assertThat(content.quiz().questions()).hasSize(4);
             });
+    assertThat(topicContentService.findContent("algorithms", "strings")).isEmpty();
     assertThat(topicContentService.findContent("algorithms", "unknown-topic")).isEmpty();
   }
 

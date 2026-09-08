@@ -8,6 +8,7 @@ import com.interviewroadmap.catalog.mapper.TrackResponseMapper;
 import com.interviewroadmap.catalog.model.entity.Topic;
 import com.interviewroadmap.catalog.model.entity.TopicKind;
 import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.model.entity.TrackAvailability;
 import com.interviewroadmap.catalog.repository.TrackRepository;
 import com.interviewroadmap.catalog.service.TrackService;
 import java.util.List;
@@ -34,6 +35,7 @@ class TrackControllerTest {
                             "Learn the trade-offs.",
                             1,
                             TopicKind.MATERIAL,
+                            TrackAvailability.ACTIVE,
                             List.of()))));
     MockMvc mockMvc =
         MockMvcBuilders.standaloneSetup(
@@ -60,6 +62,7 @@ class TrackControllerTest {
                               "summary": "Learn the trade-offs.",
                               "position": 1,
                               "kind": "MATERIAL",
+                              "availability": "ACTIVE",
                               "children": []
                             }
                           ]

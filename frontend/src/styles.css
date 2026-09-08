@@ -985,8 +985,22 @@ input[type='checkbox']:disabled {
 }
 
 .upcoming-copy {
+  display: grid;
+  gap: 4px;
   min-width: 0;
   padding: 9px 8px 9px 0;
+}
+
+.topic-availability {
+  width: fit-content;
+  padding: 2px 8px;
+  border: 1px solid #d7dce3;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .timeline-placeholder {

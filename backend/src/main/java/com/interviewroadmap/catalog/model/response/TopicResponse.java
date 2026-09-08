@@ -9,4 +9,5 @@ public record TopicResponse(
     String summary,
     int position,
     TopicKind kind,
+    TopicAvailabilityResponse availability,
     List<TopicResponse> children) {}

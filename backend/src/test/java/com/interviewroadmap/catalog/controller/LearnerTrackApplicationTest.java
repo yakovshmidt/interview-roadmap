@@ -2,7 +2,6 @@ package com.interviewroadmap.catalog.controller;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -95,32 +94,37 @@ class LearnerTrackApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks.length()").value(1))
         .andExpect(jsonPath("$.tracks[0].key").value("algorithms"))
-        .andExpect(jsonPath("$.tracks[0].topics.length()").value(2))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(9))
         .andExpect(jsonPath("$.tracks[0].topics[0].key").value("foundations"))
         .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
-        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(4))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(3))
         .andExpect(
             jsonPath("$.tracks[0].topics[0].children[0].key").value("leetcode-problem-solving"))
         .andExpect(jsonPath("$.tracks[0].topics[0].children[1].key").value("time-complexity"))
-        .andExpect(jsonPath("$.tracks[0].topics[0].children[3].key").value("coding-mocks"))
-        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("data-structures-and-algorithms"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("arrays-strings-and-hashing"))
         .andExpect(jsonPath("$.tracks[0].topics[1].kind").value("SECTION"))
-        .andExpect(jsonPath("$.tracks[0].topics[1].children.length()").value(10))
+        .andExpect(jsonPath("$.tracks[0].topics[1].children.length()").value(7))
         .andExpect(
             jsonPath(
                 "$.tracks[0].topics[1].children[*].key",
                 contains(
                     "arrays-and-lists",
                     "map",
-                    "stack-and-queue",
-                    "heap-priority-queue",
-                    "trees",
-                    "graphs",
-                    "tries",
-                    "backtracking",
-                    "greedy",
-                    "dynamic-programming")))
-        .andExpect(jsonPath("$..key", not(hasItem("strings"))));
+                    "strings",
+                    "two-pointers",
+                    "sliding-window",
+                    "prefix-sums",
+                    "binary-search")))
+        .andExpect(jsonPath("$.tracks[0].topics[1].children[0].availability").value("ACTIVE"))
+        .andExpect(jsonPath("$.tracks[0].topics[1].children[2].availability").value("COMING_SOON"))
+        .andExpect(jsonPath("$.tracks[0].topics[2].key").value("stacks-queues-and-heaps"))
+        .andExpect(jsonPath("$.tracks[0].topics[3].key").value("recursion-and-exhaustive-search"))
+        .andExpect(jsonPath("$.tracks[0].topics[4].key").value("sorting-and-ordering"))
+        .andExpect(jsonPath("$.tracks[0].topics[5].key").value("trees-and-tries"))
+        .andExpect(jsonPath("$.tracks[0].topics[6].key").value("graph-algorithms"))
+        .andExpect(jsonPath("$.tracks[0].topics[7].key").value("optimization-techniques"))
+        .andExpect(jsonPath("$.tracks[0].topics[8].key").value("interview-practice"))
+        .andExpect(jsonPath("$.tracks[0].topics[8].children[0].key").value("coding-mocks"));
   }
 
   @Test
@@ -132,21 +136,24 @@ class LearnerTrackApplicationTest {
   }
 
   @Test
-  void returnsOnlyTheGrantedTrackAndItsActiveTopics() throws Exception {
+  void returnsTheGrantedTrackWithActiveAndComingSoonTopics() throws Exception {
     AuthenticatedUser learner = createUser("java", AppUserStatus.ACTIVE);
     UUID javaTrackId = createTrack("java-backend", "Java Backend", "ACTIVE", 2);
     createTopic(javaTrackId, "spring", "Spring", "ACTIVE", 2);
     createTopic(javaTrackId, "java-core", "Java Core", "ACTIVE", 1);
     createTopic(javaTrackId, "jvm-internals", "JVM Internals", "COMING_SOON", 3);
+    createTopic(javaTrackId, "java-legacy", "Java Legacy", "ARCHIVED", 4);
     grant(learner.id(), javaTrackId, "ACTIVE");
 
     performList(learner)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks.length()").value(1))
         .andExpect(jsonPath("$.tracks[0].key").value("java-backend"))
-        .andExpect(jsonPath("$.tracks[0].topics.length()").value(2))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(3))
         .andExpect(jsonPath("$.tracks[0].topics[0].key").value("java-core"))
-        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("spring"));
+        .andExpect(jsonPath("$.tracks[0].topics[1].key").value("spring"))
+        .andExpect(jsonPath("$.tracks[0].topics[2].key").value("jvm-internals"))
+        .andExpect(jsonPath("$.tracks[0].topics[2].availability").value("COMING_SOON"));
   }
 
   @Test
@@ -172,6 +179,11 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.paths['/api/v1/learn/tracks'].get.responses['401']").exists())
         .andExpect(jsonPath("$.components.schemas.TracksResponse").exists())
         .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.kind").exists())
+        .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.availability").exists())
+        .andExpect(
+            jsonPath(
+                "$.components.schemas.TopicResponse.properties.availability.enum",
+                contains("ACTIVE", "COMING_SOON")))
         .andExpect(jsonPath("$.components.schemas.TopicResponse.properties.children").exists());
   }
 

@@ -207,6 +207,19 @@ function TopicTree({
           );
         }
 
+        if (topic.availability === 'COMING_SOON') {
+          return (
+            <li className="timeline-item upcoming-item" key={topic.key}>
+              <span className="timeline-placeholder" aria-hidden="true" />
+              <span className="upcoming-copy">
+                <span className="item-title">{topic.title}</span>
+                <small className="item-description">{topic.summary}</small>
+                <span className="topic-availability">Coming soon</span>
+              </span>
+            </li>
+          );
+        }
+
         const hasReader = trackKey === 'algorithms' && hasTopicReader(topic.key);
         return hasReader ? (
           <RoadmapMaterial key={topic.key} trackKey={trackKey} topic={topic} userId={userId} />

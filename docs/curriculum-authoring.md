@@ -24,25 +24,42 @@ The track order lives in:
 backend/src/main/resources/curriculum/<track-key>/track.yaml
 ```
 
-For Algorithms, the PostgreSQL catalogue seed and each manifest checksum live in:
+For Algorithms, the PostgreSQL catalogue history and manifest checksums live in forward migrations
+under:
 
 ```text
-backend/src/main/resources/db/migration/V2__seed_algorithms_resource_catalogue.sql
+backend/src/main/resources/db/migration/
 ```
 
-## Add a topic
+## Promote a planned topic
+
+The complete Algorithms outline is already present in PostgreSQL. Unwritten lessons such as
+`binary-search` are `COMING_SOON` material rows without resource fields. To publish one:
+
+1. Keep the existing stable topic key and parent from the catalogue.
+2. Create `<topic-key>/article.md` and `material.yaml` using the template below.
+3. Add the material to `track.yaml` at its global reader position. Set `availability: ACTIVE` when
+   an entry would otherwise differ from the manifest's default active state.
+4. Add a new forward Flyway migration that updates the existing topic row: set `resource_path`,
+   `resource_sha256`, and `availability = 'ACTIVE'`. Do not insert a duplicate row and do not edit
+   V11 after it has been applied.
+5. Add a `readingOnlyMaterial(...)` entry in `frontend/src/content/algorithms.ts`, set its section
+   and next-topic metadata, and update the previous active topic's `next` link.
+6. Run the verification commands and visually confirm that the disabled `Coming soon` item became
+   a readable checklist item.
+
+## Add an unplanned topic
 
 1. Choose stable lowercase kebab-case keys, for example `binary-search`.
 2. Create `<topic-key>/article.md` and write the reviewed lesson.
 3. Create `material.yaml` using the minimal template below.
-4. Add the topic to `track.yaml` with the next unique position.
-5. Before the database baseline, add the matching topic row to the V2 Algorithms catalogue seed,
-   including the SHA-256 checksum of `material.yaml`. After the baseline, add the topic row and
-   checksum in a new forward Flyway migration instead.
+4. Add the topic to `track.yaml` at its intended global reader position.
+5. Add the matching topic row and SHA-256 checksum in a new forward Flyway migration. If the article
+   is not ready, insert a `COMING_SOON` material without resource fields and leave it out of
+   `track.yaml` until promotion.
 6. To make the topic available in the current frontend reader, add a `readingOnlyMaterial(...)`
    entry in `frontend/src/content/algorithms.ts`. Set its section and next-topic metadata, then
-   update the previous topic's `next` link. Without this step, the roadmap intentionally shows
-   the catalogue topic as **Reader coming soon**.
+   update the previous active topic's `next` link.
 
 Database topics use `kind = MATERIAL` and may reference a parent section. A section uses
 `kind = SECTION`, has no resource path or checksum, and exists only to organize child sections or
@@ -133,13 +150,11 @@ reveal-answer questions and marks them manually; it does not store attempts or s
 
 ## Change existing content
 
-Update the current topic files in place. When `material.yaml` changes, update its SHA-256 value in
-the catalogue migration and deploy the resource change with that metadata change. The update is
-visible to every learner with the track. Git history provides review and rollback.
-
-Before the database baseline, rebuild the disposable local database volume after changing the V2
-seed. After the baseline, never modify an applied Flyway migration; use a new forward migration to
-update the topic path or checksum.
+Update the current topic files in place. When `material.yaml` changes, add a new forward migration
+that updates its SHA-256 value and deploy the resource change with that metadata change. The update
+is visible to every learner with the track. Git history provides review and rollback. Never modify
+an applied Flyway migration; disposable local volumes may be rebuilt, but shared environments still
+depend on immutable migration history.
 
 ## Update the manifest checksum
 
@@ -149,9 +164,8 @@ Run this from the repository root on macOS:
 shasum -a 256 backend/src/main/resources/curriculum/algorithms/<topic-key>/material.yaml
 ```
 
-Before the baseline, copy the 64-character digest into the matching `resource_sha256` entry in the
-V2 seed. After the baseline, put it in a new forward migration that creates or updates the topic.
-The curriculum tests verify that each catalogue checksum matches its manifest.
+Put the 64-character digest in a new forward migration that creates or updates the topic. The
+curriculum tests verify that each active catalogue resource checksum matches its manifest.
 
 ## Verify locally
 
@@ -181,6 +195,7 @@ docker compose down
       intentional.
 - [ ] Required, recommended, and optional work match the desired completion definition.
 - [ ] Problems, resources, and quiz content are not duplicated in article Markdown.
-- [ ] The manifest checksum and its V2 seed entry (pre-baseline) or forward migration
-      (post-baseline) were updated together.
+- [ ] The manifest checksum and its forward migration were updated together.
+- [ ] A promoted planned topic updates the existing row from `COMING_SOON` to `ACTIVE` rather than
+      inserting a duplicate.
 - [ ] Backend checks and browser review passed before the PR is opened.

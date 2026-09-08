@@ -45,8 +45,8 @@ public class LearnerTrackService {
     }
     Map<UUID, List<TopicEntity>> topicsByTrackId =
         topicRepository
-            .findAllByTrack_IdInAndAvailabilityOrderByTrack_PositionAscPositionAsc(
-                activeTrackIds, TrackAvailability.ACTIVE)
+            .findAllByTrack_IdInAndAvailabilityInOrderByTrack_PositionAscPositionAsc(
+                activeTrackIds, List.of(TrackAvailability.ACTIVE, TrackAvailability.COMING_SOON))
             .stream()
             .collect(Collectors.groupingBy(TopicEntity::trackId));
 

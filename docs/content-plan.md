@@ -103,38 +103,76 @@ Algorithms
 │   ├── Solving LeetCode problems effectively
 │   ├── Time complexity and Big O
 │   └── Space complexity
-└── Data Structures and Algorithms
-    ├── Coding mock guidance
-    ├── Arrays and lists
-    ├── Maps
-    ├── Stacks and queues
-    ├── Heaps and priority queues
-    ├── Trees
-    ├── Graphs
-    ├── Tries
-    ├── Strings
-    ├── Backtracking
-    ├── Greedy algorithms
-    └── Dynamic programming (optional)
+├── Arrays, Strings and Hashing
+│   ├── Arrays and lists
+│   ├── Maps
+│   ├── Strings (coming soon)
+│   ├── Two pointers (coming soon)
+│   ├── Sliding window (coming soon)
+│   ├── Prefix sums (coming soon)
+│   └── Binary search (coming soon)
+├── Stacks, Queues and Heaps
+│   ├── Stacks and queues
+│   ├── Monotonic stack (coming soon)
+│   ├── Monotonic queue (coming soon)
+│   ├── Heaps and priority queues
+│   └── Top K and two heaps (coming soon)
+├── Recursion and Exhaustive Search
+│   ├── Recursion fundamentals (coming soon)
+│   ├── Divide and conquer (coming soon)
+│   └── Backtracking
+├── Sorting and Ordering
+│   ├── Sorting fundamentals (coming soon)
+│   ├── Merge sort (coming soon)
+│   ├── Quick sort (coming soon)
+│   ├── Heap sort (coming soon)
+│   ├── Quickselect (coming soon)
+│   └── Intervals (coming soon)
+├── Trees and Tries
+│   ├── Trees
+│   ├── Depth-first traversal (coming soon)
+│   ├── Breadth-first traversal (coming soon)
+│   ├── Binary search trees (coming soon)
+│   └── Tries
+├── Graphs
+│   ├── Graphs
+│   ├── Graph traversal (coming soon)
+│   ├── Topological sorting (coming soon)
+│   ├── Union-Find (coming soon)
+│   └── Shortest paths (coming soon)
+├── Optimization Techniques
+│   ├── Greedy algorithms
+│   ├── Dynamic programming (optional)
+│   └── Multidimensional dynamic programming (coming soon)
+└── Interview Practice
+    └── Coding mock guidance
 ```
+
+This runtime outline shows the complete planned learning path. Reviewed lessons are active and
+readable. Lessons without reviewed content are visible as disabled `Coming soon` leaves; they do not
+offer a reader link or progress control. A planned lesson becomes `ACTIVE` only after its article and
+supporting resources complete editorial review.
 
 ## Known content gaps
 
 The source already references several important patterns through practice
 problems, but it does not yet provide a dedicated article for each of them.
-Potential future lessons include:
+The ordered authoring backlog follows the target learning path and includes:
 
 - Two pointers
 - Sliding window
+- Prefix sums
 - Binary search
-- Sorting and intervals
 - Recursion
+- Divide and conquer
+- Sorting and intervals
+- Monotonic stack and queue
 - Union-Find
 - Topological sorting
 - Shortest paths
 
-These gaps do not block the first release. They remain explicit backlog items
-and can be authored one at a time.
+These gaps do not block the first release. They remain visible as disabled roadmap items and can be
+authored one at a time.
 
 ## Editorial review queue
 

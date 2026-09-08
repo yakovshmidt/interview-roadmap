@@ -102,30 +102,79 @@ On mobile, the outline becomes a compact menu. The topic body remains dominant.
 - Time Complexity and Big O Notation
 - Space Complexity
 
-### Data Structures and Algorithms
+### Arrays, Strings and Hashing
 
-- How to Act as an Interviewer and Interviewee in Coding Mocks
-- Arrays and Lists
-- Maps
-- Stacks and Queues
-- Heaps and Priority Queues
-- Trees
-- Graphs
-- Tries
+- Arrays and linked lists
+- Hash maps and sets
 - Strings
+- Two pointers
+- Sliding window
+- Prefix sums
+- Binary search
+
+### Stacks, Queues and Heaps
+
+- Stack, queue, and deque
+- Monotonic stack
+- Monotonic queue
+- Heap and priority queue
+- Top K and two heaps
+
+### Recursion and Exhaustive Search
+
+- Recursion fundamentals
+- Divide and conquer
 - Backtracking
-- Greedy Algorithms
-- Dynamic Programming (optional)
+
+### Sorting and Ordering
+
+- Sorting fundamentals
+- Merge sort
+- Quick sort
+- Heap sort
+- Quickselect
+- Intervals
+
+### Trees and Tries
+
+- Tree fundamentals
+- Depth-first traversal
+- Breadth-first traversal
+- Binary search trees
+- Tries
+
+### Graphs
+
+- Graph representation
+- Graph DFS and BFS
+- Topological sorting
+- Union Find
+- Shortest paths
+
+### Optimization Techniques
+
+- Greedy algorithms
+- One-dimensional dynamic programming
+- Multidimensional dynamic programming
+
+### Interview Practice
+
+- Coding mocks
+
+The roadmap shows reviewed materials as readable checklist items and uncovered topics as disabled
+`Coming soon` leaves. Coming-soon leaves have no reader link or completion control. Within each
+branch, an advanced pattern immediately follows the foundation it extends.
 
 ## Access rules
 
 1. Google login creates an active basic account without curriculum access.
-2. An active track grant exposes every active topic in that track.
+2. An active track grant exposes every active topic plus disabled coming-soon metadata in that track.
 3. Topic content is not separately assigned, scheduled, or versioned.
 4. A content update becomes current for every learner with the track.
 5. Topic and track order are global, not individualized.
 6. Direct URLs enforce the same backend grant check as the learner home.
-7. Administrators may access every active track and topic without grants.
+7. Administrators may access every active track, its readable topics, and its coming-soon outline
+   without grants.
 
 ## Current routes
 

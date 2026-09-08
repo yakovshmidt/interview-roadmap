@@ -207,6 +207,7 @@ const publicTracks = {
           summary: 'A foundation article returned by the public catalogue.',
           position: 1,
           kind: 'MATERIAL',
+          availability: 'ACTIVE',
           children: [],
         },
         {
@@ -215,6 +216,7 @@ const publicTracks = {
           summary: 'A second topic returned by the public catalogue.',
           position: 3,
           kind: 'MATERIAL',
+          availability: 'ACTIVE',
           children: [],
         },
         {
@@ -223,6 +225,7 @@ const publicTracks = {
           summary: 'A topic summary returned by the public catalogue.',
           position: 2,
           kind: 'MATERIAL',
+          availability: 'ACTIVE',
           children: [],
         },
       ],
@@ -432,6 +435,13 @@ describe('Interview Roadmap routes', () => {
 
     cleanup();
     renderRoute('/algorithms/dynamic-programming');
+    expect(await screen.findByRole('link', { name: /Next topic Coding Mocks/ })).toHaveAttribute(
+      'href',
+      '/algorithms/coding-mocks',
+    );
+
+    cleanup();
+    renderRoute('/algorithms/coding-mocks');
     expect(
       await screen.findByRole('link', { name: /Next topic Algorithms roadmap/ }),
     ).toHaveAttribute('href', '/roadmap#algorithms');
@@ -724,6 +734,12 @@ describe('Interview Roadmap routes', () => {
     expect(
       within(dialog).queryByRole('navigation', { name: 'On this page' }),
     ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('heading', { name: 'Arrays, Strings and Hashing' }),
+    ).toBeVisible();
+    expect(within(dialog).getByText('Two Pointers — Coming soon')).toBeVisible();
+    expect(within(dialog).getByText('Binary Search — Coming soon')).toBeVisible();
+    expect(within(dialog).queryByText('Heap (Priority Queue)')).not.toBeInTheDocument();
   });
 
   it('moves focus from the article outline to the selected section', async () => {
@@ -826,6 +842,7 @@ describe('Interview Roadmap routes', () => {
               summary: 'Begin with reusable interview foundations.',
               position: 1,
               kind: 'SECTION',
+              availability: 'ACTIVE',
               children: [
                 {
                   key: 'complexity-foundations',
@@ -833,6 +850,7 @@ describe('Interview Roadmap routes', () => {
                   summary: 'A nested section for heading semantics.',
                   position: 1,
                   kind: 'SECTION',
+                  availability: 'ACTIVE',
                   children: [
                     {
                       key: 'arrays-and-lists',
@@ -840,6 +858,16 @@ describe('Interview Roadmap routes', () => {
                       summary: 'Visible through the learner grant.',
                       position: 1,
                       kind: 'MATERIAL',
+                      availability: 'ACTIVE',
+                      children: [],
+                    },
+                    {
+                      key: 'two-pointers',
+                      title: 'Two Pointers',
+                      summary: 'A planned lesson without released content.',
+                      position: 2,
+                      kind: 'MATERIAL',
+                      availability: 'COMING_SOON',
                       children: [],
                     },
                   ],
@@ -858,6 +886,7 @@ describe('Interview Roadmap routes', () => {
               summary: 'A Java topic visible through the learner grant.',
               position: 1,
               kind: 'MATERIAL',
+              availability: 'ACTIVE',
               children: [],
             },
           ],
@@ -884,6 +913,10 @@ describe('Interview Roadmap routes', () => {
     expect(foundations.closest('.roadmap-topic-section')).toContainElement(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
     );
+    expect(screen.getByText('Two Pointers')).toBeInTheDocument();
+    expect(screen.getByText('Coming soon')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Two Pointers/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Two Pointers/ })).not.toBeInTheDocument();
     expect(screen.getByText('JVM Memory')).toBeInTheDocument();
     expect(
       screen.getByText(/A Java topic visible through the learner grant\./),

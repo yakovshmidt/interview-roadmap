@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.model.entity.TrackAvailability;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -35,18 +36,28 @@ class ClasspathTrackRepositoryTest {
                       org.assertj.core.groups.Tuple.tuple("leetcode-problem-solving", 1),
                       org.assertj.core.groups.Tuple.tuple("time-complexity", 2),
                       org.assertj.core.groups.Tuple.tuple("space-complexity", 3),
-                      org.assertj.core.groups.Tuple.tuple("coding-mocks", 4),
-                      org.assertj.core.groups.Tuple.tuple("arrays-and-lists", 5),
-                      org.assertj.core.groups.Tuple.tuple("map", 6),
+                      org.assertj.core.groups.Tuple.tuple("arrays-and-lists", 4),
+                      org.assertj.core.groups.Tuple.tuple("map", 5),
+                      org.assertj.core.groups.Tuple.tuple("strings", 6),
                       org.assertj.core.groups.Tuple.tuple("stack-and-queue", 7),
                       org.assertj.core.groups.Tuple.tuple("heap-priority-queue", 8),
-                      org.assertj.core.groups.Tuple.tuple("trees", 9),
-                      org.assertj.core.groups.Tuple.tuple("graphs", 10),
+                      org.assertj.core.groups.Tuple.tuple("backtracking", 9),
+                      org.assertj.core.groups.Tuple.tuple("trees", 10),
                       org.assertj.core.groups.Tuple.tuple("tries", 11),
-                      org.assertj.core.groups.Tuple.tuple("strings", 12),
-                      org.assertj.core.groups.Tuple.tuple("backtracking", 13),
-                      org.assertj.core.groups.Tuple.tuple("greedy", 14),
-                      org.assertj.core.groups.Tuple.tuple("dynamic-programming", 15));
+                      org.assertj.core.groups.Tuple.tuple("graphs", 12),
+                      org.assertj.core.groups.Tuple.tuple("greedy", 13),
+                      org.assertj.core.groups.Tuple.tuple("dynamic-programming", 14),
+                      org.assertj.core.groups.Tuple.tuple("coding-mocks", 15));
+              assertThat(track.topics())
+                  .filteredOn(topic -> topic.key().equals("strings"))
+                  .singleElement()
+                  .extracting(topic -> topic.availability())
+                  .isEqualTo(TrackAvailability.COMING_SOON);
+              assertThat(track.topics())
+                  .filteredOn(topic -> topic.key().equals("arrays-and-lists"))
+                  .singleElement()
+                  .extracting(topic -> topic.availability())
+                  .isEqualTo(TrackAvailability.ACTIVE);
             });
   }
 
@@ -57,6 +68,30 @@ class ClasspathTrackRepositoryTest {
     assertThatThrownBy(repository::listTracks)
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("schema version");
+  }
+
+  @Test
+  void omitsArchivedMaterialsFromThePublicPrototypeCatalogue() {
+    ClasspathTrackRepository repository =
+        repositoryWith(
+            Map.of(
+                "curriculum/index.yaml",
+                "schemaVersion: 1\ntracks:\n  - path: algorithms/track.yaml\n",
+                "curriculum/algorithms/track.yaml",
+                """
+                schemaVersion: 1
+                key: algorithms
+                title: Algorithms
+                materials:
+                  - key: retired-topic
+                    path: retired-topic/material.yaml
+                    position: 1
+                    availability: ARCHIVED
+                """));
+
+    assertThat(repository.listTracks())
+        .singleElement()
+        .satisfies(track -> assertThat(track.topics()).isEmpty());
   }
 
   @Test

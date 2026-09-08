@@ -11,8 +11,8 @@ import org.springframework.data.repository.Repository;
 
 public interface TopicEntityRepository extends Repository<TopicEntity, UUID> {
 
-  List<TopicEntity> findAllByTrack_IdInAndAvailabilityOrderByTrack_PositionAscPositionAsc(
-      Collection<UUID> trackIds, TrackAvailability availability);
+  List<TopicEntity> findAllByTrack_IdInAndAvailabilityInOrderByTrack_PositionAscPositionAsc(
+      Collection<UUID> trackIds, Collection<TrackAvailability> availabilities);
 
   Optional<TopicEntity> findByTrack_IdAndKeyAndAvailabilityAndKind(
       UUID trackId, String key, TrackAvailability availability, TopicKind kind);
