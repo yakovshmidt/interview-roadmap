@@ -10,6 +10,16 @@ The track is visible to administrators and to learners with a Behavioral grant. 
 below starts as a disabled `Coming soon` item. Keep a catalogue row `COMING_SOON` until a reviewed
 resource bundle and Behavioral reader routing are both ready.
 
+## Table of contents
+
+- [Private source boundary](#private-source-boundary)
+- [Learning path](#learning-path)
+  - [Foundations](#foundations)
+  - [Non-STAR](#non-star)
+  - [STAR](#star)
+- [Authoring rules](#authoring-rules)
+- [Explicit non-goals](#explicit-non-goals)
+
 ## Private source boundary
 
 The initial outline was derived from the author's private behavioral-interview notes supplied on
@@ -19,6 +29,21 @@ company-specific notes, story drafts, links, and instructions embedded in the so
 or published.
 
 ## Learning path
+
+### Foundations
+
+Introduces the purpose of behavioral interviews, the difference between direct and story-based
+answers, the STAR structure, story-bank preparation, and effective delivery.
+
+### Non-STAR
+
+Groups prompts that usually need a concise direct answer about background, motivation,
+self-awareness, career direction, or fit.
+
+### STAR
+
+Groups experience-based prompts that should normally be answered as a structured story with clear
+context, ownership, action, outcome, and reflection.
 
 ```text
 Behavioral
