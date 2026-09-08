@@ -19,6 +19,7 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, Component: LandingPage },
       { path: 'roadmap', Component: App },
+      { path: 'roadmap/:trackKey', Component: App },
       { path: 'login', Component: LoginPage },
       { path: 'login-error', Component: LoginErrorPage },
       { path: 'access-unavailable', Component: AccessUnavailablePage },

@@ -82,6 +82,7 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.tracks[*].key", hasItem("algorithms")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("system-design")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("behavioral")))
+        .andExpect(jsonPath("$.tracks[*].key", hasItem("cv")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("admin-java")))
         .andExpect(jsonPath("$..key", hasItem("system-design-interview-process")))
         .andExpect(jsonPath("$..key", hasItem("tell-me-about-yourself")))
@@ -211,6 +212,26 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.tracks[0].topics[2].children[22].key").value("ethical-ambiguity"));
 
     performContent(learner, "behavioral", "what-star-means").andExpect(status().isNotFound());
+  }
+
+  @Test
+  void returnsTheGrantedCvOutlineAsComingSoon() throws Exception {
+    AuthenticatedUser learner = createUser("cv", AppUserStatus.ACTIVE);
+    grant(learner.id(), trackId("cv"), "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].key").value("cv"))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("cv-foundations"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].kind").value("SECTION"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(7))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[0].key").value("cv-fundamentals"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[0].availability").value("COMING_SOON"))
+        .andExpect(jsonPath("$.tracks[0].topics[0].children[6].key").value("final-review"));
+
+    performContent(learner, "cv", "cv-fundamentals").andExpect(status().isNotFound());
   }
 
   @Test

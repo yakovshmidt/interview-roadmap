@@ -89,10 +89,22 @@ feat(catalog): add behavioral roadmap
   repository.
 - Do not add reader content or routing, model answers, story persistence, or per-question grants.
 
+### Add the Preparation Track overview and CV branch
+
+```text
+feat(frontend): add preparation track overview
+```
+
+- Replace the single long roadmap page with a granted-track overview and one route per track.
+- Present Algorithms before System Design, then Behavioral and CV as parallel preparation.
+- Add CV as a separately grantable active track with a concise `Coming soon` outline.
+- Preserve backend-owned grants: learners never receive or infer ungranted track metadata.
+- Keep the displayed path advisory; do not add prerequisites, automatic unlocking, or schedules.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring
-- Additional interview tracks after Behavioral
+- Additional interview tracks after CV
 - Optional email notification after a future community application is submitted
 - Production Caddy/VPS deployment and backups
 - Content administration

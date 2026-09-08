@@ -117,7 +117,7 @@ function ReadingOnlyTopic({
             : 'Lesson content could not be loaded. Try again.'}
         </p>
         {inaccessible ? (
-          <Link to="/roadmap">Return to your roadmap</Link>
+          <Link to="/roadmap/algorithms">Return to your roadmap</Link>
         ) : (
           <button
             type="button"
@@ -164,7 +164,7 @@ function ReadingOnlyTopic({
 
       <main className="reading-only-page" id="article-content" tabIndex={-1}>
         <nav className="breadcrumbs" aria-label="Breadcrumb">
-          <Link to="/roadmap#algorithms">Algorithms</Link>
+          <Link to="/roadmap/algorithms">Algorithms</Link>
           <span aria-hidden="true">/</span>
           <span>{material.section}</span>
         </nav>
@@ -320,7 +320,7 @@ function ReadingOnlyTopic({
         ) : null}
 
         <nav className="article-navigation" aria-label="Lesson navigation">
-          <Link to="/roadmap#algorithms">
+          <Link to="/roadmap/algorithms">
             <span aria-hidden="true">←</span>
             <span>
               <small>Back to</small>

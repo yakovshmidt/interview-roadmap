@@ -24,7 +24,7 @@ export function CurriculumNavigation({ idPrefix }: CurriculumNavigationProps) {
 
   return (
     <nav className="curriculum-navigation" aria-label="Algorithms curriculum">
-      <Link className="curriculum-back" to="/roadmap">
+      <Link className="curriculum-back" to="/roadmap/algorithms">
         <span aria-hidden="true">←</span> Algorithms roadmap
       </Link>
 
