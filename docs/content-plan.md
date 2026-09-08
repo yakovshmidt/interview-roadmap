@@ -194,7 +194,7 @@ product review. The first pass must:
 ## Publication policy
 
 - Only reviewed classpath content is linked by a topic.
-- A track grant exposes every active topic in that track.
+- A track grant exposes every active topic and disabled coming-soon topic metadata in that track.
 - Updating a topic resource updates it for every learner with that track after deployment.
 - Git review and history provide editorial audit and rollback.
 - There is no runtime publication, content-version, or release-assignment workflow in the MVP.

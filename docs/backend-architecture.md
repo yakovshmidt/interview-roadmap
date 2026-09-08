@@ -80,7 +80,7 @@ Account status, role, and track access remain separate:
 ```text
 Account status:  ACTIVE | SUSPENDED
 Role:            USER | ADMIN
-Track grant:     access to every active topic in one track
+Track grant:     access to active topics and the coming-soon outline in one track
 ```
 
 An active user without a grant can use the public application but cannot read a curriculum track.

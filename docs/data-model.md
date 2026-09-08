@@ -94,8 +94,8 @@ An `ACTIVE` material must reference a reviewed resource bundle. A `COMING_SOON` 
 both resource fields and is exposed only as disabled roadmap metadata. `ARCHIVED` topics are not
 returned to learners.
 
-A grant exposes every active topic in the track. Topics form an adjacency-list tree and siblings
-are ordered by `position`. There are no release,
+A grant exposes every active topic plus disabled coming-soon metadata in the track. Topics form an
+adjacency-list tree and siblings are ordered by `position`. There are no release,
 assignment, topic-grant, or content-version tables in the current model.
 
 ## Topic resource bundle

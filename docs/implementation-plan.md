@@ -65,10 +65,21 @@ feat(catalog): organize topics as a tree
 - [x] Render the hierarchy without changing the content bundle format.
 - [x] Organize reviewed Algorithms materials into a dependency-aware learning path.
 
+### Add the planned System Design roadmap
+
+```text
+feat(catalog): add system design roadmap
+```
+
+- Add System Design as a separately grantable active track.
+- Add ten dependency-ordered sections and their planned material topics.
+- Show every material as disabled `Coming soon` until reviewed content is authored.
+- Do not add reader content or routing, schedules, per-topic grants, or vendor-specific tracks.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring
-- Additional interview tracks
+- Additional interview tracks after System Design
 - Optional email notification after a future community application is submitted
 - Production Caddy/VPS deployment and backups
 - Content administration

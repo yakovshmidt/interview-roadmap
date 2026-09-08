@@ -91,6 +91,9 @@ Granted tracks
       Ordered active materials
   Java Backend
     Ordered active topic tree
+  System Design
+    Ten ordered sections
+      Disabled coming-soon materials
 ```
 
 An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic
