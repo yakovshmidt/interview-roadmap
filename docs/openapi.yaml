@@ -137,11 +137,11 @@ paths:
   /api/v1/public/tracks:
     get:
       operationId: listTracks
-      summary: List public learning tracks and topic metadata
+      summary: List checked-in prototype curriculum bundles
       security: []
       responses:
         '200':
-          description: Public tracks
+          description: Legacy public prototype metadata; not the complete learner roadmap
           content:
             application/json:
               schema:
@@ -462,7 +462,7 @@ components:
             $ref: '#/components/schemas/Topic'
     Topic:
       type: object
-      required: [key, title, summary, position, kind, children]
+      required: [key, title, summary, position, kind, availability, children]
       properties:
         key:
           type: string
@@ -476,6 +476,9 @@ components:
         kind:
           type: string
           enum: [SECTION, MATERIAL]
+        availability:
+          type: string
+          enum: [ACTIVE, COMING_SOON]
         children:
           type: array
           items:

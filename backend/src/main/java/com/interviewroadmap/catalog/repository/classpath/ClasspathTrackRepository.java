@@ -9,6 +9,7 @@ import com.interviewroadmap.catalog.model.entity.CurriculumResource.TrackReferen
 import com.interviewroadmap.catalog.model.entity.Topic;
 import com.interviewroadmap.catalog.model.entity.TopicKind;
 import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.model.entity.TrackAvailability;
 import com.interviewroadmap.catalog.repository.TrackRepository;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
 import java.util.Comparator;
@@ -48,6 +49,7 @@ public final class ClasspathTrackRepository implements TrackRepository {
     String trackDirectory = directoryOf(referencedTrack.reference().path());
     List<Topic> topics =
         validator.validatedMaterials(referencedTrack.track()).stream()
+            .filter(reference -> reference.availability() != TrackAvailability.ARCHIVED)
             .sorted(Comparator.comparingInt(MaterialReference::position))
             .map(reference -> readTopic(trackDirectory, reference))
             .toList();
@@ -67,6 +69,7 @@ public final class ClasspathTrackRepository implements TrackRepository {
         material.summary(),
         reference.position(),
         TopicKind.MATERIAL,
+        reference.availability() == null ? TrackAvailability.ACTIVE : reference.availability(),
         List.of());
   }
 

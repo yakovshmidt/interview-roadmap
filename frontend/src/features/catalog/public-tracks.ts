@@ -12,6 +12,7 @@ export type TopicSummary = {
   readonly summary: string;
   readonly position: number;
   readonly kind: 'SECTION' | 'MATERIAL';
+  readonly availability: 'ACTIVE' | 'COMING_SOON';
   readonly children: readonly TopicSummary[];
 };
 
@@ -31,6 +32,7 @@ function isTopicSummary(value: unknown): value is TopicSummary {
     typeof topic.summary === 'string' &&
     typeof topic.position === 'number' &&
     (topic.kind === 'SECTION' || topic.kind === 'MATERIAL') &&
+    (topic.availability === 'ACTIVE' || topic.availability === 'COMING_SOON') &&
     Array.isArray(topic.children) &&
     topic.children.every(isTopicSummary)
   );

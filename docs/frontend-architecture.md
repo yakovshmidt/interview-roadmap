@@ -73,7 +73,21 @@ Granted tracks
   Algorithms
     Foundations
       Ordered foundation materials
-    Data Structures and Algorithms
+    Arrays, Strings and Hashing
+      Ordered active and coming-soon materials
+    Stacks, Queues and Heaps
+      Ordered active and coming-soon materials
+    Recursion and Exhaustive Search
+      Ordered active and coming-soon materials
+    Sorting and Ordering
+      Ordered coming-soon materials
+    Trees and Tries
+      Ordered active and coming-soon materials
+    Graphs
+      Ordered active and coming-soon materials
+    Optimization Techniques
+      Ordered active and coming-soon materials
+    Interview Practice
       Ordered active materials
   Java Backend
     Ordered active topic tree
@@ -94,15 +108,28 @@ Short explanation
    1. How to Solve LeetCode Problems Effectively
    2. Time Complexity and Big O
    3. Space Complexity
-2. Data Structures and Algorithms
+2. Arrays, Strings and Hashing
+   1. Arrays and Lists
+   2. Maps
+   3. Strings (coming soon)
+   4. Two Pointers (coming soon)
+   5. Sliding Window (coming soon)
+   6. Prefix Sums (coming soon)
+   7. Binary Search (coming soon)
+3. Stacks, Queues and Heaps
+   1. Stack and Queue
+   2. Monotonic Stack (coming soon)
+   3. Monotonic Queue (coming soon)
+   4. Heap and Priority Queue
+   5. Top K and Two Heaps (coming soon)
+...
+9. Interview Practice
    1. Coding Mocks
-   2. Arrays and Lists
-   3. Maps
-   ...
 ```
 
 The backend supplies the hierarchy and sibling order. There are no weekly, scheduled, or
-learner-specific sequences.
+learner-specific sequences. `COMING_SOON` materials appear in the tree as disabled items without a
+reader link or completion control. `ARCHIVED` topics remain hidden.
 
 ## Topic reader
 
@@ -152,7 +179,8 @@ access decision and does not unlock content.
 
 1. A new Google user returns to the public landing as an active basic account.
 2. An administrator grants Algorithms.
-3. `Preparation Track` appears and the learner sees Algorithms and its active topics.
+3. `Preparation Track` appears and the learner sees Algorithms, its active topics, and disabled
+   coming-soon topics.
 4. An ungranted track or topic cannot be loaded directly.
 5. An administrator can preview every active track.
 6. Prototype completion survives a browser reload.

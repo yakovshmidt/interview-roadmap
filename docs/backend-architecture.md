@@ -93,9 +93,11 @@ tracks through the same learner endpoints.
 - Use `track` and `topic` consistently in Java, SQL, APIs, and documentation.
 - Track and topic keys are stable URL identifiers.
 - Track positions are global; topic positions order siblings under the same parent.
-- `SECTION` topics organize the tree; `MATERIAL` topics are readable and own content resources.
+- `SECTION` topics organize the tree. `ACTIVE` `MATERIAL` topics are readable and own content
+  resources; `COMING_SOON` materials may omit resources.
 - `ACTIVE`, `COMING_SOON`, and `ARCHIVED` express availability.
-- A track grant exposes all active topics in that track.
+- A track grant exposes active topics and disabled coming-soon metadata in that track; archived
+  topics remain hidden.
 - The current topic bundle may contain an article, ordered problems, ordered resources, and an
   optional quiz.
 - Updating the reviewed resource bundle updates content for every learner with the track.

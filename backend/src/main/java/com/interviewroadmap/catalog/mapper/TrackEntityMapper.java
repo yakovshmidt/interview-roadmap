@@ -33,6 +33,12 @@ public class TrackEntityMapper {
             .map(child -> toTopic(child, childrenByParent))
             .toList();
     return new Topic(
-        topic.key(), topic.title(), topic.description(), topic.position(), topic.kind(), children);
+        topic.key(),
+        topic.title(),
+        topic.description(),
+        topic.position(),
+        topic.kind(),
+        topic.availability(),
+        children);
   }
 }

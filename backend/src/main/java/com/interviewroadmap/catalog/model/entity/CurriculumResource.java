@@ -19,7 +19,8 @@ public final class CurriculumResource {
       int schemaVersion, String key, String title, List<MaterialReference> materials) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record MaterialReference(String key, String path, int position) {}
+  public record MaterialReference(
+      String key, String path, int position, @Nullable TrackAvailability availability) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record MaterialFile(

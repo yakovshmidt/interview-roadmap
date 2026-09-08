@@ -64,8 +64,8 @@ topic
   description
   availability                ACTIVE | COMING_SOON | ARCHIVED
   position
-  resource_path               → current classpath material manifest, MATERIAL only
-  resource_sha256             MATERIAL only
+  resource_path               → current classpath material manifest, ACTIVE MATERIAL only
+  resource_sha256             ACTIVE MATERIAL only
   created_at
   updated_at
   unique(track_id, key)
@@ -89,6 +89,10 @@ topic_checkpoint_completion
   completed_at
   primary key(user_id, topic_id, checkpoint_key)
 ```
+
+An `ACTIVE` material must reference a reviewed resource bundle. A `COMING_SOON` material may omit
+both resource fields and is exposed only as disabled roadmap metadata. `ARCHIVED` topics are not
+returned to learners.
 
 A grant exposes every active topic in the track. Topics form an adjacency-list tree and siblings
 are ordered by `position`. There are no release,

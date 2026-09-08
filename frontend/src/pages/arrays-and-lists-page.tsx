@@ -211,11 +211,11 @@ export function ArraysAndListsPage({
           <nav className="breadcrumbs" aria-label="Breadcrumb">
             <Link to="/roadmap#algorithms">Algorithms</Link>
             <span aria-hidden="true">/</span>
-            <span>Core data structures</span>
+            <span>Arrays, strings and hashing</span>
           </nav>
 
           <header className="article-header">
-            <p className="article-kicker">Core data structures</p>
+            <p className="article-kicker">Arrays, strings and hashing</p>
             <h1 ref={pageHeadingRef} tabIndex={-1}>
               {content.article.title}
             </h1>

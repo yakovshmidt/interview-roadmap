@@ -2,6 +2,7 @@ package com.interviewroadmap.catalog.mapper;
 
 import com.interviewroadmap.catalog.model.entity.Topic;
 import com.interviewroadmap.catalog.model.entity.Track;
+import com.interviewroadmap.catalog.model.response.TopicAvailabilityResponse;
 import com.interviewroadmap.catalog.model.response.TopicResponse;
 import com.interviewroadmap.catalog.model.response.TrackResponse;
 import com.interviewroadmap.catalog.model.response.TracksResponse;
@@ -27,6 +28,7 @@ public class TrackResponseMapper {
         topic.summary(),
         topic.position(),
         topic.kind(),
+        TopicAvailabilityResponse.valueOf(topic.availability().name()),
         topic.children().stream().map(this::toResponse).toList());
   }
 }

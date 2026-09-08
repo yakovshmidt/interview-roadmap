@@ -23,8 +23,9 @@ GET /api/v1/public/tracks
 GET /api/v1/preview/tracks/{trackKey}/topics/{topicKey}
 ```
 
-The preview topic route exists only in the local profile and will be replaced by the protected
-learner route.
+These legacy prototype routes describe checked-in resource bundles, not the complete learner
+roadmap. The frontend no longer uses the public track route. The preview topic route exists only in
+the local profile; learner navigation uses the protected routes below.
 
 ### Learner
 
@@ -39,7 +40,8 @@ DELETE /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{c
 ```
 
 `GET /api/v1/learn/tracks` returns active granted tracks, or every active track for an
-administrator. A response contains its active topic tree in sibling `position` order.
+administrator. A response contains active topics and disabled `COMING_SOON` topic metadata in
+sibling `position` order; archived topics remain hidden.
 
 ### Administrator
 
