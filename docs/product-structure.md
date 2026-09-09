@@ -58,7 +58,7 @@ topic or approved outline exists.
 - Sees only tracks granted by an administrator.
 - Immediately sees all active topics and disabled coming-soon topics in each granted track.
 - Reads the current topic content and uses its problems, resources, and optional quiz.
-- Keeps prototype completion state in the current browser.
+- Keeps completion state in their Blueprint account.
 
 ### Administrator
 
@@ -75,8 +75,8 @@ The public home remains a restrained Blueprint community landing. It explains wh
 for, summarizes its professional groups and activities, answers common questions, and links directly
 to the external application form. Login remains available in the header. `/roadmap` contains:
 
-1. A short preparation-path introduction.
-2. A graph of granted tracks in the recommended preparation flow.
+1. Overall progress across granted tracks.
+2. A graph of granted tracks in the recommended path.
 3. A link from each graph node to that track's separate hierarchical roadmap.
 
 A user without grants does not see the roadmap navigation. Direct access shows a clear empty state.

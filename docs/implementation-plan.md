@@ -113,6 +113,17 @@ feat(progress): summarize roadmap completion
 - Keep progress-loading failures non-blocking and retryable.
 - Do not persist percentages or count sections and `Coming soon` topics.
 
+### Refine product copy
+
+```text
+refactor(frontend): simplify product copy
+```
+
+- Remove repeated explanations where the heading or interface already communicates the action.
+- Use one concise term for roadmap, track, account, and access states within each page.
+- Keep educational instructions and curriculum titles unchanged.
+- Replace prototype and implementation language with user-facing outcomes.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring

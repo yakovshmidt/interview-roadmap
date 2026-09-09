@@ -29,15 +29,12 @@ export function AccountPage() {
     <>
       <SiteHeader />
       <main className="account-page">
-        <p className="article-kicker">Blueprint account</p>
+        <p className="article-kicker">Blueprint</p>
         <h1>Account</h1>
         <section aria-labelledby="sign-in-method-title">
-          <h2 id="sign-in-method-title">Sign-in method</h2>
-          <p>Your account currently uses Google sign-in.</p>
-          <p className="account-note">
-            Email and password management will be added as one secure flow with verification and
-            recovery.
-          </p>
+          <h2 id="sign-in-method-title">Sign-in</h2>
+          <p>Google</p>
+          <p className="account-note">Email and password support is coming soon.</p>
         </section>
       </main>
     </>

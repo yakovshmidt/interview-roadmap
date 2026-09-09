@@ -29,8 +29,8 @@ export function AdminUsersPage() {
       <main className="admin-page">
         <header className="admin-page-heading">
           <p className="article-kicker">Administration</p>
-          <h1 tabIndex={-1}>Users</h1>
-          <p>Find registered users and manage access to complete interview tracks.</p>
+          <h1 tabIndex={-1}>User access</h1>
+          <p>Manage roadmap access for registered users.</p>
         </header>
         <UsersSection />
       </main>
@@ -64,11 +64,9 @@ function UsersSection() {
   return (
     <section className="admin-users-section" aria-labelledby="users-heading">
       <header>
-        <p className="article-kicker">Track access</p>
         <h2 id="users-heading" tabIndex={-1}>
           Registered users
         </h2>
-        <p>Grant or revoke complete interview-preparation tracks.</p>
       </header>
 
       {usersQuery.isSuccess && usersQuery.data.length > 0 ? (
@@ -99,12 +97,8 @@ function UsersSection() {
         </div>
       ) : usersQuery.isError ? (
         <div className="admin-state" role="alert">
-          <h3>{accessDenied ? 'Administrator access required' : 'Registered users unavailable'}</h3>
-          <p>
-            {accessDenied
-              ? 'Sign in with an active administrator account to manage track access.'
-              : 'The server could not load registered users.'}
-          </p>
+          <h3>{accessDenied ? 'Administrator access required' : 'Could not load users'}</h3>
+          {accessDenied ? <p>Sign in with an active administrator account.</p> : null}
           {accessDenied ? null : (
             <button
               type="button"
@@ -120,9 +114,9 @@ function UsersSection() {
       ) : usersQuery.data.length === 0 ? (
         <div className="admin-state">
           <h3 ref={emptyUsersHeading} tabIndex={-1}>
-            No registered users
+            No users yet
           </h3>
-          <p>People will appear here after their first Google sign-in.</p>
+          <p>Users appear here after their first sign-in.</p>
         </div>
       ) : visibleUsers.length === 0 ? (
         <div className="admin-state">
@@ -143,7 +137,7 @@ function UsersSection() {
               {user.status === 'SUSPENDED' ? (
                 <p className="admin-track-state">Account suspended</p>
               ) : user.administrator ? (
-                <p className="admin-track-state">Administrator · All active tracks available</p>
+                <p className="admin-track-state">Administrator · All active tracks</p>
               ) : (
                 <TrackGrantControls user={user} />
               )}

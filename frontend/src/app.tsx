@@ -26,10 +26,7 @@ export function App() {
   }
   if (sessionQuery.isError) {
     return (
-      <RoadmapError
-        copy="The server could not check your session."
-        retry={() => void sessionQuery.refetch()}
-      />
+      <RoadmapError copy="Could not check your access" retry={() => void sessionQuery.refetch()} />
     );
   }
   if (sessionQuery.data.authenticated && sessionQuery.data.status === 'ACTIVE') {
@@ -76,10 +73,7 @@ function LearnerRoadmap({
       return <RoadmapLoading copy="Refreshing access…" />;
     }
     return (
-      <RoadmapError
-        copy="Your granted tracks could not be loaded."
-        retry={() => void tracksQuery.refetch()}
-      />
+      <RoadmapError copy="Could not load your roadmap" retry={() => void tracksQuery.refetch()} />
     );
   }
   if (tracksQuery.data.length === 0) {
@@ -143,8 +137,7 @@ function RoadmapError({ copy, retry }: { readonly copy: string; readonly retry: 
 
   return (
     <main className="content-state" role="alert">
-      <PageHeading>Roadmap unavailable</PageHeading>
-      <p>{copy}</p>
+      <PageHeading>{copy}</PageHeading>
       <button type="button" onClick={retry}>
         Try again
       </button>
@@ -159,8 +152,8 @@ function EmptyRoadmap() {
     <>
       <SiteHeader />
       <main className="content-state">
-        <PageHeading>Your roadmap is being prepared</PageHeading>
-        <p>An administrator has not granted a preparation track yet.</p>
+        <PageHeading>No tracks yet</PageHeading>
+        <p>Your assigned tracks will appear here.</p>
       </main>
     </>
   );
@@ -222,9 +215,8 @@ function PreparationOverview({
       <SiteHeader />
       <main id="top">
         <section className="hero preparation-hero" aria-labelledby="page-title">
-          <p className="article-kicker">Preparation Track</p>
+          <p className="article-kicker">Preparation</p>
           <PageHeading id="page-title">Your roadmap</PageHeading>
-          <p className="hero-copy">Follow the recommended sequence across the tracks.</p>
           <RoadmapProgress
             id="overall-progress"
             title="Overall progress"
@@ -236,7 +228,7 @@ function PreparationOverview({
         </section>
 
         <nav className="preparation-path" aria-labelledby="preparation-path-title">
-          <h2 id="preparation-path-title">Preparation stages</h2>
+          <h2 id="preparation-path-title">Recommended path</h2>
           <ol className="preparation-path-stages">
             {visibleStages.map((stage, stageIndex) => (
               <li
@@ -251,7 +243,7 @@ function PreparationOverview({
                 ) : null}
                 {stage.tracks.length > 1 ? (
                   <div className="parallel-track-group">
-                    <p>Prepare in parallel</p>
+                    <p>Parallel tracks</p>
                     <ul>
                       {stage.tracks.map((track) => (
                         <li key={track.key}>
@@ -289,7 +281,9 @@ function PreparationOverview({
 function TrackCard({ track }: { readonly track: TrackSummary }) {
   const counts = countMaterials(track.topics);
   const status = [
-    counts.active > 0 ? `${String(counts.active)} available` : null,
+    counts.active > 0
+      ? `${String(counts.active)} ${counts.active === 1 ? 'topic' : 'topics'}`
+      : null,
     counts.comingSoon > 0 ? `${String(counts.comingSoon)} coming soon` : null,
   ]
     .filter((value) => value !== null)
@@ -301,7 +295,7 @@ function TrackCard({ track }: { readonly track: TrackSummary }) {
       <span className="track-card-description">
         {trackDescriptions[track.key] ?? 'Open this preparation track.'}
       </span>
-      <span className="track-card-status">{status || 'No topics released yet'}</span>
+      <span className="track-card-status">{status || 'No topics yet'}</span>
       <span className="track-card-action" aria-hidden="true">
         Open track →
       </span>
@@ -336,8 +330,8 @@ function TrackUnavailable() {
       <SiteHeader />
       <main className="content-state">
         <PageHeading>Track unavailable</PageHeading>
-        <p>This track is not part of your Preparation Track.</p>
-        <Link to="/roadmap">Return to Preparation Track</Link>
+        <p>This track is not available to your account.</p>
+        <Link to="/roadmap">Back to your roadmap</Link>
       </main>
     </>
   );
@@ -366,7 +360,7 @@ function TrackRoadmap({
       <main id="top">
         <section className="hero track-hero" aria-labelledby="page-title">
           <Link className="track-back" to="/roadmap">
-            <span aria-hidden="true">←</span> Preparation Track
+            <span aria-hidden="true">←</span> Your roadmap
           </Link>
           <PageHeading id="page-title">{track.title}</PageHeading>
           <RoadmapProgress
@@ -386,10 +380,7 @@ function TrackRoadmap({
                 <li className="timeline-item upcoming-item">
                   <span className="timeline-placeholder" aria-hidden="true" />
                   <span className="upcoming-copy">
-                    <span className="item-title">No topics released yet</span>
-                    <small className="item-description">
-                      Topics will appear here when they become available.
-                    </small>
+                    <span className="item-title">No topics yet</span>
                   </span>
                 </li>
               </ul>
@@ -475,7 +466,7 @@ function RoadmapProgress({
         tabIndex={-1}
       >
         <h2 id={titleId}>{title}</h2>
-        <p className="roadmap-progress-status">No published topics yet.</p>
+        <p className="roadmap-progress-status">No topics available yet.</p>
       </section>
     );
   }

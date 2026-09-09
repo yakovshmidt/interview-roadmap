@@ -56,7 +56,7 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    expect(screen.getByText('Checking access…')).toBeInTheDocument();
+    expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
   });
 
@@ -314,7 +314,7 @@ describe('authentication controls', () => {
 
     renderControls();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry roadmap access' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry roadmap' }));
     expect(await screen.findByRole('link', { name: 'Preparation Track' })).toHaveAttribute(
       'href',
       '/roadmap',
@@ -353,7 +353,7 @@ describe('authentication controls', () => {
     renderControls();
 
     expect(await screen.findByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
-    expect(screen.queryByRole('button', { name: 'Retry roadmap access' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry roadmap' })).not.toBeInTheDocument();
     expect(sessionRequestCount).toBe(2);
   });
 });
