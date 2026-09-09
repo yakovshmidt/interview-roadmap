@@ -53,6 +53,8 @@ class OAuthSecurityConfiguration {
                 .permitAll()
                 .requestMatchers("/oauth2/**", "/login/**")
                 .permitAll()
+                .requestMatchers("/actuator/**")
+                .access(administratorAuthorizationManager)
                 .requestMatchers("/api/v1/admin/**")
                 .access(administratorAuthorizationManager)
                 .anyRequest()

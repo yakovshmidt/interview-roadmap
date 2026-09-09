@@ -40,6 +40,29 @@ If you already have a local PostgreSQL service using port 5432, set a different
 
 The health endpoint is available at `http://localhost:8080/actuator/health`.
 
+### Diagnose requests and Google sign-in
+
+Every backend response includes `X-Request-ID`. Server-side `5xx` events and Google sign-in outcomes
+include the same ID without logging request bodies, query strings, cookies, email addresses,
+authorization codes, or tokens.
+
+Read recent local backend events with:
+
+```bash
+docker compose -f ../compose.yaml logs --since=10m backend
+```
+
+After signing in as an administrator, open the following endpoint in the same browser:
+
+```text
+http://127.0.0.1:8080/actuator/metrics/http.server.requests
+```
+
+The response provides cumulative `COUNT`, `TOTAL_TIME`, and `MAX` measurements plus tags for method,
+status, outcome, exception, and normalized URI. Use a tag filter such as
+`?tag=status:500` to isolate a value. The metrics reset when the backend restarts and are intended
+for diagnosis; persistent history and dashboards require a later metrics backend.
+
 With the local-only `local` profile, the reviewed Arrays & Lists content is available at:
 
 ```text

@@ -45,6 +45,10 @@ Caddy :80/:443
 Only Caddy publishes host ports. The API and database communicate on a private
 Docker network. Caddy owns HTTPS certificates and SPA fallback routing.
 
+Actuator health and metrics remain on the private API listener. The future Caddy configuration must
+not expose `/actuator/**`; Actuator discovery and metrics also require an active administrator
+session.
+
 Production Compose services:
 
 ```text
@@ -98,6 +102,27 @@ container image layers.
 - Deployment does not count as a backup.
 - A database migration that may rewrite data requires a fresh backup and an
   explicit rollback note in its PR.
+
+## Initial observability
+
+The first operational slice deliberately avoids a separate dashboard stack:
+
+- Spring Boot records request count, status, total time, and maximum latency under
+  `http.server.requests`.
+- `X-Request-ID` connects an HTTP response to server error and Google-login events.
+- Local logs are read with `docker compose logs backend`; production logs are ECS JSON on stdout.
+- No request body, query string, cookie, Google token, authorization code, email address, or Google
+  subject is logged.
+
+The Actuator metric values are cumulative for the lifetime of one backend process. Request rate is
+the change in `COUNT` divided by elapsed time; average latency is `TOTAL_TIME / COUNT`; `MAX` is the
+largest latency observed in the current window. Status and normalized URI tags isolate errors and
+individual endpoints.
+
+Prometheus, Grafana, Loki, log shipping, retention, and alerting are deferred until traffic or an
+operational target justifies their storage and maintenance cost. Adding Prometheus later requires a
+private scrape path with machine authentication; the administrator session endpoint is for
+diagnosis, not production scraping.
 
 ## CI container flow
 
