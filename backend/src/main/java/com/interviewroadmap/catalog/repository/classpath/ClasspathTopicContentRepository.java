@@ -8,6 +8,8 @@ import com.interviewroadmap.catalog.model.entity.TopicContentReference;
 import com.interviewroadmap.catalog.repository.TopicContentRepository;
 import com.interviewroadmap.catalog.repository.classpath.mapper.TopicContentResourceMapper;
 import com.interviewroadmap.catalog.validator.CurriculumResourceValidator;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 public final class ClasspathTopicContentRepository implements TopicContentRepository {
@@ -15,6 +17,8 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
   private final ClasspathCurriculumReader reader;
   private final CurriculumResourceValidator validator;
   private final TopicContentResourceMapper mapper;
+  private final Map<TopicContentReference, TopicContent> contentByReference =
+      new ConcurrentHashMap<>();
 
   ClasspathTopicContentRepository(
       ClasspathCurriculumReader reader,
@@ -27,6 +31,10 @@ public final class ClasspathTopicContentRepository implements TopicContentReposi
 
   @Override
   public TopicContent findContent(TopicContentReference reference) {
+    return contentByReference.computeIfAbsent(reference, this::readContent);
+  }
+
+  private TopicContent readContent(TopicContentReference reference) {
     validator.validateClasspathLocation(reference);
     byte[] manifestBytes = reader.readBytes(reference.contentReference());
     if (!reader.sha256(manifestBytes).equals(reference.contentSha256())) {

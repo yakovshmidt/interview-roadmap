@@ -82,6 +82,11 @@ to the external application form. Login remains available in the header. `/roadm
 A user without grants does not see the roadmap navigation. Direct access shows a clear empty state.
 The graph is advisory: it does not create prerequisites or automatic unlocking.
 
+The overview shows overall progress across published material topics in every accessible track.
+Each separate track page shows the same calculation for that track. Every published material topic
+has equal weight; sections, `Coming soon` topics, archived topics, and ungranted tracks are excluded.
+Progress is derived from PostgreSQL checkpoint completion rather than stored as a percentage.
+
 ## Topic reader
 
 ```text

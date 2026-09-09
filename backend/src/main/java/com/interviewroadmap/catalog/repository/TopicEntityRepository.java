@@ -14,6 +14,9 @@ public interface TopicEntityRepository extends Repository<TopicEntity, UUID> {
   List<TopicEntity> findAllByTrack_IdInAndAvailabilityInOrderByTrack_PositionAscPositionAsc(
       Collection<UUID> trackIds, Collection<TrackAvailability> availabilities);
 
+  List<TopicEntity> findAllByTrack_IdInAndAvailabilityAndKind(
+      Collection<UUID> trackIds, TrackAvailability availability, TopicKind kind);
+
   Optional<TopicEntity> findByTrack_IdAndKeyAndAvailabilityAndKind(
       UUID trackId, String key, TrackAvailability availability, TopicKind kind);
 }

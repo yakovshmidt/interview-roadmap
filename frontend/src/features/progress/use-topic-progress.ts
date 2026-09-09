@@ -76,6 +76,15 @@ export function useTopicProgress(access: TopicContentAccess, trackKey: string, t
     topicKey,
   ] as const;
   const remote = access.kind === 'learner';
+  const invalidateProgress = () => {
+    void queryClient.invalidateQueries({ queryKey });
+    if (access.kind === 'learner') {
+      void queryClient.invalidateQueries({
+        queryKey: ['progress-summary', access.userId],
+        exact: true,
+      });
+    }
+  };
   const progressQuery = useQuery({
     queryKey,
     queryFn: () => fetchProgress(trackKey, topicKey),
@@ -106,7 +115,7 @@ export function useTopicProgress(access: TopicContentAccess, trackKey: string, t
     onError: (_error, _change, previous) => {
       if (previous !== undefined) queryClient.setQueryData(queryKey, previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: invalidateProgress,
     scope: { id: `topic-progress-${trackKey}-${topicKey}` },
   });
 
@@ -135,7 +144,7 @@ export function useTopicProgress(access: TopicContentAccess, trackKey: string, t
     onError: (_error, _completed, previous) => {
       if (previous !== undefined) queryClient.setQueryData(queryKey, previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: invalidateProgress,
     scope: { id: `topic-progress-${trackKey}-${topicKey}` },
   });
 
@@ -177,7 +186,7 @@ export function useTopicProgress(access: TopicContentAccess, trackKey: string, t
     onError: (_error, _keys, previous) => {
       if (previous !== undefined) queryClient.setQueryData(queryKey, previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: invalidateProgress,
     scope: { id: `topic-progress-${trackKey}-${topicKey}` },
   });
 

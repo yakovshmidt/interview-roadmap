@@ -163,6 +163,23 @@ paths:
           description: No authenticated session
         '403':
           description: Active user session required
+  /api/v1/learn/progress:
+    get:
+      operationId: getLearnerProgressSummary
+      summary: Get topic completion totals for the current learner's roadmap
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Overall and per-track completion totals for accessible published topics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressSummaryResponse'
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session required
   /api/v1/learn/tracks/{trackKey}/topics/{topicKey}:
     get:
       operationId: getLearnerTopicContent
@@ -530,6 +547,32 @@ components:
           minItems: 1
           items:
             type: string
+    ProgressSummaryResponse:
+      type: object
+      required: [completedTopics, totalTopics, tracks]
+      properties:
+        completedTopics:
+          type: integer
+          minimum: 0
+        totalTopics:
+          type: integer
+          minimum: 0
+        tracks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackProgressResponse'
+    TrackProgressResponse:
+      type: object
+      required: [trackKey, completedTopics, totalTopics]
+      properties:
+        trackKey:
+          type: string
+        completedTopics:
+          type: integer
+          minimum: 0
+        totalTopics:
+          type: integer
+          minimum: 0
     TopicProblemPreview:
       type: object
       required: [id, position, requirement, sourceGroup, provider, title, url]

@@ -61,6 +61,7 @@ Do not add a new abstraction or state store until a concrete second consumer req
 ['tracks', 'mine']
 ['track', trackKey]
 ['topic', trackKey, topicKey]
+['progress-summary', userId]
 ['admin', 'users']
 ```
 
@@ -78,6 +79,10 @@ Only granted tracks are rendered for a learner; administrators see every active 
 links to `/roadmap/:trackKey`. The graph describes a recommended preparation flow but does not
 enforce prerequisites or change access. A later track that is not part of the initial graph appears
 in an additional-tracks group rather than disappearing.
+
+The overview renders an accessible overall progress bar from the protected progress-summary API.
+It counts completed published material topics across accessible tracks and excludes sections and
+coming-soon topics. A progress failure has an inline retry and does not block track navigation.
 
 ## Track roadmap
 
@@ -125,6 +130,8 @@ An active learner with no grants sees a clear empty state. Ungranted tracks and 
 metadata are not inferred from the public catalogue.
 
 The track page answers one question: "What should I study in this track?"
+It also shows the selected track's completed and total published-topic counts from the same summary
+response. The frontend derives the rounded display percentage from those server-owned counts.
 
 ```text
 Algorithms

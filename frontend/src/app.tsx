@@ -10,6 +10,12 @@ import { LearnerTracksApiError, useLearnerTracks } from './features/catalog/lear
 import { type TopicSummary, type TrackSummary } from './features/catalog/public-tracks';
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { useTopicProgress } from './features/progress/use-topic-progress';
+import {
+  ProgressSummaryApiError,
+  type TrackProgressSummary,
+  useProgressSummary,
+} from './features/progress/use-progress-summary';
+import { calculateProgressPercent } from './features/progress/progress';
 
 export function App() {
   const sessionQuery = useAuthSession();
@@ -44,11 +50,17 @@ function LearnerRoadmap({
   readonly userId: string;
 }) {
   const tracksQuery = useLearnerTracks(userId);
+  const progressQuery = useProgressSummary(
+    userId,
+    tracksQuery.isSuccess && tracksQuery.data.length > 0,
+  );
   const queryClient = useQueryClient();
   const { hash } = useLocation();
   const authorizationFailed =
-    tracksQuery.error instanceof LearnerTracksApiError &&
-    (tracksQuery.error.status === 401 || tracksQuery.error.status === 403);
+    (tracksQuery.error instanceof LearnerTracksApiError &&
+      (tracksQuery.error.status === 401 || tracksQuery.error.status === 403)) ||
+    (progressQuery.error instanceof ProgressSummaryApiError &&
+      (progressQuery.error.status === 401 || progressQuery.error.status === 403));
 
   useEffect(() => {
     if (authorizationFailed) {
@@ -79,7 +91,15 @@ function LearnerRoadmap({
     if (legacyTrackKey !== null && tracksQuery.data.some((track) => track.key === legacyTrackKey)) {
       return <Navigate replace to={`/roadmap/${legacyTrackKey}`} />;
     }
-    return <PreparationOverview tracks={tracksQuery.data} />;
+    return (
+      <PreparationOverview
+        tracks={tracksQuery.data}
+        progress={progressQuery.data}
+        progressPending={progressQuery.isPending}
+        progressError={progressQuery.isError}
+        retryProgress={() => void progressQuery.refetch()}
+      />
+    );
   }
 
   const selectedTrack = tracksQuery.data.find((track) => track.key === trackKey);
@@ -87,7 +107,16 @@ function LearnerRoadmap({
     return <TrackUnavailable />;
   }
 
-  return <TrackRoadmap track={selectedTrack} userId={userId} />;
+  return (
+    <TrackRoadmap
+      track={selectedTrack}
+      userId={userId}
+      progress={progressQuery.data?.tracks.find(({ trackKey: key }) => key === trackKey)}
+      progressPending={progressQuery.isPending}
+      progressError={progressQuery.isError}
+      retryProgress={() => void progressQuery.refetch()}
+    />
+  );
 }
 
 function decodeTrackHash(hash: string) {
@@ -160,7 +189,19 @@ const trackDescriptions: Readonly<Record<string, string>> = {
   cv: 'Create a focused CV that communicates your experience and impact.',
 };
 
-function PreparationOverview({ tracks }: { readonly tracks: readonly TrackSummary[] }) {
+function PreparationOverview({
+  tracks,
+  progress,
+  progressPending,
+  progressError,
+  retryProgress,
+}: {
+  readonly tracks: readonly TrackSummary[];
+  readonly progress: { readonly completedTopics: number; readonly totalTopics: number } | undefined;
+  readonly progressPending: boolean;
+  readonly progressError: boolean;
+  readonly retryProgress: () => void;
+}) {
   useDocumentTitle('Preparation Track | Blueprint');
 
   const trackByKey = new Map(tracks.map((track) => [track.key, track]));
@@ -184,6 +225,14 @@ function PreparationOverview({ tracks }: { readonly tracks: readonly TrackSummar
           <p className="article-kicker">Preparation Track</p>
           <PageHeading id="page-title">Your roadmap</PageHeading>
           <p className="hero-copy">Follow the recommended sequence across the tracks.</p>
+          <RoadmapProgress
+            id="overall-progress"
+            title="Overall progress"
+            progress={progress}
+            pending={progressPending}
+            error={progressError}
+            retry={retryProgress}
+          />
         </section>
 
         <nav className="preparation-path" aria-labelledby="preparation-path-title">
@@ -297,9 +346,17 @@ function TrackUnavailable() {
 function TrackRoadmap({
   track,
   userId,
+  progress,
+  progressPending,
+  progressError,
+  retryProgress,
 }: {
   readonly track: TrackSummary;
   readonly userId: string;
+  readonly progress: TrackProgressSummary | undefined;
+  readonly progressPending: boolean;
+  readonly progressError: boolean;
+  readonly retryProgress: () => void;
 }) {
   useDocumentTitle(`${track.title} | Blueprint`);
 
@@ -312,7 +369,14 @@ function TrackRoadmap({
             <span aria-hidden="true">←</span> Preparation Track
           </Link>
           <PageHeading id="page-title">{track.title}</PageHeading>
-          <p className="hero-copy">Work through the topics in order and revisit them as needed.</p>
+          <RoadmapProgress
+            id={`${track.key}-progress`}
+            title="Track progress"
+            progress={progress}
+            pending={progressPending}
+            error={progressError}
+            retry={retryProgress}
+          />
         </section>
 
         <section className="roadmap" aria-label={`${track.title} roadmap`}>
@@ -337,6 +401,107 @@ function TrackRoadmap({
       </main>
       <RoadmapFooter />
     </>
+  );
+}
+
+function RoadmapProgress({
+  id,
+  title,
+  progress,
+  pending,
+  error,
+  retry,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly progress: { readonly completedTopics: number; readonly totalTopics: number } | undefined;
+  readonly pending: boolean;
+  readonly error: boolean;
+  readonly retry: () => void;
+}) {
+  const titleId = `${id}-title`;
+  const containerRef = useRef<HTMLElement>(null);
+  const focusAfterRetryRef = useRef(false);
+
+  useEffect(() => {
+    if (focusAfterRetryRef.current && !pending) {
+      containerRef.current?.focus();
+      focusAfterRetryRef.current = false;
+    }
+  }, [error, pending, progress]);
+
+  const retryAndRestoreFocus = () => {
+    focusAfterRetryRef.current = true;
+    retry();
+  };
+
+  if (pending) {
+    return (
+      <section
+        ref={containerRef}
+        className="roadmap-progress"
+        aria-labelledby={titleId}
+        aria-busy="true"
+        tabIndex={-1}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <p className="roadmap-progress-status">Loading progress…</p>
+      </section>
+    );
+  }
+  if (error || progress === undefined) {
+    return (
+      <section
+        ref={containerRef}
+        className="roadmap-progress"
+        aria-labelledby={titleId}
+        role="alert"
+        tabIndex={-1}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <p className="roadmap-progress-status">Progress unavailable.</p>
+        <button type="button" onClick={retryAndRestoreFocus}>
+          Try again
+        </button>
+      </section>
+    );
+  }
+  if (progress.totalTopics === 0) {
+    return (
+      <section
+        ref={containerRef}
+        className="roadmap-progress"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
+        <h2 id={titleId}>{title}</h2>
+        <p className="roadmap-progress-status">No published topics yet.</p>
+      </section>
+    );
+  }
+
+  const percent = calculateProgressPercent(progress.completedTopics, progress.totalTopics);
+  const topicLabel = progress.totalTopics === 1 ? 'topic' : 'topics';
+  return (
+    <section
+      ref={containerRef}
+      className="roadmap-progress"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
+      <div className="roadmap-progress-heading">
+        <h2 id={titleId}>{title}</h2>
+        <strong>{percent}%</strong>
+      </div>
+      <progress
+        aria-labelledby={titleId}
+        value={progress.completedTopics}
+        max={progress.totalTopics}
+      />
+      <p className="roadmap-progress-status">
+        {progress.completedTopics} of {progress.totalTopics} {topicLabel} completed
+      </p>
+    </section>
   );
 }
 

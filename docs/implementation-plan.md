@@ -101,6 +101,18 @@ feat(frontend): add preparation track overview
 - Preserve backend-owned grants: learners never receive or infer ungranted track metadata.
 - Keep the displayed path advisory; do not add prerequisites, automatic unlocking, or schedules.
 
+### Add roadmap progress summaries
+
+```text
+feat(progress): summarize roadmap completion
+```
+
+- Derive overall and per-track completion from PostgreSQL checkpoint facts.
+- Count only published material topics in accessible tracks, with equal weight per topic.
+- Show accessible progress bars on the overview and each separate track page.
+- Keep progress-loading failures non-blocking and retryable.
+- Do not persist percentages or count sections and `Coming soon` topics.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring

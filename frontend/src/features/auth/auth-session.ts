@@ -132,6 +132,7 @@ export function useLogout() {
       queryClient.removeQueries({ queryKey: ['tracks', 'mine'] });
       queryClient.removeQueries({ queryKey: ['learner-content'] });
       queryClient.removeQueries({ queryKey: ['topic-progress'] });
+      queryClient.removeQueries({ queryKey: ['progress-summary'] });
       queryClient.setQueryData(['session'], anonymousSession);
     },
   });

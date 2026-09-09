@@ -121,6 +121,53 @@ class LearnerTopicProgressApplicationTest {
   }
 
   @Test
+  void summarizesCompletedPublishedTopicsAcrossAccessibleTracks() throws Exception {
+    AuthenticatedUser learner = createUser("progress-summary", AppUserStatus.ACTIVE);
+    grant(learner.id());
+
+    getSummary(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.completedTopics").value(0))
+        .andExpect(jsonPath("$.totalTopics").value(14))
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].trackKey").value("algorithms"))
+        .andExpect(jsonPath("$.tracks[0].completedTopics").value(0))
+        .andExpect(jsonPath("$.tracks[0].totalTopics").value(14));
+
+    completeTopic(learner).andExpect(status().isNoContent());
+
+    getSummary(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.completedTopics").value(1))
+        .andExpect(jsonPath("$.totalTopics").value(14))
+        .andExpect(jsonPath("$.tracks[0].completedTopics").value(1));
+  }
+
+  @Test
+  void omitsUngrantedTracksAndIncludesEveryActiveTrackForAdministrators() throws Exception {
+    AuthenticatedUser learner = createUser("progress-summary-no-grant", AppUserStatus.ACTIVE);
+    AuthenticatedUser administrator = createUser("progress-summary-admin", AppUserStatus.ACTIVE);
+    makeAdministrator(administrator.id());
+
+    getSummary(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.completedTopics").value(0))
+        .andExpect(jsonPath("$.totalTopics").value(0))
+        .andExpect(jsonPath("$.tracks").isEmpty());
+
+    getSummary(administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.completedTopics").value(0))
+        .andExpect(jsonPath("$.totalTopics").value(14))
+        .andExpect(jsonPath("$.tracks.length()").value(4))
+        .andExpect(jsonPath("$.tracks[0].trackKey").value("algorithms"))
+        .andExpect(jsonPath("$.tracks[0].totalTopics").value(14))
+        .andExpect(jsonPath("$.tracks[1].totalTopics").value(0))
+        .andExpect(jsonPath("$.tracks[2].totalTopics").value(0))
+        .andExpect(jsonPath("$.tracks[3].totalTopics").value(0));
+  }
+
+  @Test
   void hidesProgressWithoutTopicAccessAndAcceptsAnAdministratorWithoutAGrant() throws Exception {
     AuthenticatedUser learner = createUser("progress-no-grant", AppUserStatus.ACTIVE);
     AuthenticatedUser administrator = createUser("progress-admin", AppUserStatus.ACTIVE);
@@ -167,7 +214,9 @@ class LearnerTopicProgressApplicationTest {
     grant(suspended.id());
 
     mockMvc.perform(get(progressPath(), TRACK_KEY, TOPIC_KEY)).andExpect(status().isUnauthorized());
+    mockMvc.perform(get(summaryPath())).andExpect(status().isUnauthorized());
     getProgress(suspended).andExpect(status().isForbidden());
+    getSummary(suspended).andExpect(status().isForbidden());
     mockMvc
         .perform(
             put(checkpointPath(), TRACK_KEY, TOPIC_KEY, "problem-plus-one")
@@ -206,6 +255,9 @@ class LearnerTopicProgressApplicationTest {
             jsonPath("$.paths['%s'].get.operationId".formatted(progressPath()))
                 .value("getTopicProgress"))
         .andExpect(
+            jsonPath("$.paths['%s'].get.operationId".formatted(summaryPath()))
+                .value("getLearnerProgressSummary"))
+        .andExpect(
             jsonPath("$.paths['%s'].put.operationId".formatted(checkpointPath()))
                 .value("completeTopicCheckpoint"))
         .andExpect(
@@ -235,7 +287,12 @@ class LearnerTopicProgressApplicationTest {
                 .isArray())
         .andExpect(
             jsonPath("$.paths['%s'].put.responses['409']".formatted(checkpointPath())).exists())
-        .andExpect(jsonPath("$.components.schemas.TopicProgressResponse").exists());
+        .andExpect(jsonPath("$.components.schemas.TopicProgressResponse").exists())
+        .andExpect(jsonPath("$.components.schemas.ProgressSummaryResponse").exists());
+  }
+
+  private ResultActions getSummary(AuthenticatedUser user) throws Exception {
+    return mockMvc.perform(get(summaryPath()).with(authentication(sessionAuthentication(user))));
   }
 
   private ResultActions getProgress(AuthenticatedUser user) throws Exception {
@@ -280,6 +337,10 @@ class LearnerTopicProgressApplicationTest {
 
   private String progressPath() {
     return "/api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress";
+  }
+
+  private String summaryPath() {
+    return "/api/v1/learn/progress";
   }
 
   private String checkpointPath() {

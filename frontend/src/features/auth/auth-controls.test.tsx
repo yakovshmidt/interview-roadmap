@@ -98,6 +98,11 @@ describe('authentication controls', () => {
       ['topic-progress', '4d5ec96c-5c8e-4e2c-a985-646f40337921', 'algorithms', 'arrays-and-lists'],
       { completedCheckpointKeys: ['private-checkpoint'], requiredCheckpointKeys: [] },
     );
+    queryClient.setQueryData(['progress-summary', '4d5ec96c-5c8e-4e2c-a985-646f40337921'], {
+      completedTopics: 1,
+      totalTopics: 1,
+      tracks: [],
+    });
     renderControls(queryClient);
 
     await openAccountMenu();
@@ -128,6 +133,9 @@ describe('authentication controls', () => {
         'algorithms',
         'arrays-and-lists',
       ]),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(['progress-summary', '4d5ec96c-5c8e-4e2c-a985-646f40337921']),
     ).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
       credentials: 'same-origin',

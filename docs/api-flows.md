@@ -31,6 +31,7 @@ the local profile; learner navigation uses the protected routes below.
 
 ```text
 GET /api/v1/learn/tracks
+GET /api/v1/learn/progress
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress
 PUT /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/completion
@@ -42,6 +43,10 @@ DELETE /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{c
 `GET /api/v1/learn/tracks` returns active granted tracks, or every active track for an
 administrator. A response contains active topics and disabled `COMING_SOON` topic metadata in
 sibling `position` order; archived topics remain hidden.
+
+`GET /api/v1/learn/progress` returns completed and total published-material counts overall and per
+accessible track. Each published material topic has equal weight. Sections, coming-soon and
+archived topics, and ungranted tracks are excluded. Percentages are not persisted.
 
 ### Administrator
 
