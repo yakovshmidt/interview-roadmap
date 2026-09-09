@@ -842,7 +842,14 @@ describe('Interview Roadmap routes', () => {
 
     renderRoute('/roadmap');
 
-    const path = screen.getByRole('navigation', { name: 'Your tracks' });
+    const pageHeading = screen.getByRole('heading', { name: 'Your roadmap' });
+    const hero = pageHeading.closest('section');
+    if (hero === null) throw new Error('Expected the roadmap hero to exist');
+    expect(within(hero).getByText('Preparation Track')).toBeVisible();
+    expect(
+      within(hero).getByText('Follow the recommended sequence across the tracks.'),
+    ).toBeVisible();
+    const path = screen.getByRole('navigation', { name: 'Preparation stages' });
     expect(
       within(path)
         .getAllByRole('link')
@@ -958,7 +965,7 @@ describe('Interview Roadmap routes', () => {
     expect(within(algorithmsLink).getByText('1 available · 1 coming soon')).toBeInTheDocument();
     expect(within(javaLink).getByText('1 available')).toBeInTheDocument();
     expect(screen.queryByText('Granted Arrays & Lists')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Your interview preparation path' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Your roadmap' })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {
       credentials: 'same-origin',
     });

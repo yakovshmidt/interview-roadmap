@@ -182,15 +182,12 @@ function PreparationOverview({ tracks }: { readonly tracks: readonly TrackSummar
       <main id="top">
         <section className="hero preparation-hero" aria-labelledby="page-title">
           <p className="article-kicker">Preparation Track</p>
-          <PageHeading id="page-title">Your interview preparation path</PageHeading>
-          <p className="hero-copy">
-            Follow the recommended path across the tracks available to you. The sequence is
-            guidance—you can open any track at any time.
-          </p>
+          <PageHeading id="page-title">Your roadmap</PageHeading>
+          <p className="hero-copy">Follow the recommended sequence across the tracks.</p>
         </section>
 
         <nav className="preparation-path" aria-labelledby="preparation-path-title">
-          <h2 id="preparation-path-title">Your tracks</h2>
+          <h2 id="preparation-path-title">Preparation stages</h2>
           <ol className="preparation-path-stages">
             {visibleStages.map((stage, stageIndex) => (
               <li
