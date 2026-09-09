@@ -3,42 +3,59 @@ package com.interviewroadmap.identity.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @Testcontainers
+@ExtendWith(OutputCaptureExtension.class)
+@Import(GoogleLoginApplicationTest.ThrowingTestController.class)
 @SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
       "GOOGLE_CLIENT_ID=test-client-id",
       "GOOGLE_CLIENT_SECRET=test-client-secret",
       "FRONTEND_BASE_URL=http://127.0.0.1:5173",
-      "ADMINISTRATOR_EMAILS=Owner@Example.com, promoted@example.com, suspended-owner@example.com, stale-owner@example.com, racing-owner@example.com"
+      "ADMINISTRATOR_EMAILS=Owner@Example.com, metrics-owner@example.com, promoted@example.com, suspended-owner@example.com, stale-owner@example.com, racing-owner@example.com"
     })
 @org.springframework.test.context.ActiveProfiles("oauth")
 class GoogleLoginApplicationTest {
@@ -49,6 +66,8 @@ class GoogleLoginApplicationTest {
   private final GoogleLoginService googleLoginService;
   private final UserRegistrationService userRegistrationService;
   private final JdbcTemplate jdbcTemplate;
+  private final MeterRegistry meterRegistry;
+  private final int serverPort;
   private final MockMvc mockMvc;
 
   @Autowired
@@ -56,10 +75,14 @@ class GoogleLoginApplicationTest {
       GoogleLoginService googleLoginService,
       UserRegistrationService userRegistrationService,
       JdbcTemplate jdbcTemplate,
+      MeterRegistry meterRegistry,
+      @LocalServerPort int serverPort,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.userRegistrationService = userRegistrationService;
     this.jdbcTemplate = jdbcTemplate;
+    this.meterRegistry = meterRegistry;
+    this.serverPort = serverPort;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
@@ -80,6 +103,101 @@ class GoogleLoginApplicationTest {
                 .string(
                     "Location",
                     containsString("redirect_uri=http://127.0.0.1:5173/login/oauth2/code/google")));
+  }
+
+  @Test
+  void exposesHttpMetricsOnlyToAnActiveAdministrator() throws Exception {
+    AuthenticatedUser administrator =
+        googleLoginService.authenticate(
+            GoogleIdentity.verified(
+                "https://accounts.google.com",
+                "metrics-administrator-subject",
+                "metrics-owner@example.com",
+                true,
+                "Metrics owner",
+                null),
+            Instant.parse("2026-09-09T09:00:00Z"));
+
+    double requestsBefore = recordedHttpRequestCount();
+    HttpResponse<Void> healthResponse =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + serverPort + "/actuator/health"))
+                    .header("X-Request-ID", "metrics-health-request")
+                    .build(),
+                HttpResponse.BodyHandlers.discarding());
+
+    assertThat(healthResponse.statusCode()).isEqualTo(200);
+    assertThat(healthResponse.headers().firstValue("X-Request-ID"))
+        .contains("metrics-health-request");
+    assertThat(recordedHttpRequestCount()).isGreaterThan(requestsBefore);
+    mockMvc
+        .perform(
+            get("/actuator/metrics/http.server.requests")
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("http.server.requests"))
+        .andExpect(jsonPath("$.measurements[*].statistic", hasItem("COUNT")))
+        .andExpect(jsonPath("$.measurements[*].statistic", hasItem("TOTAL_TIME")))
+        .andExpect(jsonPath("$.measurements[*].statistic", hasItem("MAX")));
+  }
+
+  private double recordedHttpRequestCount() {
+    return meterRegistry.find("http.server.requests").timers().stream()
+        .mapToDouble(timer -> timer.count())
+        .sum();
+  }
+
+  @Test
+  void sanitizesUnhandledExceptionsAtTheHttpBoundary(CapturedOutput output) throws Exception {
+    HttpResponse<String> response =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create(
+                            "http://127.0.0.1:" + serverPort + "/login/test-unhandled-error"))
+                    .header("X-Request-ID", "unhandled-error-request")
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+    assertThat(response.statusCode()).isEqualTo(500);
+    assertThat(response.body())
+        .contains("\"code\":\"internal_error\"")
+        .contains("\"requestId\":\"unhandled-error-request\"")
+        .doesNotContain("secret@example.com")
+        .doesNotContain("secret-token-value");
+    assertThat(output)
+        .contains("event=http_request_failed")
+        .contains("requestId=unhandled-error-request")
+        .contains("path=/login/test-unhandled-error")
+        .contains("exceptionType=ServletException")
+        .doesNotContain("secret@example.com")
+        .doesNotContain("secret-token-value");
+  }
+
+  @Test
+  void deniesHttpMetricsToARegularActiveUser() throws Exception {
+    AuthenticatedUser user =
+        googleLoginService.authenticate(
+            GoogleIdentity.verified(
+                "https://accounts.google.com",
+                "metrics-user-subject",
+                "metrics-user@example.com",
+                true,
+                "Metrics user",
+                null),
+            Instant.parse("2026-09-09T09:05:00Z"));
+
+    mockMvc
+        .perform(
+            get("/actuator/metrics/http.server.requests")
+                .with(authentication(sessionAuthentication(user))))
+        .andExpect(status().isForbidden());
+
+    mockMvc
+        .perform(get("/actuator").with(authentication(sessionAuthentication(user))))
+        .andExpect(status().isForbidden());
   }
 
   @Test
@@ -559,5 +677,14 @@ class GoogleLoginApplicationTest {
                 Integer.class,
                 authenticatedUser.id()))
         .isEqualTo(expectedCount);
+  }
+
+  @RestController
+  static class ThrowingTestController {
+
+    @GetMapping("/login/test-unhandled-error")
+    void fail() {
+      throw new IllegalStateException("secret@example.com secret-token-value");
+    }
   }
 }

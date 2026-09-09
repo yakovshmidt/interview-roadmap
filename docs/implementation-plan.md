@@ -124,6 +124,18 @@ refactor(frontend): simplify product copy
 - Keep educational instructions and curriculum titles unchanged.
 - Replace prototype and implementation language with user-facing outcomes.
 
+### Add minimal request observability
+
+```text
+feat(platform): add request metrics and safe error logs
+```
+
+- Add a validated request ID to every backend response and server-error log.
+- Record safe Google-login success and failure events without identity or token data.
+- Expose Actuator request metrics only to active administrators.
+- Write structured ECS logs in production and keep local logs readable through Docker Compose.
+- Defer dashboards, persistent metric storage, log aggregation, traces, and alerts.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring
