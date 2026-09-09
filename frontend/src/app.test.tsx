@@ -872,7 +872,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
   });
 
-  it('renders the core sequence and the Behavioral and CV parallel branch', () => {
+  it('renders the preparation sequence with Behavioral and CV converging into Job Search', () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
     queryClient.setQueryData(
@@ -882,6 +882,7 @@ describe('Interview Roadmap routes', () => {
         { key: 'system-design', title: 'System Design', topics: [] },
         { key: 'behavioral', title: 'Behavioral', topics: [] },
         { key: 'cv', title: 'CV', topics: [] },
+        { key: 'job-search', title: 'Job Search', topics: [] },
       ],
     );
     cacheProgressSummary([
@@ -889,6 +890,7 @@ describe('Interview Roadmap routes', () => {
       { trackKey: 'system-design', completedTopics: 0, totalTopics: 0 },
       { trackKey: 'behavioral', completedTopics: 0, totalTopics: 0 },
       { trackKey: 'cv', completedTopics: 0, totalTopics: 0 },
+      { trackKey: 'job-search', completedTopics: 0, totalTopics: 0 },
     ]);
 
     renderRoute('/roadmap');
@@ -901,7 +903,8 @@ describe('Interview Roadmap routes', () => {
       within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
     ).toBeVisible();
     expect(screen.getByText('No topics available yet.')).toBeVisible();
-    const path = screen.getByRole('navigation', { name: 'Recommended path' });
+    expect(screen.queryByText('Recommended path')).not.toBeInTheDocument();
+    const path = screen.getByRole('navigation', { name: 'Your preparation path' });
     expect(
       within(path)
         .getAllByRole('link')
@@ -911,11 +914,13 @@ describe('Interview Roadmap routes', () => {
       '/roadmap/system-design',
       '/roadmap/behavioral',
       '/roadmap/cv',
+      '/roadmap/job-search',
     ]);
-    const parallelGroup = screen.getByText('Parallel tracks').closest('div');
+    const parallelGroup = screen.getByText('Parallel preparation').closest('div');
     if (parallelGroup === null) throw new Error('Expected the parallel track group to exist');
     expect(within(parallelGroup).getByRole('link', { name: /^Behavioral / })).toBeInTheDocument();
     expect(within(parallelGroup).getByRole('link', { name: /^CV / })).toBeInTheDocument();
+    expect(within(path).getByRole('link', { name: /^Job Search / })).toBeInTheDocument();
     for (const link of within(path).getAllByRole('link')) {
       expect(within(link).getByText('No topics yet')).toBeInTheDocument();
     }
@@ -929,6 +934,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.queryByText('System Design')).not.toBeInTheDocument();
     expect(screen.queryByText('Behavioral')).not.toBeInTheDocument();
     expect(screen.queryByText('CV')).not.toBeInTheDocument();
+    expect(screen.queryByText('Job Search')).not.toBeInTheDocument();
 
     unmount();
     renderRoute('/roadmap/system-design');

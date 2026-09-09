@@ -159,12 +159,14 @@ class LearnerTopicProgressApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.completedTopics").value(0))
         .andExpect(jsonPath("$.totalTopics").value(14))
-        .andExpect(jsonPath("$.tracks.length()").value(4))
+        .andExpect(jsonPath("$.tracks.length()").value(5))
         .andExpect(jsonPath("$.tracks[0].trackKey").value("algorithms"))
         .andExpect(jsonPath("$.tracks[0].totalTopics").value(14))
         .andExpect(jsonPath("$.tracks[1].totalTopics").value(0))
         .andExpect(jsonPath("$.tracks[2].totalTopics").value(0))
-        .andExpect(jsonPath("$.tracks[3].totalTopics").value(0));
+        .andExpect(jsonPath("$.tracks[3].totalTopics").value(0))
+        .andExpect(jsonPath("$.tracks[4].trackKey").value("job-search"))
+        .andExpect(jsonPath("$.tracks[4].totalTopics").value(0));
   }
 
   @Test

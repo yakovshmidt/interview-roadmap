@@ -136,6 +136,19 @@ feat(platform): add request metrics and safe error logs
 - Write structured ECS logs in production and keep local logs readable through Docker Compose.
 - Defer dashboards, persistent metric storage, log aggregation, traces, and alerts.
 
+### Add the planned Job Search roadmap
+
+```text
+feat(catalog): add job search roadmap
+```
+
+- Add Job Search as a separately grantable active track after Behavioral and CV preparation.
+- Add seven ordered sections covering target selection, companies, applications, hiring stages,
+  interview types, pipeline management, and offers.
+- Show every material as disabled `Coming soon` until reviewed content is authored.
+- Show Behavioral and CV converging into Job Search on the advisory overview.
+- Align overall progress and the preparation graph without adding prerequisites or unlocking rules.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring
