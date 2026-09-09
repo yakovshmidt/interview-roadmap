@@ -849,6 +849,9 @@ describe('Interview Roadmap routes', () => {
     expect(
       within(hero).getByText('Follow the recommended sequence across the tracks.'),
     ).toBeVisible();
+    expect(
+      within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
+    ).toBeVisible();
     const path = screen.getByRole('navigation', { name: 'Preparation stages' });
     expect(
       within(path)
@@ -981,6 +984,9 @@ describe('Interview Roadmap routes', () => {
       screen.getByRole('heading', { level: 3, name: 'Complexity foundations' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
+    ).toBeVisible();
     expect(screen.getByText('Visible through the learner grant.')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),

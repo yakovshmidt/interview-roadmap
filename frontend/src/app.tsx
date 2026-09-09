@@ -232,9 +232,7 @@ function PreparationOverview({ tracks }: { readonly tracks: readonly TrackSummar
           ) : null}
         </nav>
       </main>
-      <footer>
-        <p>Your progress is saved to your Blueprint account</p>
-      </footer>
+      <RoadmapFooter />
     </>
   );
 }
@@ -337,10 +335,16 @@ function TrackRoadmap({
           </section>
         </section>
       </main>
-      <footer>
-        <p>Your progress is saved to your Blueprint account</p>
-      </footer>
+      <RoadmapFooter />
     </>
+  );
+}
+
+function RoadmapFooter() {
+  return (
+    <footer>
+      <p>A project by Coder Doesn't Know.</p>
+    </footer>
   );
 }
 
