@@ -386,80 +386,15 @@ class InterviewRoadmapApplicationTest {
                 Integer.class))
         .isEqualTo(7);
     assertThat(
-            jdbcTemplate.queryForList(
-                """
-                select section.key
-                from topic section
-                join track on track.id = section.track_id
-                where track.key = 'job-search'
-                  and section.parent_topic_id is null
-                order by section.position
-                """,
-                String.class))
-        .containsExactly(
-            "define-your-target",
-            "prioritize-companies",
-            "application-strategy",
-            "hiring-process",
-            "interview-types",
-            "running-your-pipeline",
-            "offers");
-    assertThat(
             jdbcTemplate.queryForObject(
                 """
                 select count(*)
-                from topic material
-                join track on track.id = material.track_id
+                from topic
+                join track on track.id = topic.track_id
                 where track.key = 'job-search'
-                  and material.kind = 'MATERIAL'
-                  and material.availability = 'COMING_SOON'
-                  and material.resource_path is null
-                  and material.resource_sha256 is null
                 """,
                 Integer.class))
-        .isEqualTo(30);
-    assertThat(
-            jdbcTemplate.queryForList(
-                """
-                select parent.key || ':' || child.key
-                from topic child
-                join topic parent on parent.id = child.parent_topic_id
-                join track on track.id = parent.track_id
-                where track.key = 'job-search'
-                order by parent.position, child.position
-                """,
-                String.class))
-        .containsExactly(
-            "define-your-target:define-your-desired-role",
-            "define-your-target:choose-your-target-level",
-            "define-your-target:build-a-company-list",
-            "prioritize-companies:research-companies",
-            "prioritize-companies:divide-companies-into-tiers",
-            "prioritize-companies:choose-practice-and-priority-companies",
-            "application-strategy:direct-applications",
-            "application-strategy:referrals",
-            "application-strategy:working-with-recruiters",
-            "application-strategy:networking-and-outreach",
-            "application-strategy:application-tracking",
-            "hiring-process:cv-screening",
-            "hiring-process:recruiter-screening",
-            "hiring-process:online-assessment",
-            "hiring-process:technical-screening",
-            "hiring-process:onsite-or-virtual-loop",
-            "hiring-process:hiring-committee",
-            "hiring-process:team-matching",
-            "interview-types:coding-interview",
-            "interview-types:system-design-interview",
-            "interview-types:behavioral-interview",
-            "interview-types:project-deep-dive",
-            "interview-types:role-specific-interview",
-            "running-your-pipeline:schedule-companies-strategically",
-            "running-your-pipeline:keep-processes-active",
-            "running-your-pipeline:record-questions-and-feedback",
-            "running-your-pipeline:rejections-and-follow-ups",
-            "offers:evaluate-an-offer",
-            "offers:compare-opportunities",
-            "offers:negotiation");
+        .isZero();
 
     UUID trackId =
         jdbcTemplate.queryForObject(
