@@ -1285,7 +1285,7 @@ input[type='checkbox']:disabled {
 .upcoming-item {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   min-height: 48px;
   color: var(--muted);
   font-size: 0.94rem;
@@ -1315,6 +1315,7 @@ input[type='checkbox']:disabled {
   z-index: 1;
   width: 20px;
   height: 20px;
+  margin-top: 14px;
   margin-left: 12px;
   border: 2px solid #e0e4e9;
   border-radius: 50%;
