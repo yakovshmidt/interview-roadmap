@@ -15,6 +15,7 @@ com.interviewroadmap
 ├── identity/                  Google login, users, roles, track grants, admin audit
 ├── catalog/                   tracks, topics, current resource bundles
 ├── progress/                  learner checkpoint completion
+├── roadmap/                   per-user track DAG configuration
 └── shared/                    deliberately small cross-cutting infrastructure
 ```
 
@@ -47,6 +48,7 @@ such as classpath curriculum resources.
 - Database primary keys and unique constraints reject duplicate relationships.
 - Mutating services own `@Transactional` boundaries.
 - `app_user.version` provides optimistic locking for concurrent account-state changes.
+- `user_roadmap.version` serializes full DAG replacements with optimistic compare-and-swap.
 - H2 is not used in tests.
 
 The current catalogue is intentionally small:
@@ -57,6 +59,7 @@ track ──< topic
   └──< track_grant >── app_user
 
 app_user ──< topic_checkpoint_completion >── topic
+app_user ─── user_roadmap ──< user_roadmap_edge >── track
 ```
 
 Material topics reference one current classpath manifest through `topic.resource_path`. Section

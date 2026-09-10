@@ -219,6 +219,12 @@ function cacheProgressSummary(
   queryClient.setQueryData(['progress-summary', activeSession.userId], progressSummary(tracks));
 }
 
+function cacheRoadmapGraph(
+  edges: readonly { readonly fromTrackKey: string; readonly toTrackKey: string }[] = [],
+) {
+  queryClient.setQueryData(['roadmap-graph', activeSession.userId], edges);
+}
+
 const publicTracks = {
   tracks: [
     {
@@ -276,6 +282,7 @@ function renderRoute(path = '/') {
 function grantAlgorithmsInTestSession() {
   queryClient.setQueryData(['session'], activeSession);
   queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+  cacheRoadmapGraph();
   cacheProgressSummary([{ trackKey: 'algorithms', completedTopics: 0, totalTopics: 2 }]);
 }
 
@@ -289,15 +296,17 @@ describe('Interview Roadmap routes', () => {
       vi.fn((input: string) =>
         Promise.resolve(
           jsonResponse(
-            input === '/api/v1/learn/progress'
-              ? progressSummary()
-              : input.includes('/progress')
-                ? topicProgress()
-                : input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
-                  ? publicTracks
-                  : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
-                    ? foundationPreviewContent
-                    : previewContent,
+            input === '/api/v1/learn/roadmap'
+              ? { edges: [] }
+              : input === '/api/v1/learn/progress'
+                ? progressSummary()
+                : input.includes('/progress')
+                  ? topicProgress()
+                  : input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
+                    ? publicTracks
+                    : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
+                      ? foundationPreviewContent
+                      : previewContent,
           ),
         ),
       ),
@@ -892,6 +901,13 @@ describe('Interview Roadmap routes', () => {
       { trackKey: 'cv', completedTopics: 0, totalTopics: 0 },
       { trackKey: 'job-search', completedTopics: 0, totalTopics: 0 },
     ]);
+    cacheRoadmapGraph([
+      { fromTrackKey: 'algorithms', toTrackKey: 'system-design' },
+      { fromTrackKey: 'system-design', toTrackKey: 'behavioral' },
+      { fromTrackKey: 'system-design', toTrackKey: 'cv' },
+      { fromTrackKey: 'behavioral', toTrackKey: 'job-search' },
+      { fromTrackKey: 'cv', toTrackKey: 'job-search' },
+    ]);
 
     renderRoute('/roadmap');
 
@@ -920,7 +936,16 @@ describe('Interview Roadmap routes', () => {
     if (parallelGroup === null) throw new Error('Expected the parallel track group to exist');
     expect(within(parallelGroup).getByRole('link', { name: /^Behavioral / })).toBeInTheDocument();
     expect(within(parallelGroup).getByRole('link', { name: /^CV / })).toBeInTheDocument();
-    expect(within(path).getByRole('link', { name: /^Job Search / })).toBeInTheDocument();
+    expect(
+      within(within(path).getByRole('link', { name: /^Behavioral / })).getByText(
+        'After System Design',
+      ),
+    ).toBeVisible();
+    expect(
+      within(within(path).getByRole('link', { name: /^Job Search / })).getByText(
+        'After Behavioral and CV',
+      ),
+    ).toBeVisible();
     for (const link of within(path).getAllByRole('link')) {
       expect(within(link).getByText('No topics yet')).toBeInTheDocument();
     }
@@ -1014,7 +1039,11 @@ describe('Interview Roadmap routes', () => {
       { trackKey: 'algorithms', completedTopics: 1, totalTopics: 1 },
       { trackKey: 'java-backend', completedTopics: 0, totalTopics: 1 },
     ]);
-    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(learnerTracks)));
+    const fetchMock = vi.fn((input: string) =>
+      Promise.resolve(
+        jsonResponse(input === '/api/v1/learn/roadmap' ? { edges: [] } : learnerTracks),
+      ),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     const { router } = renderRoute('/roadmap');
@@ -1131,6 +1160,7 @@ describe('Interview Roadmap routes', () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
     queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    cacheRoadmapGraph();
     let summaryRequests = 0;
     vi.stubGlobal(
       'fetch',
@@ -1167,6 +1197,7 @@ describe('Interview Roadmap routes', () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
     queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    cacheRoadmapGraph();
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {

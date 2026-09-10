@@ -62,6 +62,11 @@ public class AdminAuditLogEntity {
     return auditLog;
   }
 
+  public static AdminAuditLogEntity roadmapUpdated(
+      AppUserEntity administrator, AppUserEntity user) {
+    return administratorAction("ROADMAP_UPDATED", administrator, user);
+  }
+
   private static AdminAuditLogEntity bootstrap(String action, AppUserEntity administrator) {
     AdminAuditLogEntity auditLog = new AdminAuditLogEntity();
     auditLog.action = action;

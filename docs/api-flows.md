@@ -32,6 +32,7 @@ the local profile; learner navigation uses the protected routes below.
 ```text
 GET /api/v1/learn/tracks
 GET /api/v1/learn/progress
+GET /api/v1/learn/roadmap
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}
 GET /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress
 PUT /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/completion
@@ -56,6 +57,8 @@ GET  /api/v1/admin/users
 GET    /api/v1/admin/users/{userId}/track-grants
 POST   /api/v1/admin/users/{userId}/track-grants
 DELETE /api/v1/admin/users/{userId}/track-grants/{trackKey}
+GET    /api/v1/admin/users/{userId}/roadmap
+PUT    /api/v1/admin/users/{userId}/roadmap
 ```
 
 The request to create a grant is intentionally small:
@@ -104,6 +107,11 @@ sequenceDiagram
 
 A grant requires an active user, active administrator, and active track. Repeating an
 already-active grant is safe.
+
+`PUT /api/v1/admin/users/{userId}/roadmap` fully replaces exact directed edges between accessible
+tracks. Empty edges are valid. Self edges, duplicates, inaccessible tracks, and cycles return
+`400`; a simultaneous replacement returns `409` and can be retried after GET. Learners receive
+only edges whose endpoints remain accessible.
 
 ## Learner home and topic access
 

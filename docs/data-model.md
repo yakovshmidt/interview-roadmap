@@ -82,6 +82,16 @@ track_grant
   revoked_at
   primary key(user_id, track_id)
 
+user_roadmap
+  user_id                     → app_user
+  version                     compare-and-swap version for atomic graph replacement
+
+user_roadmap_edge
+  user_id                     → user_roadmap
+  predecessor_track_id        → track
+  successor_track_id          → track
+  primary key(user_id, predecessor_track_id, successor_track_id)
+
 topic_checkpoint_completion
   user_id                     → app_user
   topic_id                    → topic
@@ -97,6 +107,10 @@ returned to learners.
 A grant exposes every active topic plus disabled coming-soon metadata in the track. Topics form an
 adjacency-list tree and siblings are ordered by `position`. There are no release,
 assignment, topic-grant, or content-version tables in the current model.
+
+Each user's roadmap is a directed acyclic graph over complete tracks. Exact prerequisite edges
+support sequential work, parallel branches, and convergence. A full replacement first claims the
+`user_roadmap.version`, so concurrent replacements conflict instead of merging.
 
 ## Topic resource bundle
 

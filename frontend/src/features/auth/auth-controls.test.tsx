@@ -103,6 +103,10 @@ describe('authentication controls', () => {
       totalTopics: 1,
       tracks: [],
     });
+    queryClient.setQueryData(
+      ['roadmap-graph', '4d5ec96c-5c8e-4e2c-a985-646f40337921'],
+      [{ fromTrackKey: 'algorithms', toTrackKey: 'system-design' }],
+    );
     renderControls(queryClient);
 
     await openAccountMenu();
@@ -136,6 +140,9 @@ describe('authentication controls', () => {
     ).toBeUndefined();
     expect(
       queryClient.getQueryData(['progress-summary', '4d5ec96c-5c8e-4e2c-a985-646f40337921']),
+    ).toBeUndefined();
+    expect(
+      queryClient.getQueryData(['roadmap-graph', '4d5ec96c-5c8e-4e2c-a985-646f40337921']),
     ).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
       credentials: 'same-origin',

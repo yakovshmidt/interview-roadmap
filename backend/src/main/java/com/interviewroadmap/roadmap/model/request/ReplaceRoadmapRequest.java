@@ -1,0 +1,9 @@
+package com.interviewroadmap.roadmap.model.request;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+public record ReplaceRoadmapRequest(
+    @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+        List<RoadmapEdgeRequest> edges) {}

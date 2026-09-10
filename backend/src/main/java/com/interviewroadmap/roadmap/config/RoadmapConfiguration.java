@@ -1,0 +1,52 @@
+package com.interviewroadmap.roadmap.config;
+
+import com.interviewroadmap.catalog.service.TrackLookupService;
+import com.interviewroadmap.identity.service.RoadmapIdentityService;
+import com.interviewroadmap.roadmap.mapper.RoadmapResponseMapper;
+import com.interviewroadmap.roadmap.repository.UserRoadmapEdgeRepository;
+import com.interviewroadmap.roadmap.repository.UserRoadmapRepository;
+import com.interviewroadmap.roadmap.service.UserRoadmapService;
+import com.interviewroadmap.shared.event.UserRegisteredEvent;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+@Configuration
+class RoadmapConfiguration {
+
+  @Bean
+  UserRegistrationRoadmapInitializer userRegistrationRoadmapInitializer(
+      UserRoadmapService roadmapService) {
+    return new UserRegistrationRoadmapInitializer(roadmapService);
+  }
+
+  @Bean
+  RoadmapResponseMapper roadmapResponseMapper() {
+    return new RoadmapResponseMapper();
+  }
+
+  @Bean
+  UserRoadmapService userRoadmapService(
+      RoadmapIdentityService identityService,
+      TrackLookupService trackLookupService,
+      UserRoadmapEdgeRepository edgeRepository,
+      UserRoadmapRepository roadmapRepository) {
+    return new UserRoadmapService(
+        identityService, trackLookupService, edgeRepository, roadmapRepository);
+  }
+}
+
+class UserRegistrationRoadmapInitializer {
+
+  private final UserRoadmapService roadmapService;
+
+  UserRegistrationRoadmapInitializer(UserRoadmapService roadmapService) {
+    this.roadmapService = roadmapService;
+  }
+
+  @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
+  void initialize(UserRegisteredEvent event) {
+    roadmapService.initializeDefault(event.userId());
+  }
+}

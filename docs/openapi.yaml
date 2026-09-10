@@ -134,6 +134,77 @@ paths:
           description: User or active track not found
         '409':
           description: The user is not active
+  /api/v1/admin/users/{userId}/roadmap:
+    get:
+      operationId: getUserRoadmap
+      summary: Get a user's roadmap graph
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Current roadmap edges
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoadmapResponse'
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active administrator session required
+        '404':
+          description: User not found
+        '409':
+          description: User is not active
+    put:
+      operationId: replaceUserRoadmap
+      summary: Atomically replace a user's acyclic roadmap graph
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplaceRoadmapRequest'
+      responses:
+        '200':
+          description: Replaced roadmap edges
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoadmapResponse'
+        '400':
+          description: Invalid, inaccessible, duplicate, self-referencing, or cyclic graph
+        '401':
+          description: No authenticated session
+        '403':
+          description: Administrator access or a valid CSRF token is missing
+        '404':
+          description: User not found
+        '409':
+          description: User is inactive or the graph changed concurrently
+  /api/v1/learn/roadmap:
+    get:
+      operationId: getLearnerRoadmap
+      summary: Get the current learner's accessible roadmap graph
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Edges whose endpoints are both accessible tracks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoadmapResponse'
+        '401':
+          description: No authenticated session
+        '403':
+          description: Active user session required
   /api/v1/public/tracks:
     get:
       operationId: listTracks
@@ -406,6 +477,36 @@ components:
           type: string
         granted:
           type: boolean
+    ReplaceRoadmapRequest:
+      type: object
+      required: [edges]
+      properties:
+        edges:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RoadmapEdge'
+    RoadmapResponse:
+      type: object
+      required: [edges]
+      properties:
+        edges:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RoadmapEdge'
+    RoadmapEdge:
+      type: object
+      required: [fromTrackKey, toTrackKey]
+      properties:
+        fromTrackKey:
+          type: string
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          maxLength: 100
+        toTrackKey:
+          type: string
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          maxLength: 100
     UsersResponse:
       type: object
       required: [users]

@@ -765,6 +765,13 @@ p {
   line-height: 1.5;
 }
 
+.track-card-dependencies {
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .track-card-status {
   margin-top: 18px;
   color: var(--muted);
@@ -780,31 +787,7 @@ p {
 }
 
 .parallel-track-group {
-  position: relative;
   width: 100%;
-  padding-top: 28px;
-}
-
-.parallel-track-group-converges {
-  padding-bottom: 28px;
-}
-
-.parallel-track-group::before {
-  position: absolute;
-  top: 0;
-  left: 25%;
-  width: 50%;
-  border-top: 2px solid var(--line);
-  content: '';
-}
-
-.parallel-track-group-converges::after {
-  position: absolute;
-  bottom: 0;
-  left: 25%;
-  width: 50%;
-  border-top: 2px solid var(--line);
-  content: '';
 }
 
 .parallel-track-group > p {
@@ -823,30 +806,6 @@ p {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
-
-.parallel-track-group li {
-  position: relative;
-  display: flex;
-}
-
-.parallel-track-group li::before {
-  position: absolute;
-  top: -42px;
-  left: 50%;
-  height: 28px;
-  border-left: 2px solid var(--line);
-  content: '';
-}
-
-.parallel-track-group-converges li::after {
-  position: absolute;
-  bottom: -28px;
-  left: 50%;
-  height: 28px;
-  border-left: 2px solid var(--line);
-  content: '';
-}
-
 .parallel-track-group .track-card,
 .additional-tracks .track-card {
   min-height: 175px;

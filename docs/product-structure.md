@@ -20,7 +20,7 @@ Public Blueprint landing
 
 Preparation Track (visible with at least one track grant)
 ├── Granted-track overview
-│   └── Algorithms → System Design → Behavioral + CV in parallel → Job Search
+│   └── A per-user backend-configured DAG of granted tracks
 └── Separate granted-track pages
     ├── Algorithms
     │   ├── Section (optional, recursively nested)
@@ -203,15 +203,15 @@ CV contains one initial `CV Foundations` section covering purpose, structure, pr
 summaries, experience and impact, skills and keywords, role-specific tailoring, and final review.
 The complete outline and authoring rules live in `cv-content-plan.md`.
 
-All CV materials initially appear as disabled `Coming soon` leaves. CV is shown as preparation that
-can happen in parallel with Behavioral after the core Algorithms and System Design path. This
-visual relationship is guidance only and does not change track grants.
+All CV materials initially appear as disabled `Coming soon` leaves. A user's roadmap graph may put
+CV in parallel with Behavioral or in any other acyclic order. This relationship is guidance only
+and does not change track grants.
 
 ## Job Search placeholder
 
 Job Search is an intentionally empty track placeholder. Its curriculum will be defined later rather
-than inferred prematurely. Behavioral and CV visually converge into it in the current advisory
-overview, but that relationship does not create prerequisites or automatic unlocking.
+than inferred prematurely. The default graph converges Behavioral and CV into it, but each user's
+graph can be replaced independently. Edges do not create prerequisites or automatic unlocking.
 
 ## Access rules
 
@@ -219,7 +219,8 @@ overview, but that relationship does not create prerequisites or automatic unloc
 2. An active track grant exposes every active topic plus disabled coming-soon metadata in that track.
 3. Topic content is not separately assigned, scheduled, or versioned.
 4. A content update becomes current for every learner with the track.
-5. Topic and track order are global, not individualized.
+5. Topic order inside a track is global. Track sequence and parallel branches are personalized as a
+   backend DAG; cycles are rejected.
 6. Direct URLs enforce the same backend grant check as the learner home.
 7. Administrators may access every active track, its readable topics, and its coming-soon outline
    without grants.

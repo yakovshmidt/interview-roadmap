@@ -9,6 +9,7 @@ import com.interviewroadmap.identity.repository.UserRoleRepository;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
+import com.interviewroadmap.identity.service.RoadmapIdentityService;
 import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.UserRegistrationService;
@@ -18,6 +19,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -45,13 +47,15 @@ class IdentityServiceConfiguration {
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
       UserRoleRepository roleRepository,
-      AdminAuditLogRepository adminAuditLogRepository) {
+      AdminAuditLogRepository adminAuditLogRepository,
+      ApplicationEventPublisher eventPublisher) {
     return new UserRegistrationService(
         Set.copyOf(administratorEmails),
         userRepository,
         identityRepository,
         roleRepository,
-        adminAuditLogRepository);
+        adminAuditLogRepository,
+        eventPublisher);
   }
 
   @Bean
@@ -80,6 +84,16 @@ class IdentityServiceConfiguration {
         adminAuditLogRepository,
         trackLookupService,
         applicationClock);
+  }
+
+  @Bean
+  RoadmapIdentityService roadmapIdentityService(
+      AppUserRepository userRepository,
+      UserRoleRepository roleRepository,
+      TrackGrantRepository trackGrantRepository,
+      AdminAuditLogRepository adminAuditLogRepository) {
+    return new RoadmapIdentityService(
+        userRepository, roleRepository, trackGrantRepository, adminAuditLogRepository);
   }
 
   @Bean

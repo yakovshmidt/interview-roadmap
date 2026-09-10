@@ -16,6 +16,11 @@ import {
   useProgressSummary,
 } from './features/progress/use-progress-summary';
 import { calculateProgressPercent } from './features/progress/progress';
+import {
+  RoadmapGraphApiError,
+  type RoadmapEdge,
+  useRoadmapGraph,
+} from './features/roadmap/use-roadmap-graph';
 
 export function App() {
   const sessionQuery = useAuthSession();
@@ -47,6 +52,10 @@ function LearnerRoadmap({
   readonly userId: string;
 }) {
   const tracksQuery = useLearnerTracks(userId);
+  const roadmapQuery = useRoadmapGraph(
+    userId,
+    trackKey === undefined && tracksQuery.isSuccess && tracksQuery.data.length > 0,
+  );
   const progressQuery = useProgressSummary(
     userId,
     tracksQuery.isSuccess && tracksQuery.data.length > 0,
@@ -57,7 +66,9 @@ function LearnerRoadmap({
     (tracksQuery.error instanceof LearnerTracksApiError &&
       (tracksQuery.error.status === 401 || tracksQuery.error.status === 403)) ||
     (progressQuery.error instanceof ProgressSummaryApiError &&
-      (progressQuery.error.status === 401 || progressQuery.error.status === 403));
+      (progressQuery.error.status === 401 || progressQuery.error.status === 403)) ||
+    (roadmapQuery.error instanceof RoadmapGraphApiError &&
+      (roadmapQuery.error.status === 401 || roadmapQuery.error.status === 403));
 
   useEffect(() => {
     if (authorizationFailed) {
@@ -85,9 +96,24 @@ function LearnerRoadmap({
     if (legacyTrackKey !== null && tracksQuery.data.some((track) => track.key === legacyTrackKey)) {
       return <Navigate replace to={`/roadmap/${legacyTrackKey}`} />;
     }
+    if (roadmapQuery.isPending) {
+      return <RoadmapLoading copy="Loading your roadmap…" />;
+    }
+    if (roadmapQuery.isError) {
+      if (authorizationFailed) {
+        return <RoadmapLoading copy="Refreshing access…" />;
+      }
+      return (
+        <RoadmapError
+          copy="Could not load your roadmap"
+          retry={() => void roadmapQuery.refetch()}
+        />
+      );
+    }
     return (
       <PreparationOverview
         tracks={tracksQuery.data}
+        edges={roadmapQuery.data}
         progress={progressQuery.data}
         progressPending={progressQuery.isPending}
         progressError={progressQuery.isError}
@@ -173,13 +199,6 @@ function PageHeading({ children, id }: { readonly children: ReactNode; readonly 
   );
 }
 
-const preparationPathStages = [
-  ['algorithms'],
-  ['system-design'],
-  ['behavioral', 'cv'],
-  ['job-search'],
-] as const;
-
 const trackDescriptions: Readonly<Record<string, string>> = {
   algorithms: 'Build the problem-solving foundation for coding interviews.',
   'system-design': 'Learn to reason about scalable, reliable software systems.',
@@ -190,12 +209,14 @@ const trackDescriptions: Readonly<Record<string, string>> = {
 
 function PreparationOverview({
   tracks,
+  edges,
   progress,
   progressPending,
   progressError,
   retryProgress,
 }: {
   readonly tracks: readonly TrackSummary[];
+  readonly edges: readonly RoadmapEdge[];
   readonly progress: { readonly completedTopics: number; readonly totalTopics: number } | undefined;
   readonly progressPending: boolean;
   readonly progressError: boolean;
@@ -203,18 +224,16 @@ function PreparationOverview({
 }) {
   useDocumentTitle('Preparation Track | Blueprint');
 
-  const trackByKey = new Map(tracks.map((track) => [track.key, track]));
-  const mappedKeys = new Set<string>(preparationPathStages.flat());
-  const visibleStages = preparationPathStages
-    .map((keys, position) => ({
-      position,
-      tracks: keys.flatMap((key) => {
-        const track = trackByKey.get(key);
-        return track === undefined ? [] : [track];
-      }),
-    }))
-    .filter((stage) => stage.tracks.length > 0);
-  const additionalTracks = tracks.filter((track) => !mappedKeys.has(track.key));
+  const visibleStages = buildPreparationStages(tracks, edges);
+  const predecessors = new Map<string, string[]>();
+  for (const edge of edges) {
+    const names = predecessors.get(edge.toTrackKey) ?? [];
+    const predecessor = tracks.find((track) => track.key === edge.fromTrackKey);
+    if (predecessor !== undefined) {
+      names.push(predecessor.title);
+      predecessors.set(edge.toTrackKey, names);
+    }
+  }
 
   return (
     <>
@@ -236,53 +255,37 @@ function PreparationOverview({
         <nav className="preparation-path" aria-label="Your preparation path">
           <h2 className="visually-hidden">Your preparation path</h2>
           <ol className="preparation-path-stages">
-            {visibleStages.map((stage, stageIndex) => (
+            {visibleStages.map((stage) => (
               <li
                 className="preparation-path-stage"
                 key={stage.tracks.map(({ key }) => key).join('-')}
               >
-                {stageIndex > 0 &&
-                visibleStages[stageIndex - 1]?.position === stage.position - 1 ? (
-                  <span className="path-connector" aria-hidden="true">
-                    ↓
-                  </span>
-                ) : null}
                 {stage.tracks.length > 1 ? (
-                  <div
-                    className={`parallel-track-group${
-                      visibleStages[stageIndex + 1]?.position === stage.position + 1
-                        ? ' parallel-track-group-converges'
-                        : ''
-                    }`}
-                  >
-                    <p>Parallel preparation</p>
+                  <div className="parallel-track-group">
+                    <p>{stage.position === 0 ? 'Available tracks' : 'Parallel preparation'}</p>
                     <ul>
                       {stage.tracks.map((track) => (
                         <li key={track.key}>
-                          <TrackCard track={track} />
+                          <TrackCard
+                            track={track}
+                            predecessors={predecessors.get(track.key) ?? []}
+                          />
                         </li>
                       ))}
                     </ul>
                   </div>
                 ) : (
-                  stage.tracks.map((track) => <TrackCard key={track.key} track={track} />)
+                  stage.tracks.map((track) => (
+                    <TrackCard
+                      key={track.key}
+                      track={track}
+                      predecessors={predecessors.get(track.key) ?? []}
+                    />
+                  ))
                 )}
               </li>
             ))}
           </ol>
-
-          {additionalTracks.length > 0 ? (
-            <section className="additional-tracks" aria-labelledby="additional-tracks-title">
-              <h3 id="additional-tracks-title">Additional tracks</h3>
-              <ul>
-                {additionalTracks.map((track) => (
-                  <li key={track.key}>
-                    <TrackCard track={track} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
         </nav>
       </main>
       <RoadmapFooter />
@@ -290,7 +293,13 @@ function PreparationOverview({
   );
 }
 
-function TrackCard({ track }: { readonly track: TrackSummary }) {
+function TrackCard({
+  track,
+  predecessors,
+}: {
+  readonly track: TrackSummary;
+  readonly predecessors: readonly string[];
+}) {
   const counts = countMaterials(track.topics);
   const status = [
     counts.active > 0
@@ -307,12 +316,55 @@ function TrackCard({ track }: { readonly track: TrackSummary }) {
       <span className="track-card-description">
         {trackDescriptions[track.key] ?? 'Open this preparation track.'}
       </span>
+      {predecessors.length > 0 ? (
+        <span className="track-card-dependencies">After {predecessors.join(' and ')}</span>
+      ) : null}
       <span className="track-card-status">{status || 'No topics yet'}</span>
       <span className="track-card-action" aria-hidden="true">
         Open track →
       </span>
     </Link>
   );
+}
+
+function buildPreparationStages(tracks: readonly TrackSummary[], edges: readonly RoadmapEdge[]) {
+  const trackByKey = new Map(tracks.map((track) => [track.key, track]));
+  const successors = new Map(tracks.map((track) => [track.key, [] as string[]]));
+  const incomingCount = new Map(tracks.map((track) => [track.key, 0]));
+  const depth = new Map(tracks.map((track) => [track.key, 0]));
+
+  for (const edge of edges) {
+    if (!trackByKey.has(edge.fromTrackKey) || !trackByKey.has(edge.toTrackKey)) continue;
+    successors.get(edge.fromTrackKey)?.push(edge.toTrackKey);
+    incomingCount.set(edge.toTrackKey, (incomingCount.get(edge.toTrackKey) ?? 0) + 1);
+  }
+
+  const queue = tracks.filter((track) => incomingCount.get(track.key) === 0).map(({ key }) => key);
+  let visited = 0;
+  for (let cursor = 0; cursor < queue.length; cursor += 1) {
+    const trackKey = queue[cursor];
+    if (trackKey === undefined) continue;
+    visited += 1;
+    for (const successor of successors.get(trackKey) ?? []) {
+      depth.set(successor, Math.max(depth.get(successor) ?? 0, (depth.get(trackKey) ?? 0) + 1));
+      const remaining = (incomingCount.get(successor) ?? 0) - 1;
+      incomingCount.set(successor, remaining);
+      if (remaining === 0) queue.push(successor);
+    }
+  }
+
+  if (visited !== tracks.length) {
+    return [{ position: 0, tracks }];
+  }
+
+  const tracksByDepth = new Map<number, TrackSummary[]>();
+  for (const track of tracks) {
+    const position = depth.get(track.key) ?? 0;
+    tracksByDepth.set(position, [...(tracksByDepth.get(position) ?? []), track]);
+  }
+  return [...tracksByDepth.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([position, stageTracks]) => ({ position, tracks: stageTracks }));
 }
 
 function countMaterials(topics: readonly TopicSummary[]): { active: number; comingSoon: number } {

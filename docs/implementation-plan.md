@@ -159,6 +159,19 @@ feat(catalog): add job search roadmap
 - Show Behavioral and CV converging into Job Search on the advisory overview.
 - Align overall progress and the preparation graph without adding prerequisites or unlocking rules.
 
+### Configure a personal roadmap graph
+
+```text
+feat(roadmap): configure per-user track graphs
+```
+
+- Store directed track edges per user and seed the previous preparation path as the backend default.
+- Let an administrator replace a user's full graph through a CSRF-protected API.
+- Reject malformed, duplicate, self-referencing, inaccessible, and cyclic edges before writing.
+- Return only edges whose nodes remain accessible to the signed-in learner.
+- Derive frontend stages from the API graph and keep exact predecessor labels visible.
+- Defer the graphical admin editor; use the documented API or `curl` for this slice.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring
