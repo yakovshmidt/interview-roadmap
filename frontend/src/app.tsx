@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, type ReactNode } from 'react';
+import { createElement, Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 
@@ -225,6 +225,18 @@ function PreparationOverview({
   useDocumentTitle('Preparation Track | Blueprint');
 
   const visibleStages = buildPreparationStages(tracks, edges);
+  const stageByTrack = new Map(
+    visibleStages.flatMap((stage, stageIndex) =>
+      stage.tracks.map((track) => [track.key, stageIndex] as const),
+    ),
+  );
+  const canDrawCompleteGraph =
+    visibleStages.every((stage) => stage.tracks.length <= 2) &&
+    edges.every((edge) => {
+      const fromStage = stageByTrack.get(edge.fromTrackKey);
+      const toStage = stageByTrack.get(edge.toTrackKey);
+      return fromStage !== undefined && toStage === fromStage + 1;
+    });
   const predecessors = new Map<string, string[]>();
   const trackPosition = new Map(tracks.map((track, index) => [track.title, index]));
   for (const edge of edges) {
@@ -263,41 +275,95 @@ function PreparationOverview({
         <nav className="preparation-path" aria-label="Your preparation path">
           <h2 className="visually-hidden">Your preparation path</h2>
           <ol className="preparation-path-stages">
-            {visibleStages.map((stage) => (
-              <li
-                className="preparation-path-stage"
-                key={stage.tracks.map(({ key }) => key).join('-')}
-              >
-                {stage.tracks.length > 1 ? (
-                  <div className="parallel-track-group">
-                    <p>{stage.position === 0 ? 'Available tracks' : 'Parallel preparation'}</p>
-                    <ul>
-                      {stage.tracks.map((track) => (
-                        <li key={track.key}>
-                          <TrackCard
-                            track={track}
-                            predecessors={predecessors.get(track.key) ?? []}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  stage.tracks.map((track) => (
-                    <TrackCard
-                      key={track.key}
-                      track={track}
-                      predecessors={predecessors.get(track.key) ?? []}
-                    />
-                  ))
-                )}
-              </li>
+            {visibleStages.map((stage, stageIndex) => (
+              <Fragment key={stage.tracks.map(({ key }) => key).join('-')}>
+                {stageIndex > 0 ? (
+                  <PathTransition
+                    previousTracks={visibleStages[stageIndex - 1]?.tracks ?? []}
+                    nextTracks={stage.tracks}
+                    edges={edges}
+                    drawEdges={canDrawCompleteGraph}
+                  />
+                ) : null}
+                <li className="preparation-path-stage">
+                  {stage.tracks.length > 1 ? (
+                    <div className="parallel-track-group">
+                      <p>{stage.position === 0 ? 'Available tracks' : 'Parallel preparation'}</p>
+                      <ul>
+                        {stage.tracks.map((track) => (
+                          <li key={track.key}>
+                            <TrackCard
+                              track={track}
+                              predecessors={predecessors.get(track.key) ?? []}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    stage.tracks.map((track) => (
+                      <TrackCard
+                        key={track.key}
+                        track={track}
+                        predecessors={predecessors.get(track.key) ?? []}
+                      />
+                    ))
+                  )}
+                </li>
+              </Fragment>
             ))}
           </ol>
         </nav>
       </main>
       <RoadmapFooter />
     </>
+  );
+}
+
+function PathTransition({
+  previousTracks,
+  nextTracks,
+  edges,
+  drawEdges,
+}: {
+  readonly previousTracks: readonly TrackSummary[];
+  readonly nextTracks: readonly TrackSummary[];
+  readonly edges: readonly RoadmapEdge[];
+  readonly drawEdges: boolean;
+}) {
+  const previousKeys = new Set(previousTracks.map((track) => track.key));
+  const nextKeys = new Set(nextTracks.map((track) => track.key));
+  const adjacentEdges = drawEdges
+    ? edges.filter((edge) => previousKeys.has(edge.fromTrackKey) && nextKeys.has(edge.toTrackKey))
+    : [];
+  const xPosition = (index: number, count: number) => (count === 1 ? 50 : 25 + index * 50);
+
+  return (
+    <li className="path-transition" aria-hidden="true">
+      {adjacentEdges.length > 0 ? (
+        <svg className="path-transition-graph" viewBox="0 0 100 64" preserveAspectRatio="none">
+          {adjacentEdges.map((edge) => {
+            const fromIndex = previousTracks.findIndex((track) => track.key === edge.fromTrackKey);
+            const toIndex = nextTracks.findIndex((track) => track.key === edge.toTrackKey);
+            const fromX = xPosition(fromIndex, previousTracks.length);
+            const toX = xPosition(toIndex, nextTracks.length);
+            return (
+              <g key={`${edge.fromTrackKey}-${edge.toTrackKey}`}>
+                <path
+                  className="path-transition-line"
+                  data-edge={`${edge.fromTrackKey}->${edge.toTrackKey}`}
+                  d={`M ${String(fromX)} 0 C ${String(fromX)} 24, ${String(toX)} 40, ${String(toX)} 60`}
+                />
+                <path
+                  className="path-transition-arrow"
+                  d={`M ${String(toX - 1.1)} 56 L ${String(toX)} 62 L ${String(toX + 1.1)} 56`}
+                />
+              </g>
+            );
+          })}
+        </svg>
+      ) : null}
+    </li>
   );
 }
 

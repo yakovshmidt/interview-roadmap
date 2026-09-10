@@ -946,6 +946,15 @@ describe('Interview Roadmap routes', () => {
         'After Behavioral and CV',
       ),
     ).toBeVisible();
+    for (const edge of [
+      'algorithms->system-design',
+      'system-design->behavioral',
+      'system-design->cv',
+      'behavioral->job-search',
+      'cv->job-search',
+    ]) {
+      expect(document.querySelector(`[data-edge="${edge}"]`)).toBeInTheDocument();
+    }
     for (const link of within(path).getAllByRole('link')) {
       expect(within(link).getByText('No topics yet')).toBeInTheDocument();
     }
@@ -998,6 +1007,7 @@ describe('Interview Roadmap routes', () => {
         'After System Design and Behavioral',
       ),
     ).toBeVisible();
+    expect(document.querySelectorAll('[data-edge]')).toHaveLength(0);
   });
 
   it('does not reveal ungranted tracks and handles an unavailable track route', () => {

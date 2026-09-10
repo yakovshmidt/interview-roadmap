@@ -701,6 +701,28 @@ p {
   align-items: center;
 }
 
+.path-transition {
+  width: 100%;
+  height: 64px;
+}
+
+.path-transition-graph {
+  display: block;
+  width: 100%;
+  height: 64px;
+  overflow: visible;
+}
+
+.path-transition-line,
+.path-transition-arrow {
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
 .track-card {
   display: grid;
   width: min(100%, 560px);
@@ -2245,6 +2267,14 @@ body.dialog-open {
 
   .parallel-track-group ul {
     grid-template-columns: 1fr;
+  }
+
+  .path-transition {
+    height: 32px;
+  }
+
+  .path-transition-graph {
+    display: none;
   }
 
   .parallel-track-group .track-card {
