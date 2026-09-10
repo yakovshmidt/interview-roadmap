@@ -8,6 +8,7 @@ import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.shared.observability.HttpRequestObservabilityFilter;
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -16,16 +17,19 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 
 @ExtendWith(OutputCaptureExtension.class)
 class GoogleLoginHandlerTest {
 
   private final GoogleLoginHandler handler =
-      new GoogleLoginHandler(URI.create("http://127.0.0.1:5173"));
+      new GoogleLoginHandler(
+          URI.create("http://127.0.0.1:5173"), new RememberMeSessionManager(Duration.ofDays(30)));
 
   @Test
   void redirectsActiveUsersToTheApplicationAndLogsTheOutcome(CapturedOutput output)
@@ -58,6 +62,23 @@ class GoogleLoginHandlerTest {
 
     assertThat(response.getHeader("Location"))
         .isEqualTo("http://127.0.0.1:5173/access-unavailable");
+  }
+
+  @Test
+  void makesTheSessionPersistentOnlyAfterSuccessfulAuthentication() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    MockHttpSession session = new MockHttpSession();
+    session.setAttribute(RememberMeSessionManager.REMEMBER_ME_SESSION_ATTRIBUTE, Boolean.TRUE);
+    request.setSession(session);
+
+    handler.onAuthenticationSuccess(
+        request, new MockHttpServletResponse(), authenticationFor(AppUserStatus.ACTIVE));
+
+    assertThat(session.getMaxInactiveInterval()).isEqualTo((int) Duration.ofDays(30).toSeconds());
+    assertThat(session.getAttribute(RememberMeSessionManager.REMEMBER_ME_SESSION_ATTRIBUTE))
+        .isNull();
+    assertThat(request.getAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR))
+        .isEqualTo(Boolean.TRUE);
   }
 
   @Test

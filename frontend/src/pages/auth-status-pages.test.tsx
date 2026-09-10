@@ -25,10 +25,19 @@ describe('authentication status pages', () => {
     renderRoute('/login');
 
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /continue with google/i })).toHaveAttribute(
-      'href',
+    expect(screen.getByRole('button', { name: /continue with google/i })).toHaveAttribute(
+      'type',
+      'submit',
+    );
+    expect(screen.getByRole('form', { name: 'Google sign-in' })).toHaveAttribute(
+      'action',
       '/oauth2/authorization/google',
     );
+    expect(screen.getByRole('form', { name: 'Google sign-in' })).toHaveAttribute('method', 'get');
+    const rememberMe = screen.getByRole('checkbox', { name: 'Remember me' });
+    expect(rememberMe).toHaveAttribute('name', 'remember-me');
+    expect(rememberMe).toHaveAttribute('value', 'true');
+    expect(rememberMe).not.toBeChecked();
     expect(screen.getByRole('heading', { name: 'Email and password' })).toBeInTheDocument();
     expect(screen.getByText('Coming soon.')).toBeInTheDocument();
   });

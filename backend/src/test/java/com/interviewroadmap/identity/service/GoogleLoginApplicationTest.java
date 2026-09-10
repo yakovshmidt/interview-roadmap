@@ -106,6 +106,36 @@ class GoogleLoginApplicationTest {
   }
 
   @Test
+  void keepsTheRememberMePreferenceInTheShortLivedOAuthSession() throws Exception {
+    HttpResponse<Void> response =
+        HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create(
+                            "http://127.0.0.1:"
+                                + serverPort
+                                + "/oauth2/authorization/google?remember-me=true"))
+                    .build(),
+                HttpResponse.BodyHandlers.discarding());
+
+    assertThat(response.statusCode()).isEqualTo(302);
+    assertThat(response.headers().allValues("Set-Cookie"))
+        .anySatisfy(
+            cookie ->
+                assertThat(cookie)
+                    .startsWith("SESSION=")
+                    .doesNotContain("Max-Age")
+                    .contains("HttpOnly")
+                    .contains("SameSite=Lax"));
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select max(max_inactive_interval) from spring_session", Integer.class))
+        .isEqualTo((int) java.time.Duration.ofMinutes(30).toSeconds());
+  }
+
+  @Test
   void exposesHttpMetricsOnlyToAnActiveAdministrator() throws Exception {
     AuthenticatedUser administrator =
         googleLoginService.authenticate(

@@ -24,14 +24,23 @@ export function LoginPage() {
             <span>or</span>
           </div>
 
-          <div className="google-login">
-            <a className="google-login-button" href="/oauth2/authorization/google">
+          <form
+            aria-label="Google sign-in"
+            className="google-login"
+            action="/oauth2/authorization/google"
+            method="get"
+          >
+            <label className="remember-me-option">
+              <input aria-label="Remember me" name="remember-me" type="checkbox" value="true" />
+              <span>Remember me</span>
+            </label>
+            <button aria-label="Continue with Google" className="google-login-button" type="submit">
               <span className="google-mark" aria-hidden="true">
                 G
               </span>
               <span>Continue with Google</span>
-            </a>
-          </div>
+            </button>
+          </form>
         </section>
       </main>
     </>

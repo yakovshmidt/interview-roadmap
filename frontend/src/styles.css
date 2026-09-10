@@ -441,9 +441,27 @@ a.auth-status:hover {
   border-radius: 999px;
   background: #ffffff;
   color: var(--ink);
+  cursor: pointer;
+  font-family: inherit;
   font-size: 0.86rem;
   font-weight: 700;
   text-decoration: none;
+}
+
+.remember-me-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+.remember-me-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .google-login-button:hover {

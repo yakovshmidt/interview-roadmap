@@ -136,6 +136,17 @@ feat(platform): add request metrics and safe error logs
 - Write structured ECS logs in production and keep local logs readable through Docker Compose.
 - Defer dashboards, persistent metric storage, log aggregation, traces, and alerts.
 
+### Add optional persistent login
+
+```text
+feat(identity): remember Google sessions
+```
+
+- Let the learner explicitly keep a Google session with a rolling 30-day inactivity timeout.
+- Keep the session opaque, `HttpOnly`, and stored in PostgreSQL rather than frontend storage.
+- Retain the browser-scoped cookie and 30-minute idle timeout when the option is not selected.
+- Preserve sessions across ordinary container rebuilds by keeping the PostgreSQL volume.
+
 ### Add the planned Job Search roadmap
 
 ```text

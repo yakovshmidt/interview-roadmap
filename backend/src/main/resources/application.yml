@@ -32,6 +32,7 @@ server:
 
 interview-roadmap:
   administrator-emails: ${ADMINISTRATOR_EMAILS:}
+  remember-me-duration: 30d
 
 springdoc:
   api-docs:

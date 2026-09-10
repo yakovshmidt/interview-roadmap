@@ -4,6 +4,8 @@ import com.interviewroadmap.identity.security.ActiveAccountAuthorizationManager;
 import com.interviewroadmap.identity.security.AdministratorAuthorizationManager;
 import com.interviewroadmap.identity.security.GoogleLoginHandler;
 import com.interviewroadmap.identity.security.GoogleOidcUserService;
+import com.interviewroadmap.identity.security.RememberMePreferenceFilter;
+import com.interviewroadmap.identity.security.RememberMeSessionManager;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import java.net.URI;
@@ -17,6 +19,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
@@ -32,6 +35,7 @@ class OAuthSecurityConfiguration {
       ActiveAccountAuthorizationManager activeAccountAuthorizationManager,
       AdministratorAuthorizationManager administratorAuthorizationManager,
       LogoutSuccessHandler logoutSuccessHandler,
+      RememberMePreferenceFilter rememberMePreferenceFilter,
       ObjectProvider<GoogleOidcUserService> oidcUserServiceProvider,
       ObjectProvider<GoogleLoginHandler> loginHandlerProvider)
       throws Exception {
@@ -65,6 +69,8 @@ class OAuthSecurityConfiguration {
             exceptions.defaultAuthenticationEntryPointFor(
                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                 PathPatternRequestMatcher.pathPattern("/api/**")));
+    http.addFilterBefore(
+        rememberMePreferenceFilter, OAuth2AuthorizationRequestRedirectFilter.class);
     http.logout(
         logout ->
             logout
@@ -121,7 +127,8 @@ class OAuthSecurityConfiguration {
   @Bean
   @Profile("oauth")
   GoogleLoginHandler googleLoginHandler(
-      @Value("${interview-roadmap.frontend-base-url}") URI frontendBaseUrl) {
-    return new GoogleLoginHandler(frontendBaseUrl);
+      @Value("${interview-roadmap.frontend-base-url}") URI frontendBaseUrl,
+      RememberMeSessionManager rememberMeSessionManager) {
+    return new GoogleLoginHandler(frontendBaseUrl, rememberMeSessionManager);
   }
 }
