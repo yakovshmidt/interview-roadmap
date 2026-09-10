@@ -236,7 +236,7 @@ class LearnerTrackApplicationTest {
   }
 
   @Test
-  void returnsTheGrantedJobSearchOutlineAsComingSoon() throws Exception {
+  void returnsTheGrantedJobSearchPlaceholderWithoutTopics() throws Exception {
     AuthenticatedUser learner = createUser("job-search", AppUserStatus.ACTIVE);
     grant(learner.id(), trackId("job-search"), "ACTIVE");
 
@@ -244,20 +244,8 @@ class LearnerTrackApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.tracks.length()").value(1))
         .andExpect(jsonPath("$.tracks[0].key").value("job-search"))
-        .andExpect(jsonPath("$.tracks[0].topics.length()").value(7))
-        .andExpect(jsonPath("$.tracks[0].topics[0].key").value("define-your-target"))
-        .andExpect(jsonPath("$.tracks[0].topics[0].children.length()").value(3))
-        .andExpect(
-            jsonPath("$.tracks[0].topics[0].children[0].key").value("define-your-desired-role"))
-        .andExpect(jsonPath("$.tracks[0].topics[0].children[0].availability").value("COMING_SOON"))
-        .andExpect(jsonPath("$.tracks[0].topics[3].key").value("hiring-process"))
-        .andExpect(jsonPath("$.tracks[0].topics[3].children.length()").value(7))
-        .andExpect(jsonPath("$.tracks[0].topics[6].key").value("offers"))
-        .andExpect(jsonPath("$.tracks[0].topics[6].children.length()").value(3))
-        .andExpect(jsonPath("$.tracks[0].topics[6].children[2].key").value("negotiation"));
-
-    performContent(learner, "job-search", "define-your-desired-role")
-        .andExpect(status().isNotFound());
+        .andExpect(jsonPath("$.tracks[0].title").value("Job Search"))
+        .andExpect(jsonPath("$.tracks[0].topics").isEmpty());
   }
 
   @Test

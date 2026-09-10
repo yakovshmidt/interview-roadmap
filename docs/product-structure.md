@@ -38,9 +38,9 @@ Preparation Track (visible with at least one track grant)
     └── Job Search
 ```
 
-Only Algorithms has readable curriculum content now. System Design, Behavioral, CV, and Job Search
-expose their planned outlines as `Coming soon`; other tracks remain unavailable until their first
-reviewed topic or approved outline exists.
+Only Algorithms has readable curriculum content now. System Design, Behavioral, and CV expose
+their planned outlines as `Coming soon`; Job Search is an empty placeholder. Other tracks remain
+unavailable until their first reviewed topic or approved outline exists.
 
 ## Main user states
 
@@ -207,16 +207,11 @@ All CV materials initially appear as disabled `Coming soon` leaves. CV is shown 
 can happen in parallel with Behavioral after the core Algorithms and System Design path. This
 visual relationship is guidance only and does not change track grants.
 
-## Job Search order
+## Job Search placeholder
 
-Job Search follows Behavioral and CV in the advisory overview. It covers defining a target role and
-level, researching and prioritizing companies, application channels, common hiring stages,
-interview formats, pipeline coordination, and offers. Its complete outline and authoring rules live
-in `job-search-content-plan.md`.
-
-All Job Search materials initially appear as disabled `Coming soon` leaves. Behavioral and CV
-visually converge into Job Search, but this relationship does not create prerequisites or automatic
-unlocking.
+Job Search is an intentionally empty track placeholder. Its curriculum will be defined later rather
+than inferred prematurely. Behavioral and CV visually converge into it in the current advisory
+overview, but that relationship does not create prerequisites or automatic unlocking.
 
 ## Access rules
 

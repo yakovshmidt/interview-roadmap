@@ -125,8 +125,7 @@ Selected track
     CV Foundations
       Disabled coming-soon CV materials
   Job Search
-    Seven ordered sections
-      Disabled coming-soon job-search materials
+    Empty placeholder for future content
 ```
 
 An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic
