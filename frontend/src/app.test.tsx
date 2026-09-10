@@ -951,6 +951,55 @@ describe('Interview Roadmap routes', () => {
     }
   });
 
+  it('renders an asymmetric backend graph with independent and uneven-depth tracks', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    const tracks = [
+      { key: 'algorithms', title: 'Algorithms', topics: [] },
+      { key: 'system-design', title: 'System Design', topics: [] },
+      { key: 'behavioral', title: 'Behavioral', topics: [] },
+      { key: 'cv', title: 'CV', topics: [] },
+      { key: 'job-search', title: 'Job Search', topics: [] },
+    ];
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], tracks);
+    cacheProgressSummary(
+      tracks.map((track) => ({ trackKey: track.key, completedTopics: 0, totalTopics: 0 })),
+    );
+    cacheRoadmapGraph([
+      { fromTrackKey: 'algorithms', toTrackKey: 'behavioral' },
+      { fromTrackKey: 'behavioral', toTrackKey: 'job-search' },
+      { fromTrackKey: 'system-design', toTrackKey: 'job-search' },
+    ]);
+
+    renderRoute('/roadmap');
+
+    const path = screen.getByRole('navigation', { name: 'Your preparation path' });
+    expect(
+      within(path)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/roadmap/algorithms',
+      '/roadmap/system-design',
+      '/roadmap/cv',
+      '/roadmap/behavioral',
+      '/roadmap/job-search',
+    ]);
+    expect(
+      within(within(path).getByRole('link', { name: /^CV / })).queryByText(/^After /),
+    ).not.toBeInTheDocument();
+    expect(
+      within(within(path).getByRole('link', { name: /^Behavioral / })).getByText(
+        'After Algorithms',
+      ),
+    ).toBeVisible();
+    expect(
+      within(within(path).getByRole('link', { name: /^Job Search / })).getByText(
+        'After System Design and Behavioral',
+      ),
+    ).toBeVisible();
+  });
+
   it('does not reveal ungranted tracks and handles an unavailable track route', () => {
     grantAlgorithmsInTestSession();
 

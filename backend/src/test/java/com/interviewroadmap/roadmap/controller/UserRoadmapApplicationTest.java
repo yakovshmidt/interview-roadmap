@@ -16,16 +16,16 @@ import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.GoogleLoginService;
-import com.interviewroadmap.roadmap.repository.UserRoadmapRepository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,8 +38,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -61,21 +59,18 @@ class UserRoadmapApplicationTest {
 
   private final GoogleLoginService googleLoginService;
   private final JdbcTemplate jdbcTemplate;
-  private final UserRoadmapRepository roadmapRepository;
-  private final PlatformTransactionManager transactionManager;
+  private final DataSource dataSource;
   private final MockMvc mockMvc;
 
   @Autowired
   UserRoadmapApplicationTest(
       GoogleLoginService googleLoginService,
       JdbcTemplate jdbcTemplate,
-      UserRoadmapRepository roadmapRepository,
-      PlatformTransactionManager transactionManager,
+      DataSource dataSource,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.jdbcTemplate = jdbcTemplate;
-    this.roadmapRepository = roadmapRepository;
-    this.transactionManager = transactionManager;
+    this.dataSource = dataSource;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
   }
@@ -268,58 +263,101 @@ class UserRoadmapApplicationTest {
         .andExpect(
             jsonPath("$.paths['/api/v1/admin/users/{userId}/roadmap'].put.security.length()")
                 .value(1))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/roadmap'].put.responses['409'].description")
+                .value("User is not active or the roadmap changed concurrently"))
         .andExpect(jsonPath("$.components.schemas.ReplaceRoadmapRequest").exists())
         .andExpect(jsonPath("$.components.schemas.RoadmapResponse").exists());
   }
 
   @Test
-  void compareAndSwapSerializesTwoConcurrentGraphReplacements() throws Exception {
+  void compareAndSwapRejectsOneOfTwoConcurrentGraphReplacements() throws Exception {
+    AuthenticatedUser administrator = administrator();
     UUID userId = learner("concurrent").id();
-    long expectedVersion = roadmapRepository.findById(userId).orElseThrow().version();
-    CountDownLatch firstClaimed = new CountDownLatch(1);
-    CountDownLatch secondStarted = new CountDownLatch(1);
-    CountDownLatch releaseFirst = new CountDownLatch(1);
-    TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+    grant(userId, "algorithms", administrator.id());
+    grant(userId, "system-design", administrator.id());
 
     try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-      CompletableFuture<Integer> first =
-          CompletableFuture.supplyAsync(
-              () ->
-                  transaction.execute(
-                      status -> {
-                        int claimed = roadmapRepository.claimVersion(userId, expectedVersion);
-                        firstClaimed.countDown();
-                        await(releaseFirst);
-                        return claimed;
-                      }),
-              executor);
-      assertThat(firstClaimed.await(5, TimeUnit.SECONDS)).isTrue();
+      try (var lockConnection = dataSource.getConnection();
+          var lock =
+              lockConnection.prepareStatement(
+                  "select version from user_roadmap where user_id = ? for update")) {
+        lockConnection.setAutoCommit(false);
+        lock.setObject(1, userId);
+        try (var ignored = lock.executeQuery()) {
+          assertThat(ignored.next()).isTrue();
+        }
 
-      CompletableFuture<Integer> second =
-          CompletableFuture.supplyAsync(
-              () -> {
-                secondStarted.countDown();
-                return transaction.execute(
-                    status -> roadmapRepository.claimVersion(userId, expectedVersion));
-              },
-              executor);
-      assertThat(secondStarted.await(5, TimeUnit.SECONDS)).isTrue();
-      releaseFirst.countDown();
+        CompletableFuture<Integer> forward =
+            replaceAsync(
+                executor,
+                userId,
+                """
+                {"edges":[{"fromTrackKey":"algorithms","toTrackKey":"system-design"}]}
+                """,
+                administrator);
+        CompletableFuture<Integer> reverse =
+            replaceAsync(
+                executor,
+                userId,
+                """
+                {"edges":[{"fromTrackKey":"system-design","toTrackKey":"algorithms"}]}
+                """,
+                administrator);
 
-      assertThat(first.get(5, TimeUnit.SECONDS)).isOne();
-      assertThat(second.get(5, TimeUnit.SECONDS)).isZero();
+        awaitBlockedVersionClaims(2);
+        lockConnection.commit();
+
+        assertThat(List.of(forward.get(5, TimeUnit.SECONDS), reverse.get(5, TimeUnit.SECONDS)))
+            .containsExactlyInAnyOrder(200, 409);
+      }
+      assertThat(edgeCount(userId)).isOne();
+      assertThat(
+              jdbcTemplate.queryForObject(
+                  "select version from user_roadmap where user_id = ?", Long.class, userId))
+          .isOne();
+      assertThat(
+              jdbcTemplate.queryForObject(
+                  "select count(*) from admin_audit_log where action = 'ROADMAP_UPDATED' and target_user_id = ?",
+                  Integer.class,
+                  userId))
+          .isOne();
     }
   }
 
-  private static void await(CountDownLatch latch) {
-    try {
-      if (!latch.await(5, TimeUnit.SECONDS)) {
-        throw new IllegalStateException("Timed out waiting for concurrent roadmap test");
+  private CompletableFuture<Integer> replaceAsync(
+      ExecutorService executor, UUID userId, String request, AuthenticatedUser administrator) {
+    return CompletableFuture.supplyAsync(
+        () -> {
+          try {
+            return replace(userId, request, administrator).andReturn().getResponse().getStatus();
+          } catch (Exception exception) {
+            throw new CompletionException(exception);
+          }
+        },
+        executor);
+  }
+
+  private void awaitBlockedVersionClaims(int expected) throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < deadline) {
+      Integer blocked =
+          jdbcTemplate.queryForObject(
+              """
+              select count(*)
+              from pg_stat_activity
+              where datname = current_database()
+                and query like 'update user_roadmap%'
+                and wait_event_type = 'Lock'
+              """,
+              Integer.class);
+      if (blocked != null && blocked >= expected) {
+        return;
       }
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException("Concurrent roadmap test interrupted", exception);
+      Thread.sleep(25);
     }
+    throw new IllegalStateException("Concurrent roadmap replacements did not reach version claim");
   }
 
   private ResultActions replace(UUID userId, String request, AuthenticatedUser administrator)

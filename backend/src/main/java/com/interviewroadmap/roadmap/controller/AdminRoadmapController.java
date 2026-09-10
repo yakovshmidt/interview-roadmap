@@ -56,7 +56,9 @@ public class AdminRoadmapController {
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
     @ApiResponse(responseCode = "404", description = "User not found"),
-    @ApiResponse(responseCode = "409", description = "User is not active")
+    @ApiResponse(
+        responseCode = "409",
+        description = "User is not active or the roadmap changed concurrently")
   })
   public RoadmapResponse replace(
       @PathVariable UUID userId,

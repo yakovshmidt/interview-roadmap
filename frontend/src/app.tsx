@@ -226,6 +226,7 @@ function PreparationOverview({
 
   const visibleStages = buildPreparationStages(tracks, edges);
   const predecessors = new Map<string, string[]>();
+  const trackPosition = new Map(tracks.map((track, index) => [track.title, index]));
   for (const edge of edges) {
     const names = predecessors.get(edge.toTrackKey) ?? [];
     const predecessor = tracks.find((track) => track.key === edge.fromTrackKey);
@@ -233,6 +234,13 @@ function PreparationOverview({
       names.push(predecessor.title);
       predecessors.set(edge.toTrackKey, names);
     }
+  }
+  for (const names of predecessors.values()) {
+    names.sort(
+      (left, right) =>
+        (trackPosition.get(left) ?? Number.MAX_SAFE_INTEGER) -
+        (trackPosition.get(right) ?? Number.MAX_SAFE_INTEGER),
+    );
   }
 
   return (
