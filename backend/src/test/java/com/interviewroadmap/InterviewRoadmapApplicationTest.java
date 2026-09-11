@@ -385,6 +385,16 @@ class InterviewRoadmapApplicationTest {
                 """,
                 Integer.class))
         .isEqualTo(7);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from topic
+                join track on track.id = topic.track_id
+                where track.key = 'job-search'
+                """,
+                Integer.class))
+        .isZero();
 
     UUID trackId =
         jdbcTemplate.queryForObject(

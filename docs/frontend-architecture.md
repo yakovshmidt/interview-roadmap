@@ -71,8 +71,8 @@ Do not add a new abstraction or state store until a concrete second consumer req
 Header
 Preparation path
   Algorithms → System Design
-                  ├── Behavioral
-                  └── CV
+                  ├── Behavioral ─┐
+                  └── CV ─────────┴→ Job Search
 ```
 
 Only granted tracks are rendered for a learner; administrators see every active track. Each node
@@ -124,6 +124,8 @@ Selected track
   CV
     CV Foundations
       Disabled coming-soon CV materials
+  Job Search
+    Empty placeholder for future content
 ```
 
 An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic

@@ -173,13 +173,19 @@ function PageHeading({ children, id }: { readonly children: ReactNode; readonly 
   );
 }
 
-const preparationPathStages = [['algorithms'], ['system-design'], ['behavioral', 'cv']] as const;
+const preparationPathStages = [
+  ['algorithms'],
+  ['system-design'],
+  ['behavioral', 'cv'],
+  ['job-search'],
+] as const;
 
 const trackDescriptions: Readonly<Record<string, string>> = {
   algorithms: 'Build the problem-solving foundation for coding interviews.',
   'system-design': 'Learn to reason about scalable, reliable software systems.',
   behavioral: 'Prepare clear direct answers and evidence-based professional stories.',
   cv: 'Create a focused CV that communicates your experience and impact.',
+  'job-search': 'Turn your preparation into a focused company and interview process.',
 };
 
 function PreparationOverview({
@@ -227,8 +233,8 @@ function PreparationOverview({
           />
         </section>
 
-        <nav className="preparation-path" aria-labelledby="preparation-path-title">
-          <h2 id="preparation-path-title">Recommended path</h2>
+        <nav className="preparation-path" aria-label="Your preparation path">
+          <h2 className="visually-hidden">Your preparation path</h2>
           <ol className="preparation-path-stages">
             {visibleStages.map((stage, stageIndex) => (
               <li
@@ -242,8 +248,14 @@ function PreparationOverview({
                   </span>
                 ) : null}
                 {stage.tracks.length > 1 ? (
-                  <div className="parallel-track-group">
-                    <p>Parallel tracks</p>
+                  <div
+                    className={`parallel-track-group${
+                      visibleStages[stageIndex + 1]?.position === stage.position + 1
+                        ? ' parallel-track-group-converges'
+                        : ''
+                    }`}
+                  >
+                    <p>Parallel preparation</p>
                     <ul>
                       {stage.tracks.map((track) => (
                         <li key={track.key}>

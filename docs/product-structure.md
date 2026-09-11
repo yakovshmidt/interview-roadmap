@@ -20,7 +20,7 @@ Public Blueprint landing
 
 Preparation Track (visible with at least one track grant)
 ├── Granted-track overview
-│   └── Algorithms → System Design → Behavioral + CV in parallel
+│   └── Algorithms → System Design → Behavioral + CV in parallel → Job Search
 └── Separate granted-track pages
     ├── Algorithms
     │   ├── Section (optional, recursively nested)
@@ -34,12 +34,13 @@ Preparation Track (visible with at least one track grant)
     ├── System Design
     ├── Behavioral
     ├── Object-Oriented Design
-    └── CV
+    ├── CV
+    └── Job Search
 ```
 
 Only Algorithms has readable curriculum content now. System Design, Behavioral, and CV expose
-their planned outlines as `Coming soon`; other tracks remain unavailable until their first reviewed
-topic or approved outline exists.
+their planned outlines as `Coming soon`; Job Search is an empty placeholder. Other tracks remain
+unavailable until their first reviewed topic or approved outline exists.
 
 ## Main user states
 
@@ -205,6 +206,12 @@ The complete outline and authoring rules live in `cv-content-plan.md`.
 All CV materials initially appear as disabled `Coming soon` leaves. CV is shown as preparation that
 can happen in parallel with Behavioral after the core Algorithms and System Design path. This
 visual relationship is guidance only and does not change track grants.
+
+## Job Search placeholder
+
+Job Search is an intentionally empty track placeholder. Its curriculum will be defined later rather
+than inferred prematurely. Behavioral and CV visually converge into it in the current advisory
+overview, but that relationship does not create prerequisites or automatic unlocking.
 
 ## Access rules
 

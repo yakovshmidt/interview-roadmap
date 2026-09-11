@@ -83,6 +83,7 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.tracks[*].key", hasItem("system-design")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("behavioral")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("cv")))
+        .andExpect(jsonPath("$.tracks[*].key", hasItem("job-search")))
         .andExpect(jsonPath("$.tracks[*].key", hasItem("admin-java")))
         .andExpect(jsonPath("$..key", hasItem("system-design-interview-process")))
         .andExpect(jsonPath("$..key", hasItem("tell-me-about-yourself")))
@@ -232,6 +233,19 @@ class LearnerTrackApplicationTest {
         .andExpect(jsonPath("$.tracks[0].topics[0].children[6].key").value("final-review"));
 
     performContent(learner, "cv", "cv-fundamentals").andExpect(status().isNotFound());
+  }
+
+  @Test
+  void returnsTheGrantedJobSearchPlaceholderWithoutTopics() throws Exception {
+    AuthenticatedUser learner = createUser("job-search", AppUserStatus.ACTIVE);
+    grant(learner.id(), trackId("job-search"), "ACTIVE");
+
+    performList(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks.length()").value(1))
+        .andExpect(jsonPath("$.tracks[0].key").value("job-search"))
+        .andExpect(jsonPath("$.tracks[0].title").value("Job Search"))
+        .andExpect(jsonPath("$.tracks[0].topics").isEmpty());
   }
 
   @Test
