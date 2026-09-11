@@ -1,7 +1,9 @@
 package com.interviewroadmap.progress.config;
 
+import com.interviewroadmap.catalog.service.LearnerProgressCatalogService;
 import com.interviewroadmap.catalog.service.LearnerTopicContentService;
 import com.interviewroadmap.progress.repository.TopicCheckpointCompletionRepository;
+import com.interviewroadmap.progress.service.LearnerProgressSummaryService;
 import com.interviewroadmap.progress.service.LearnerTopicProgressService;
 import com.interviewroadmap.progress.service.TopicProgressService;
 import com.interviewroadmap.progress.service.validator.TopicCheckpointCatalog;
@@ -30,5 +32,14 @@ class ProgressServiceConfiguration {
       TopicCheckpointCatalog checkpointCatalog) {
     return new LearnerTopicProgressService(
         topicContentService, topicProgressService, checkpointCatalog);
+  }
+
+  @Bean
+  LearnerProgressSummaryService learnerProgressSummaryService(
+      LearnerProgressCatalogService catalogService,
+      TopicCheckpointCompletionRepository completionRepository,
+      TopicCheckpointCatalog checkpointCatalog) {
+    return new LearnerProgressSummaryService(
+        catalogService, completionRepository, checkpointCatalog);
   }
 }

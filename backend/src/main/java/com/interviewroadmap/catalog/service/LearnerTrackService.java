@@ -57,7 +57,7 @@ public class LearnerTrackService {
         .toList();
   }
 
-  private List<TrackEntity> findAccessibleTracks(UUID userId) {
+  List<TrackEntity> findAccessibleTracks(UUID userId) {
     if (curriculumAccessRepository.hasAdministratorAccess(userId)) {
       return trackRepository.findAllByAvailabilityOrderByPositionAsc(TrackAvailability.ACTIVE);
     }

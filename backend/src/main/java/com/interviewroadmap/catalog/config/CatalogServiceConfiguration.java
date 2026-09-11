@@ -8,6 +8,7 @@ import com.interviewroadmap.catalog.repository.TopicEntityRepository;
 import com.interviewroadmap.catalog.repository.TrackAccessRepository;
 import com.interviewroadmap.catalog.repository.TrackEntityRepository;
 import com.interviewroadmap.catalog.repository.TrackRepository;
+import com.interviewroadmap.catalog.service.LearnerProgressCatalogService;
 import com.interviewroadmap.catalog.service.LearnerTopicContentService;
 import com.interviewroadmap.catalog.service.LearnerTrackService;
 import com.interviewroadmap.catalog.service.TopicContentService;
@@ -38,6 +39,15 @@ class CatalogServiceConfiguration {
         trackEntityRepository,
         topicEntityRepository,
         trackEntityMapper);
+  }
+
+  @Bean
+  LearnerProgressCatalogService learnerProgressCatalogService(
+      LearnerTrackService learnerTrackService,
+      TopicEntityRepository topicEntityRepository,
+      TopicContentService topicContentService) {
+    return new LearnerProgressCatalogService(
+        learnerTrackService, topicEntityRepository, topicContentService);
   }
 
   @Bean

@@ -195,6 +195,30 @@ function cacheTopicProgress(
   );
 }
 
+function progressSummary(
+  tracks: readonly {
+    readonly trackKey: string;
+    readonly completedTopics: number;
+    readonly totalTopics: number;
+  }[] = [],
+) {
+  return {
+    completedTopics: tracks.reduce((total, track) => total + track.completedTopics, 0),
+    totalTopics: tracks.reduce((total, track) => total + track.totalTopics, 0),
+    tracks,
+  };
+}
+
+function cacheProgressSummary(
+  tracks: readonly {
+    readonly trackKey: string;
+    readonly completedTopics: number;
+    readonly totalTopics: number;
+  }[],
+) {
+  queryClient.setQueryData(['progress-summary', activeSession.userId], progressSummary(tracks));
+}
+
 const publicTracks = {
   tracks: [
     {
@@ -252,6 +276,7 @@ function renderRoute(path = '/') {
 function grantAlgorithmsInTestSession() {
   queryClient.setQueryData(['session'], activeSession);
   queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+  cacheProgressSummary([{ trackKey: 'algorithms', completedTopics: 0, totalTopics: 2 }]);
 }
 
 describe('Interview Roadmap routes', () => {
@@ -264,13 +289,15 @@ describe('Interview Roadmap routes', () => {
       vi.fn((input: string) =>
         Promise.resolve(
           jsonResponse(
-            input.includes('/progress')
-              ? topicProgress()
-              : input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
-                ? publicTracks
-                : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
-                  ? foundationPreviewContent
-                  : previewContent,
+            input === '/api/v1/learn/progress'
+              ? progressSummary()
+              : input.includes('/progress')
+                ? topicProgress()
+                : input === '/api/v1/public/tracks' || input === '/api/v1/learn/tracks'
+                  ? publicTracks
+                  : input === '/api/v1/preview/tracks/algorithms/topics/leetcode-problem-solving'
+                    ? foundationPreviewContent
+                    : previewContent,
           ),
         ),
       ),
@@ -515,6 +542,7 @@ describe('Interview Roadmap routes', () => {
     grantAlgorithmsInTestSession();
     cacheTopicProgress();
     let serverCompleted = false;
+    let summaryRequests = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
       if (input === '/api/v1/auth/csrf') {
         return Promise.resolve(jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN' }));
@@ -529,6 +557,20 @@ describe('Interview Roadmap routes', () => {
       }
       if (input === '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists') {
         return Promise.resolve(jsonResponse(previewContent));
+      }
+      if (input === '/api/v1/learn/progress') {
+        summaryRequests += 1;
+        return Promise.resolve(
+          jsonResponse(
+            progressSummary([
+              {
+                trackKey: 'algorithms',
+                completedTopics: serverCompleted ? 1 : 0,
+                totalTopics: 2,
+              },
+            ]),
+          ),
+        );
       }
       if (input.endsWith('/progress')) {
         const completed = serverCompleted ? arraysRequiredCheckpointKeys : [];
@@ -549,6 +591,13 @@ describe('Interview Roadmap routes', () => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/v1/learn/tracks/algorithms/topics/arrays-and-lists/progress/completion',
         expect.objectContaining({ method: 'PUT' }),
+      );
+    });
+    await waitFor(() => {
+      expect(summaryRequests).toBeGreaterThanOrEqual(1);
+      expect(screen.getByRole('progressbar', { name: 'Track progress' })).toHaveAttribute(
+        'value',
+        '1',
       );
     });
     expect(
@@ -839,6 +888,12 @@ describe('Interview Roadmap routes', () => {
         { key: 'cv', title: 'CV', topics: [] },
       ],
     );
+    cacheProgressSummary([
+      { trackKey: 'algorithms', completedTopics: 0, totalTopics: 0 },
+      { trackKey: 'system-design', completedTopics: 0, totalTopics: 0 },
+      { trackKey: 'behavioral', completedTopics: 0, totalTopics: 0 },
+      { trackKey: 'cv', completedTopics: 0, totalTopics: 0 },
+    ]);
 
     renderRoute('/roadmap');
 
@@ -852,6 +907,7 @@ describe('Interview Roadmap routes', () => {
     expect(
       within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
     ).toBeVisible();
+    expect(screen.getByText('No published topics yet.')).toBeVisible();
     const path = screen.getByRole('navigation', { name: 'Preparation stages' });
     expect(
       within(path)
@@ -955,6 +1011,10 @@ describe('Interview Roadmap routes', () => {
       ],
     };
     cacheTopicProgress('arrays-and-lists', ['material-array-list'], ['material-array-list']);
+    cacheProgressSummary([
+      { trackKey: 'algorithms', completedTopics: 1, totalTopics: 1 },
+      { trackKey: 'java-backend', completedTopics: 0, totalTopics: 1 },
+    ]);
     const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(learnerTracks)));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -967,6 +1027,11 @@ describe('Interview Roadmap routes', () => {
     expect(javaLink).toHaveAttribute('href', '/roadmap/java-backend');
     expect(within(algorithmsLink).getByText('1 available · 1 coming soon')).toBeInTheDocument();
     expect(within(javaLink).getByText('1 available')).toBeInTheDocument();
+    const overallProgress = screen.getByRole('progressbar', { name: 'Overall progress' });
+    expect(overallProgress).toHaveAttribute('value', '1');
+    expect(overallProgress).toHaveAttribute('max', '2');
+    expect(screen.getByText('50%')).toBeVisible();
+    expect(screen.getByText('1 of 2 topics completed')).toBeVisible();
     expect(screen.queryByText('Granted Arrays & Lists')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Your roadmap' })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {
@@ -984,6 +1049,11 @@ describe('Interview Roadmap routes', () => {
       screen.getByRole('heading', { level: 3, name: 'Complexity foundations' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
+    const trackProgress = screen.getByRole('progressbar', { name: 'Track progress' });
+    expect(trackProgress).toHaveAttribute('value', '1');
+    expect(trackProgress).toHaveAttribute('max', '1');
+    expect(screen.getByText('100%')).toBeVisible();
+    expect(screen.getByText('1 of 1 topic completed')).toBeVisible();
     expect(
       within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
     ).toBeVisible();
@@ -1011,11 +1081,16 @@ describe('Interview Roadmap routes', () => {
     await router.navigate('/roadmap/java-backend');
     expect(await screen.findByText('JVM Memory')).toBeInTheDocument();
     expect(screen.queryByText('Granted Arrays & Lists')).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Track progress' })).toHaveAttribute(
+      'value',
+      '0',
+    );
   });
 
   it('explains when a granted track has no released topics', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
+    cacheProgressSummary([{ trackKey: 'system-design', completedTopics: 0, totalTopics: 0 }]);
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
@@ -1029,6 +1104,7 @@ describe('Interview Roadmap routes', () => {
 
     expect(await screen.findByRole('heading', { name: 'System Design' })).toBeInTheDocument();
     expect(screen.getByText('No topics released yet')).toBeInTheDocument();
+    expect(screen.getByText('No published topics yet.')).toBeInTheDocument();
   });
 
   it('retries the learner tracks API after a server failure', async () => {
@@ -1052,6 +1128,65 @@ describe('Interview Roadmap routes', () => {
     expect(
       fetchMock.mock.calls.filter(([input]) => input === '/api/v1/learn/tracks').length,
     ).toBeGreaterThanOrEqual(2);
+  });
+
+  it('keeps the roadmap available and retries a failed progress summary', async () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    let summaryRequests = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/learn/progress') {
+          summaryRequests += 1;
+          return Promise.resolve(
+            summaryRequests === 1
+              ? jsonResponse({}, 503)
+              : jsonResponse(
+                  progressSummary([{ trackKey: 'algorithms', completedTopics: 1, totalTopics: 2 }]),
+                ),
+          );
+        }
+        return Promise.resolve(jsonResponse(publicTracks));
+      }),
+    );
+
+    renderRoute('/roadmap');
+
+    expect(screen.getByRole('link', { name: /^Algorithms / })).toBeVisible();
+    const progressAlert = await screen.findByRole('alert');
+    expect(within(progressAlert).getByText('Progress unavailable.')).toBeVisible();
+    fireEvent.click(within(progressAlert).getByRole('button', { name: 'Try again' }));
+
+    const progress = await screen.findByRole('progressbar', { name: 'Overall progress' });
+    expect(progress).toHaveAttribute('value', '1');
+    expect(progress).toHaveAttribute('max', '2');
+    expect(progress.closest('section')).toHaveFocus();
+    expect(summaryRequests).toBe(2);
+  });
+
+  it('shows progress loading without blocking track navigation', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/learn/progress') {
+          return new Promise(() => undefined);
+        }
+        return Promise.resolve(jsonResponse(publicTracks));
+      }),
+    );
+
+    renderRoute('/roadmap');
+
+    expect(screen.getByText('Loading progress…').closest('section')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: /^Algorithms / })).toBeVisible();
   });
 
   it('does not show a previous learner cached roadmap to the next learner', async () => {

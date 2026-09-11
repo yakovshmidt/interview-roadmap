@@ -140,6 +140,18 @@ class ClasspathTopicContentRepositoryTest {
   }
 
   @Test
+  void cachesValidatedImmutableContentByReference() {
+    ClasspathTopicContentRepository repository =
+        repositoryWith(ClasspathTopicContentRepositoryTest.class.getClassLoader());
+    TopicContentReference reference = arraysContentReference();
+
+    TopicContent first = repository.findContent(reference);
+    TopicContent second = repository.findContent(reference);
+
+    assertThat(second).isSameAs(first);
+  }
+
+  @Test
   void readsEveryStructuredPracticeListThroughTheChecksumBoundary() throws IOException {
     Map<String, Integer> expectedProblemCounts =
         Map.of(

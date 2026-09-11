@@ -44,6 +44,10 @@ public class TopicCheckpointCompletionEntity {
     return checkpointKey;
   }
 
+  public UUID topicId() {
+    return topicId;
+  }
+
   public Instant completedAt() {
     return completedAt;
   }
