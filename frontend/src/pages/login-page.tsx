@@ -2,25 +2,22 @@ import { SiteHeader } from '../components/site-header';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 
 export function LoginPage() {
-  useDocumentTitle('Login | Interview Roadmap');
+  useDocumentTitle('Sign in | Blueprint');
 
   return (
     <>
       <SiteHeader />
       <main className="login-page">
         <section aria-labelledby="login-title">
-          <p className="article-kicker">Interview Roadmap</p>
+          <p className="article-kicker">Blueprint</p>
           <h1 id="login-title" tabIndex={-1}>
-            Welcome back.
+            Sign in
           </h1>
-          <p className="login-introduction">Sign in to continue to your Preparation Track.</p>
+          <p className="login-introduction">Access your roadmap and account.</p>
 
           <section className="credentials-preview" aria-labelledby="credentials-title">
             <h2 id="credentials-title">Email and password</h2>
-            <p>
-              Secure registration, password recovery, and Remember me will be added together in the
-              next authentication step.
-            </p>
+            <p>Coming soon.</p>
           </section>
 
           <div className="login-divider" aria-hidden="true">
@@ -28,7 +25,6 @@ export function LoginPage() {
           </div>
 
           <div className="google-login">
-            <p>Use your existing Google account</p>
             <a className="google-login-button" href="/oauth2/authorization/google">
               <span className="google-mark" aria-hidden="true">
                 G

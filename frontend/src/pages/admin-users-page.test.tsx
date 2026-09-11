@@ -114,7 +114,7 @@ describe('admin users page', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Administrator · All active tracks available')).toBeVisible();
+    expect(await screen.findByText('Administrator · All active tracks')).toBeVisible();
     expect(screen.queryByRole('button', { name: /Algorithms/ })).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -132,9 +132,7 @@ describe('admin users page', () => {
     renderPage();
 
     expect(await screen.findByText('Account suspended')).toBeVisible();
-    expect(
-      screen.queryByText('Administrator · All active tracks available'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Administrator · All active tracks')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -391,7 +389,7 @@ describe('admin users page', () => {
 
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'No registered users' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeInTheDocument();
   });
 
   it('explains when the current user is not an administrator', async () => {
@@ -417,7 +415,7 @@ describe('admin users page', () => {
     renderPage();
 
     expect(
-      await screen.findByRole('heading', { name: 'Registered users unavailable' }),
+      await screen.findByRole('heading', { name: 'Could not load users' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });

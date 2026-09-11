@@ -49,7 +49,7 @@ function ReadingOnlyTopic({
   readonly material: (typeof readingOnlyMaterials)[number];
   readonly contentAccess: TopicContentAccess;
 }) {
-  useDocumentTitle(`${material.title} | Interview Roadmap`);
+  useDocumentTitle(`${material.title} | Blueprint`);
 
   const pageHeadingRef = useRef<HTMLHeadingElement>(null);
   const stateHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -94,9 +94,8 @@ function ReadingOnlyTopic({
     return (
       <main className="content-state" aria-busy="true">
         <h1 ref={stateHeadingRef} tabIndex={-1}>
-          Loading foundation article
+          Loading {material.title}…
         </h1>
-        <p>Loading lesson content…</p>
       </main>
     );
   }
@@ -109,15 +108,15 @@ function ReadingOnlyTopic({
     return (
       <main className="content-state" role="alert">
         <h1 ref={stateHeadingRef} tabIndex={-1}>
-          Foundation article unavailable
+          {material.title} unavailable
         </h1>
         <p>
           {inaccessible
             ? 'This topic is not available in your roadmap.'
-            : 'Lesson content could not be loaded. Try again.'}
+            : 'Lesson content could not be loaded.'}
         </p>
         {inaccessible ? (
-          <Link to="/roadmap/algorithms">Return to your roadmap</Link>
+          <Link to="/roadmap/algorithms">Back to your roadmap</Link>
         ) : (
           <button
             type="button"

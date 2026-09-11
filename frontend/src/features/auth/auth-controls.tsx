@@ -32,13 +32,13 @@ export function AuthControls() {
   }, [authorizationFailed, queryClient]);
 
   if (sessionQuery.isPending) {
-    return <span className="auth-status">Checking access…</span>;
+    return <span className="auth-status">Loading…</span>;
   }
 
   if (sessionQuery.isError) {
     return (
       <button className="header-action" type="button" onClick={() => void sessionQuery.refetch()}>
-        Retry session check
+        Retry account check
       </button>
     );
   }
@@ -80,7 +80,7 @@ export function AuthControls() {
           type="button"
           onClick={() => void learnerTracksQuery.refetch()}
         >
-          Retry roadmap access
+          Retry roadmap
         </button>
       ) : null}
       {sessionQuery.data.administrator ? (

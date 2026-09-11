@@ -105,9 +105,26 @@ tracks through the same learner endpoints.
 
 ## Errors
 
-API errors use `application/problem+json` with a stable application code and trace ID. Validation
-errors return `400`, authentication failures `401`, authorization failures `403` or content-hiding
-`404`, and expected state conflicts `409`.
+API errors use `application/problem+json` with a stable application code. Every HTTP response has
+an `X-Request-ID`; server error and Google-login logs include the same value. Validation errors
+return `400`, authentication failures `401`, authorization failures `403` or content-hiding `404`,
+and expected state conflicts `409`.
+
+## Observability
+
+- Spring Actuator records `http.server.requests` count, total time, maximum latency, status,
+  outcome, method, exception, and normalized URI tags.
+- Only active administrators can read Actuator discovery and metrics. The production reverse proxy
+  must not route `/actuator` from the public internet when it is added.
+- HTTP `5xx` responses produce one structured error event without request bodies, query strings,
+  cookies, headers, or exception messages. Unhandled exceptions stop at this boundary and return a
+  generic `application/problem+json` response so the servlet container does not log unsafe details.
+- Google sign-in success and failure produce named events with the request ID, account status or
+  safe OAuth error code, and exception type. Email addresses, Google subjects, authorization codes,
+  and tokens are never logged.
+- Production writes ECS JSON to stdout. Container logging remains the initial log transport.
+- Metrics are diagnostic and reset with the application process. Historical charts and alerts
+  require a later metrics backend.
 
 ## Testing strategy
 

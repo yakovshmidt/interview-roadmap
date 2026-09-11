@@ -32,7 +32,7 @@ export function ArraysAndListsPage({
 }: {
   readonly contentAccess?: TopicContentAccess;
 }) {
-  useDocumentTitle('Arrays & Lists | Interview Roadmap');
+  useDocumentTitle('Arrays & Lists | Blueprint');
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const curriculumButtonRef = useRef<HTMLButtonElement>(null);
@@ -122,9 +122,8 @@ export function ArraysAndListsPage({
     return (
       <main className="content-state" aria-busy="true">
         <h1 ref={stateHeadingRef} tabIndex={-1}>
-          Loading Arrays &amp; Lists
+          Loading Arrays &amp; Lists…
         </h1>
-        <p>Loading lesson content…</p>
       </main>
     );
   }
@@ -142,10 +141,10 @@ export function ArraysAndListsPage({
         <p>
           {inaccessible
             ? 'This topic is not available in your roadmap.'
-            : 'Lesson content could not be loaded. Try again.'}
+            : 'Lesson content could not be loaded.'}
         </p>
         {inaccessible ? (
-          <Link to="/roadmap/algorithms">Return to your roadmap</Link>
+          <Link to="/roadmap/algorithms">Back to your roadmap</Link>
         ) : (
           <button
             type="button"

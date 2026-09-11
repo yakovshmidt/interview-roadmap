@@ -21,16 +21,16 @@ describe('authentication status pages', () => {
     queryClient.clear();
   });
 
-  it('offers compact Google login and explains the next credentials step', () => {
+  it('offers Google login and marks email credentials as unavailable', () => {
     renderRoute('/login');
 
-    expect(screen.getByRole('heading', { name: 'Welcome back.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /continue with google/i })).toHaveAttribute(
       'href',
       '/oauth2/authorization/google',
     );
     expect(screen.getByRole('heading', { name: 'Email and password' })).toBeInTheDocument();
-    expect(screen.getByText(/password recovery, and Remember me/)).toBeInTheDocument();
+    expect(screen.getByText('Coming soon.')).toBeInTheDocument();
   });
 
   it('shows the current sign-in method on the authenticated account page', () => {
@@ -44,7 +44,8 @@ describe('authentication status pages', () => {
     renderRoute('/account');
 
     expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument();
-    expect(screen.getByText('Your account currently uses Google sign-in.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign-in' })).toBeInTheDocument();
+    expect(screen.getByText('Google')).toBeInTheDocument();
   });
 
   it('shows a retry-safe message when Google sign-in fails', () => {
@@ -53,6 +54,10 @@ describe('authentication status pages', () => {
     expect(
       screen.getByRole('heading', { name: 'Google sign-in did not complete.' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Try Google sign-in again' })).toHaveAttribute(
+      'href',
+      '/oauth2/authorization/google',
+    );
     expect(screen.queryByText(/sensitive-provider-error/i)).not.toBeInTheDocument();
   });
 
@@ -61,11 +66,11 @@ describe('authentication status pages', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'This account cannot access the learning area.',
+        name: 'Account suspended',
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /public roadmap/i })).not.toBeInTheDocument();
-    expect(screen.getByText(/sign out to return/i)).toBeInTheDocument();
+    expect(screen.getByText('Ask an administrator to restore your access.')).toBeInTheDocument();
   });
 });
 

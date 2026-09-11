@@ -438,10 +438,8 @@ describe('Interview Roadmap routes', () => {
 
     unmountArrays();
     const { unmount: unmountMissing } = renderRoute('/missing');
-    expect(
-      screen.getByRole('heading', { name: 'This roadmap page does not exist.' }),
-    ).toBeInTheDocument();
-    expect(document.title).toBe('Page not found | Interview Roadmap');
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(document.title).toBe('Page not found | Blueprint');
 
     unmountMissing();
     queryClient.setQueryData(['preview-content', 'algorithms', 'time-complexity', 1], {
@@ -834,7 +832,7 @@ describe('Interview Roadmap routes', () => {
 
     renderRoute('/algorithms/arrays-and-lists');
 
-    expect(screen.getByRole('heading', { name: 'Loading Arrays & Lists' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Loading Arrays & Lists…' })).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Arrays & Lists' });
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/preview/tracks/algorithms/topics/arrays-and-lists',
@@ -867,11 +865,9 @@ describe('Interview Roadmap routes', () => {
 
     renderRoute('/roadmap');
 
-    expect(
-      screen.getByRole('heading', { name: 'Your roadmap is being prepared' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/has not granted a preparation track yet/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Your roadmap is being prepared' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'No tracks yet' })).toBeInTheDocument();
+    expect(screen.getByText('Your assigned tracks will appear here.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No tracks yet' })).toHaveFocus();
     expect(document.title).toBe('Preparation Track | Blueprint');
     expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
   });
@@ -900,15 +896,12 @@ describe('Interview Roadmap routes', () => {
     const pageHeading = screen.getByRole('heading', { name: 'Your roadmap' });
     const hero = pageHeading.closest('section');
     if (hero === null) throw new Error('Expected the roadmap hero to exist');
-    expect(within(hero).getByText('Preparation Track')).toBeVisible();
-    expect(
-      within(hero).getByText('Follow the recommended sequence across the tracks.'),
-    ).toBeVisible();
+    expect(within(hero).getByText('Preparation')).toBeVisible();
     expect(
       within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
     ).toBeVisible();
-    expect(screen.getByText('No published topics yet.')).toBeVisible();
-    const path = screen.getByRole('navigation', { name: 'Preparation stages' });
+    expect(screen.getByText('No topics available yet.')).toBeVisible();
+    const path = screen.getByRole('navigation', { name: 'Recommended path' });
     expect(
       within(path)
         .getAllByRole('link')
@@ -919,12 +912,12 @@ describe('Interview Roadmap routes', () => {
       '/roadmap/behavioral',
       '/roadmap/cv',
     ]);
-    const parallelGroup = screen.getByText('Prepare in parallel').closest('div');
+    const parallelGroup = screen.getByText('Parallel tracks').closest('div');
     if (parallelGroup === null) throw new Error('Expected the parallel track group to exist');
     expect(within(parallelGroup).getByRole('link', { name: /^Behavioral / })).toBeInTheDocument();
     expect(within(parallelGroup).getByRole('link', { name: /^CV / })).toBeInTheDocument();
     for (const link of within(path).getAllByRole('link')) {
-      expect(within(link).getByText('No topics released yet')).toBeInTheDocument();
+      expect(within(link).getByText('No topics yet')).toBeInTheDocument();
     }
   });
 
@@ -940,7 +933,7 @@ describe('Interview Roadmap routes', () => {
     unmount();
     renderRoute('/roadmap/system-design');
     expect(screen.getByRole('heading', { name: 'Track unavailable' })).toHaveFocus();
-    expect(screen.getByText('This track is not part of your Preparation Track.')).toBeVisible();
+    expect(screen.getByText('This track is not available to your account.')).toBeVisible();
   });
 
   it('shows granted tracks in the overview and opens one track at a time', async () => {
@@ -1025,8 +1018,8 @@ describe('Interview Roadmap routes', () => {
     const javaLink = screen.getByRole('link', { name: /^Java Backend / });
     expect(algorithmsLink).toHaveAttribute('href', '/roadmap/algorithms');
     expect(javaLink).toHaveAttribute('href', '/roadmap/java-backend');
-    expect(within(algorithmsLink).getByText('1 available · 1 coming soon')).toBeInTheDocument();
-    expect(within(javaLink).getByText('1 available')).toBeInTheDocument();
+    expect(within(algorithmsLink).getByText('1 topic · 1 coming soon')).toBeInTheDocument();
+    expect(within(javaLink).getByText('1 topic')).toBeInTheDocument();
     const overallProgress = screen.getByRole('progressbar', { name: 'Overall progress' });
     expect(overallProgress).toHaveAttribute('value', '1');
     expect(overallProgress).toHaveAttribute('max', '2');
@@ -1103,8 +1096,8 @@ describe('Interview Roadmap routes', () => {
     renderRoute('/roadmap/system-design');
 
     expect(await screen.findByRole('heading', { name: 'System Design' })).toBeInTheDocument();
-    expect(screen.getByText('No topics released yet')).toBeInTheDocument();
-    expect(screen.getByText('No published topics yet.')).toBeInTheDocument();
+    expect(screen.getByText('No topics yet')).toBeInTheDocument();
+    expect(screen.getByText('No topics available yet.')).toBeInTheDocument();
   });
 
   it('retries the learner tracks API after a server failure', async () => {
@@ -1118,13 +1111,11 @@ describe('Interview Roadmap routes', () => {
 
     renderRoute('/roadmap');
 
-    await screen.findByRole('heading', { name: 'Roadmap unavailable' });
+    await screen.findByRole('heading', { name: 'Could not load your roadmap' });
     expect(document.title).toBe('Preparation Track | Blueprint');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(
-      await screen.findByRole('heading', { name: 'Your roadmap is being prepared' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'No tracks yet' })).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.filter(([input]) => input === '/api/v1/learn/tracks').length,
     ).toBeGreaterThanOrEqual(2);
@@ -1201,9 +1192,7 @@ describe('Interview Roadmap routes', () => {
     renderRoute('/roadmap');
 
     expect(screen.queryByText('User A private track')).not.toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { name: 'Your roadmap is being prepared' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'No tracks yet' })).toBeInTheDocument();
   });
 
   it('refreshes the session when the learner endpoint denies stale access', async () => {
@@ -1224,7 +1213,7 @@ describe('Interview Roadmap routes', () => {
     expect(await screen.findByText('Refreshing access…')).toBeInTheDocument();
     expect(
       await screen.findByRole('heading', {
-        name: 'This account cannot access the learning area.',
+        name: 'Account suspended',
       }),
     ).toBeInTheDocument();
   });
@@ -1300,7 +1289,7 @@ describe('Interview Roadmap routes', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'This account cannot access the learning area.',
+        name: 'Account suspended',
       }),
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
@@ -1354,7 +1343,7 @@ describe('Interview Roadmap routes', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'This account cannot access the learning area.',
+        name: 'Account suspended',
       }),
     ).toBeInTheDocument();
   });
@@ -1389,7 +1378,7 @@ describe('Interview Roadmap routes', () => {
       expect(errorHeading).toHaveFocus();
     });
     expect(screen.getByText('This topic is not available in your roadmap.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Return to your roadmap' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Back to your roadmap' })).toHaveAttribute(
       'href',
       '/roadmap/algorithms',
     );
@@ -1453,7 +1442,7 @@ describe('Interview Roadmap routes', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: 'This account cannot access the learning area.',
+        name: 'Account suspended',
       }),
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/session', {
