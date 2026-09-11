@@ -59,6 +59,7 @@ Do not add a new abstraction or state store until a concrete second consumer req
 ```text
 ['session']
 ['tracks', 'mine']
+['roadmap-graph', userId]
 ['track', trackKey]
 ['topic', trackKey, topicKey]
 ['progress-summary', userId]
@@ -76,9 +77,10 @@ Preparation path
 ```
 
 Only granted tracks are rendered for a learner; administrators see every active track. Each node
-links to `/roadmap/:trackKey`. The graph describes a recommended preparation flow but does not
-enforce prerequisites or change access. A later track that is not part of the initial graph appears
-in an additional-tracks group rather than disappearing.
+links to `/roadmap/:trackKey`. The frontend derives visual levels from the authenticated learner's
+backend DAG instead of a hardcoded track list. Compact `After …` labels preserve exact dependencies
+when a level contains several branches. The graph describes preparation order but does not enforce
+prerequisites or change access. A granted node without edges remains independently available.
 
 The overview renders an accessible overall progress bar from the protected progress-summary API.
 It counts completed published material topics across accessible tracks and excludes sections and

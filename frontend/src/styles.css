@@ -689,8 +689,7 @@ p {
 }
 
 .preparation-path-stages,
-.parallel-track-group ul,
-.additional-tracks ul {
+.parallel-track-group ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -702,25 +701,26 @@ p {
   align-items: center;
 }
 
-.path-connector {
-  position: relative;
-  width: 2px;
-  height: 54px;
-  overflow: visible;
-  background: var(--line);
-  color: transparent;
+.path-transition {
+  width: 100%;
+  height: 64px;
 }
 
-.path-connector::after {
-  position: absolute;
-  bottom: 1px;
-  left: -4px;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--muted);
-  border-bottom: 2px solid var(--muted);
-  content: '';
-  transform: rotate(45deg);
+.path-transition-graph {
+  display: block;
+  width: 100%;
+  height: 64px;
+  overflow: visible;
+}
+
+.path-transition-line,
+.path-transition-arrow {
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 0.35;
+  vector-effect: non-scaling-stroke;
 }
 
 .track-card {
@@ -765,6 +765,13 @@ p {
   line-height: 1.5;
 }
 
+.track-card-dependencies {
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .track-card-status {
   margin-top: 18px;
   color: var(--muted);
@@ -780,31 +787,7 @@ p {
 }
 
 .parallel-track-group {
-  position: relative;
   width: 100%;
-  padding-top: 28px;
-}
-
-.parallel-track-group-converges {
-  padding-bottom: 28px;
-}
-
-.parallel-track-group::before {
-  position: absolute;
-  top: 0;
-  left: 25%;
-  width: 50%;
-  border-top: 2px solid var(--line);
-  content: '';
-}
-
-.parallel-track-group-converges::after {
-  position: absolute;
-  bottom: 0;
-  left: 25%;
-  width: 50%;
-  border-top: 2px solid var(--line);
-  content: '';
 }
 
 .parallel-track-group > p {
@@ -817,51 +800,13 @@ p {
   text-transform: uppercase;
 }
 
-.parallel-track-group ul,
-.additional-tracks ul {
+.parallel-track-group ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
-
-.parallel-track-group li {
-  position: relative;
-  display: flex;
-}
-
-.parallel-track-group li::before {
-  position: absolute;
-  top: -42px;
-  left: 50%;
-  height: 28px;
-  border-left: 2px solid var(--line);
-  content: '';
-}
-
-.parallel-track-group-converges li::after {
-  position: absolute;
-  bottom: -28px;
-  left: 50%;
-  height: 28px;
-  border-left: 2px solid var(--line);
-  content: '';
-}
-
-.parallel-track-group .track-card,
-.additional-tracks .track-card {
+.parallel-track-group .track-card {
   min-height: 175px;
-}
-
-.additional-tracks {
-  margin-top: 56px;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
-}
-
-.additional-tracks h3 {
-  margin: 0 0 18px;
-  color: var(--ink);
-  font-size: 1rem;
 }
 
 .track-hero {
@@ -2320,24 +2265,19 @@ body.dialog-open {
     width: min(100% - 32px, 760px);
   }
 
-  .parallel-track-group::before,
-  .parallel-track-group::after,
-  .parallel-track-group li::before,
-  .parallel-track-group li::after {
-    display: none;
-  }
-
-  .parallel-track-group-converges {
-    padding-bottom: 0;
-  }
-
-  .parallel-track-group ul,
-  .additional-tracks ul {
+  .parallel-track-group ul {
     grid-template-columns: 1fr;
   }
 
-  .parallel-track-group .track-card,
-  .additional-tracks .track-card {
+  .path-transition {
+    height: 32px;
+  }
+
+  .path-transition-graph {
+    display: none;
+  }
+
+  .parallel-track-group .track-card {
     min-height: 0;
   }
 

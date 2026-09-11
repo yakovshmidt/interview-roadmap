@@ -12,10 +12,12 @@ import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
+import com.interviewroadmap.shared.event.UserRegisteredEvent;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 public class UserRegistrationService {
@@ -25,13 +27,15 @@ public class UserRegistrationService {
   private final ExternalIdentityRepository identityRepository;
   private final UserRoleRepository roleRepository;
   private final AdminAuditLogRepository adminAuditLogRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public UserRegistrationService(
       Set<String> administratorEmails,
       AppUserRepository userRepository,
       ExternalIdentityRepository identityRepository,
       UserRoleRepository roleRepository,
-      AdminAuditLogRepository adminAuditLogRepository) {
+      AdminAuditLogRepository adminAuditLogRepository,
+      ApplicationEventPublisher eventPublisher) {
     this.administratorEmails =
         administratorEmails.stream()
             .map(String::strip)
@@ -42,6 +46,7 @@ public class UserRegistrationService {
     this.identityRepository = identityRepository;
     this.roleRepository = roleRepository;
     this.adminAuditLogRepository = adminAuditLogRepository;
+    this.eventPublisher = eventPublisher;
   }
 
   public boolean isAdministratorEmail(String verifiedEmail) {
@@ -55,6 +60,7 @@ public class UserRegistrationService {
             identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt);
     saveUserAndIdentity(user, identity);
     roleRepository.save(UserRoleEntity.user(user.persistedId()));
+    eventPublisher.publishEvent(new UserRegisteredEvent(user.persistedId()));
     return authenticatedUser(user);
   }
 
@@ -68,6 +74,7 @@ public class UserRegistrationService {
             identity.email(), identity.displayName(), identity.avatarUrl(), authenticatedAt);
     saveUserAndIdentity(user, identity);
     roleRepository.save(UserRoleEntity.administrator(user.persistedId()));
+    eventPublisher.publishEvent(new UserRegisteredEvent(user.persistedId()));
     adminAuditLogRepository.save(AdminAuditLogEntity.administratorCreated(user));
     return authenticatedUser(user);
   }
