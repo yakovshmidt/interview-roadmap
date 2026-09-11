@@ -352,6 +352,39 @@ class InterviewRoadmapApplicationTest {
             "star-questions:decision-making",
             "star-questions:handling-stress",
             "star-questions:ethical-ambiguity");
+    assertThat(
+            jdbcTemplate.queryForList(
+                """
+                select parent.key || ':' || child.key
+                from topic child
+                join topic parent on parent.id = child.parent_topic_id
+                join track on track.id = parent.track_id
+                where track.key = 'cv'
+                order by child.position
+                """,
+                String.class))
+        .containsExactly(
+            "cv-foundations:cv-fundamentals",
+            "cv-foundations:cv-structure-and-hierarchy",
+            "cv-foundations:professional-summary",
+            "cv-foundations:experience-and-impact",
+            "cv-foundations:skills-and-keywords",
+            "cv-foundations:tailoring-for-a-role",
+            "cv-foundations:final-review");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from topic material
+                join track on track.id = material.track_id
+                where track.key = 'cv'
+                  and material.kind = 'MATERIAL'
+                  and material.availability = 'COMING_SOON'
+                  and material.resource_path is null
+                  and material.resource_sha256 is null
+                """,
+                Integer.class))
+        .isEqualTo(7);
 
     UUID trackId =
         jdbcTemplate.queryForObject(

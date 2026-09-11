@@ -69,7 +69,6 @@ export function AuthControls() {
           className={({ isActive }) =>
             `${accountNavigationClass({ isActive })} roadmap-navigation-link`
           }
-          end
           to="/roadmap"
         >
           Preparation Track

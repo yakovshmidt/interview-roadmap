@@ -26,8 +26,8 @@ remote state, and component state handles only transient interface behavior.
 ```text
 /                                      Public Blueprint landing
 /login                                Login method selection
-/roadmap                              Granted tracks or administrator preview
-/learn/:trackKey                      Granted track roadmap
+/roadmap                              Granted-track preparation-path overview
+/roadmap/:trackKey                    Granted track roadmap
 /learn/:trackKey/topics/:topicKey    Protected topic reader
 /admin/users                           Registered users and track grants
 /*                                     Not found
@@ -64,12 +64,27 @@ Do not add a new abstraction or state store until a concrete second consumer req
 ['admin', 'users']
 ```
 
-## Learner home
+## Learner overview
 
 ```text
 Header
-Introduction + Continue
-Granted tracks
+Preparation path
+  Algorithms → System Design
+                  ├── Behavioral
+                  └── CV
+```
+
+Only granted tracks are rendered for a learner; administrators see every active track. Each node
+links to `/roadmap/:trackKey`. The graph describes a recommended preparation flow but does not
+enforce prerequisites or change access. A later track that is not part of the initial graph appears
+in an additional-tracks group rather than disappearing.
+
+## Track roadmap
+
+```text
+Header
+Back to Preparation Track
+Selected track
   Algorithms
     Foundations
       Ordered foundation materials
@@ -101,12 +116,13 @@ Granted tracks
       Disabled coming-soon question materials
     STAR
       Disabled coming-soon question materials
+  CV
+    CV Foundations
+      Disabled coming-soon CV materials
 ```
 
 An active learner with no grants sees a clear empty state. Ungranted tracks and hidden topic
 metadata are not inferred from the public catalogue.
-
-## Track roadmap
 
 The track page answers one question: "What should I study in this track?"
 

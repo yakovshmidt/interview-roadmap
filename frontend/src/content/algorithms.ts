@@ -118,7 +118,7 @@ export const readingOnlyMaterials: readonly ReadingOnlyMaterial[] = [
     'Run realistic two-way coding mocks and practise both the interviewer and interviewee roles.',
     'Interview practice',
     'Algorithms roadmap',
-    '/roadmap#algorithms',
+    '/roadmap/algorithms',
   ),
 ];
 

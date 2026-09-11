@@ -19,7 +19,9 @@ Public Blueprint landing
     └── Google
 
 Preparation Track (visible with at least one track grant)
-└── Granted tracks
+├── Granted-track overview
+│   └── Algorithms → System Design → Behavioral + CV in parallel
+└── Separate granted-track pages
     ├── Algorithms
     │   ├── Section (optional, recursively nested)
     │   │   └── Topic
@@ -35,9 +37,9 @@ Preparation Track (visible with at least one track grant)
     └── CV
 ```
 
-Only Algorithms has readable curriculum content now. System Design and Behavioral expose their
-planned outlines as `Coming soon`; other tracks remain unavailable until their first reviewed topic
-or approved outline exists.
+Only Algorithms has readable curriculum content now. System Design, Behavioral, and CV expose
+their planned outlines as `Coming soon`; other tracks remain unavailable until their first reviewed
+topic or approved outline exists.
 
 ## Main user states
 
@@ -73,11 +75,12 @@ The public home remains a restrained Blueprint community landing. It explains wh
 for, summarizes its professional groups and activities, answers common questions, and links directly
 to the external application form. Login remains available in the header. `/roadmap` contains:
 
-1. Short roadmap introduction and progress summary.
-2. Granted tracks in global `position` order.
-3. Topics within each track in hierarchical order.
+1. A short preparation-path introduction.
+2. A graph of granted tracks in the recommended preparation flow.
+3. A link from each graph node to that track's separate hierarchical roadmap.
 
 A user without grants does not see the roadmap navigation. Direct access shows a clear empty state.
+The graph is advisory: it does not create prerequisites or automatic unlocking.
 
 ## Topic reader
 
@@ -188,6 +191,16 @@ All Behavioral materials initially appear as disabled `Coming soon` leaves. The 
 administrators can preview and grant the outline, but no private source answer is stored in the
 repository or returned by an API.
 
+## CV order
+
+CV contains one initial `CV Foundations` section covering purpose, structure, professional
+summaries, experience and impact, skills and keywords, role-specific tailoring, and final review.
+The complete outline and authoring rules live in `cv-content-plan.md`.
+
+All CV materials initially appear as disabled `Coming soon` leaves. CV is shown as preparation that
+can happen in parallel with Behavioral after the core Algorithms and System Design path. This
+visual relationship is guidance only and does not change track grants.
+
 ## Access rules
 
 1. Google login creates an active basic account without curriculum access.
@@ -204,7 +217,8 @@ repository or returned by an API.
 ```text
 /                              Public Blueprint landing
 /login                         Login method selection
-/roadmap                       Granted tracks, or every track for an administrator
+/roadmap                       Overview of granted tracks, or every track for an administrator
+/roadmap/:trackKey             Hierarchical roadmap for one granted track
 /learn/:trackKey/topics/:topicKey   Protected topic reader
 /admin/users                   Registered users and track grants
 ```

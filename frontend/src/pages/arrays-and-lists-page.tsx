@@ -145,7 +145,7 @@ export function ArraysAndListsPage({
             : 'Lesson content could not be loaded. Try again.'}
         </p>
         {inaccessible ? (
-          <Link to="/roadmap">Return to your roadmap</Link>
+          <Link to="/roadmap/algorithms">Return to your roadmap</Link>
         ) : (
           <button
             type="button"
@@ -209,7 +209,7 @@ export function ArraysAndListsPage({
 
         <main className="article-column" id="article-content" tabIndex={-1}>
           <nav className="breadcrumbs" aria-label="Breadcrumb">
-            <Link to="/roadmap#algorithms">Algorithms</Link>
+            <Link to="/roadmap/algorithms">Algorithms</Link>
             <span aria-hidden="true">/</span>
             <span>Arrays, strings and hashing</span>
           </nav>
@@ -384,7 +384,7 @@ export function ArraysAndListsPage({
           ) : null}
 
           <nav className="article-navigation" aria-label="Lesson navigation">
-            <Link to="/roadmap">
+            <Link to="/roadmap/algorithms">
               <span aria-hidden="true">←</span>
               <span>
                 <small>Back to</small>

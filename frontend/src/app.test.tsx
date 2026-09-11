@@ -430,7 +430,7 @@ describe('Interview Roadmap routes', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Algorithms' })).toHaveAttribute(
       'href',
-      '/roadmap#algorithms',
+      '/roadmap/algorithms',
     );
 
     cleanup();
@@ -444,7 +444,7 @@ describe('Interview Roadmap routes', () => {
     renderRoute('/algorithms/coding-mocks');
     expect(
       await screen.findByRole('link', { name: /Next topic Algorithms roadmap/ }),
-    ).toHaveAttribute('href', '/roadmap#algorithms');
+    ).toHaveAttribute('href', '/roadmap/algorithms');
   });
 
   it('falls back to the page heading for malformed or unknown fragments', async () => {
@@ -492,7 +492,7 @@ describe('Interview Roadmap routes', () => {
       }),
     );
 
-    renderRoute('/roadmap');
+    renderRoute('/roadmap/algorithms');
 
     const checkbox = screen.getByRole('checkbox', { name: 'Arrays & Lists from API' });
     await waitFor(() => {
@@ -537,7 +537,7 @@ describe('Interview Roadmap routes', () => {
       return Promise.resolve(jsonResponse(publicTracks));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const { router } = renderRoute('/roadmap');
+    const { router } = renderRoute('/roadmap/algorithms');
 
     const topicCheckbox = screen.getByRole('checkbox', { name: 'Arrays & Lists from API' });
     expect(topicCheckbox).not.toBeChecked();
@@ -564,7 +564,7 @@ describe('Interview Roadmap routes', () => {
 
     fireEvent.click(await screen.findByRole('link', { name: /Back to Algorithms roadmap/ }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/roadmap');
+      expect(router.state.location.pathname).toBe('/roadmap/algorithms');
     });
     expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).toBeChecked();
 
@@ -582,7 +582,7 @@ describe('Interview Roadmap routes', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/roadmap');
+      expect(router.state.location.pathname).toBe('/roadmap/algorithms');
     });
     expect(screen.getByRole('checkbox', { name: 'Arrays & Lists from API' })).not.toBeChecked();
   });
@@ -713,7 +713,7 @@ describe('Interview Roadmap routes', () => {
     fireEvent.click(screen.getByRole('link', { name: /Back to Algorithms roadmap/ }));
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/roadmap');
+      expect(router.state.location.pathname).toBe('/roadmap/algorithms');
     });
     expect(screen.getByRole('link', { name: /Arrays & Lists/ })).toHaveAccessibleName(
       /Topic not completed/,
@@ -823,10 +823,71 @@ describe('Interview Roadmap routes', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/has not granted a preparation track yet/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Your roadmap is being prepared' })).toHaveFocus();
+    expect(document.title).toBe('Preparation Track | Blueprint');
     expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
   });
 
-  it('loads every active learner granted track in the backend order', async () => {
+  it('renders the core sequence and the Behavioral and CV parallel branch', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(
+      ['tracks', 'mine', activeSession.userId],
+      [
+        { key: 'algorithms', title: 'Algorithms', topics: [] },
+        { key: 'system-design', title: 'System Design', topics: [] },
+        { key: 'behavioral', title: 'Behavioral', topics: [] },
+        { key: 'cv', title: 'CV', topics: [] },
+      ],
+    );
+
+    renderRoute('/roadmap');
+
+    const pageHeading = screen.getByRole('heading', { name: 'Your roadmap' });
+    const hero = pageHeading.closest('section');
+    if (hero === null) throw new Error('Expected the roadmap hero to exist');
+    expect(within(hero).getByText('Preparation Track')).toBeVisible();
+    expect(
+      within(hero).getByText('Follow the recommended sequence across the tracks.'),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
+    ).toBeVisible();
+    const path = screen.getByRole('navigation', { name: 'Preparation stages' });
+    expect(
+      within(path)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      '/roadmap/algorithms',
+      '/roadmap/system-design',
+      '/roadmap/behavioral',
+      '/roadmap/cv',
+    ]);
+    const parallelGroup = screen.getByText('Prepare in parallel').closest('div');
+    if (parallelGroup === null) throw new Error('Expected the parallel track group to exist');
+    expect(within(parallelGroup).getByRole('link', { name: /^Behavioral / })).toBeInTheDocument();
+    expect(within(parallelGroup).getByRole('link', { name: /^CV / })).toBeInTheDocument();
+    for (const link of within(path).getAllByRole('link')) {
+      expect(within(link).getByText('No topics released yet')).toBeInTheDocument();
+    }
+  });
+
+  it('does not reveal ungranted tracks and handles an unavailable track route', () => {
+    grantAlgorithmsInTestSession();
+
+    const { unmount } = renderRoute('/roadmap');
+    expect(screen.getByRole('link', { name: /^Algorithms / })).toBeInTheDocument();
+    expect(screen.queryByText('System Design')).not.toBeInTheDocument();
+    expect(screen.queryByText('Behavioral')).not.toBeInTheDocument();
+    expect(screen.queryByText('CV')).not.toBeInTheDocument();
+
+    unmount();
+    renderRoute('/roadmap/system-design');
+    expect(screen.getByRole('heading', { name: 'Track unavailable' })).toHaveFocus();
+    expect(screen.getByText('This track is not part of your Preparation Track.')).toBeVisible();
+  });
+
+  it('shows granted tracks in the overview and opens one track at a time', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
     window.localStorage.setItem(storageKey, JSON.stringify(['material-array-list:complete']));
@@ -900,12 +961,32 @@ describe('Interview Roadmap routes', () => {
     const { router } = renderRoute('/roadmap');
 
     expect(screen.getByText('Loading your roadmap…')).toBeInTheDocument();
-    const foundations = await screen.findByRole('heading', { level: 3, name: 'Foundations' });
+    const algorithmsLink = await screen.findByRole('link', { name: /^Algorithms / });
+    const javaLink = screen.getByRole('link', { name: /^Java Backend / });
+    expect(algorithmsLink).toHaveAttribute('href', '/roadmap/algorithms');
+    expect(javaLink).toHaveAttribute('href', '/roadmap/java-backend');
+    expect(within(algorithmsLink).getByText('1 available · 1 coming soon')).toBeInTheDocument();
+    expect(within(javaLink).getByText('1 available')).toBeInTheDocument();
+    expect(screen.queryByText('Granted Arrays & Lists')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your roadmap' })).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {
+      credentials: 'same-origin',
+    });
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/v1/public/tracks');
+
+    fireEvent.click(algorithmsLink);
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/roadmap/algorithms');
+    });
+    const foundations = screen.getByRole('heading', { level: 2, name: 'Foundations' });
     expect(screen.queryByRole('checkbox', { name: 'Foundations' })).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 4, name: 'Complexity foundations' }),
+      screen.getByRole('heading', { level: 3, name: 'Complexity foundations' }),
     ).toBeInTheDocument();
     expect(await screen.findByText('Granted Arrays & Lists')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('contentinfo')).getByText("A project by Coder Doesn't Know."),
+    ).toBeVisible();
     expect(screen.getByText('Visible through the learner grant.')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /Topic completed\. Granted Arrays & Lists/ }),
@@ -917,25 +998,19 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Two Pointers/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /Two Pointers/ })).not.toBeInTheDocument();
-    expect(screen.getByText('JVM Memory')).toBeInTheDocument();
-    expect(
-      screen.getByText(/A Java topic visible through the learner grant\./),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Algorithms', 'Java Backend']);
-    expect(screen.getByRole('heading', { name: 'Interview Roadmap' })).toHaveFocus();
+    expect(screen.queryByText('JVM Memory')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Algorithms' })).toHaveFocus();
     expect(document.querySelector('#algorithms')).toHaveAccessibleName('Algorithms');
     expect(screen.queryByText('Maps from API')).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {
-      credentials: 'same-origin',
-    });
-    expect(fetchMock).not.toHaveBeenCalledWith('/api/v1/public/tracks');
 
     await router.navigate('/roadmap#algorithms');
     await waitFor(() => {
-      expect(document.querySelector('#algorithms')).toHaveFocus();
+      expect(router.state.location.pathname).toBe('/roadmap/algorithms');
     });
+
+    await router.navigate('/roadmap/java-backend');
+    expect(await screen.findByText('JVM Memory')).toBeInTheDocument();
+    expect(screen.queryByText('Granted Arrays & Lists')).not.toBeInTheDocument();
   });
 
   it('explains when a granted track has no released topics', async () => {
@@ -950,7 +1025,7 @@ describe('Interview Roadmap routes', () => {
       ),
     );
 
-    renderRoute('/roadmap');
+    renderRoute('/roadmap/system-design');
 
     expect(await screen.findByRole('heading', { name: 'System Design' })).toBeInTheDocument();
     expect(screen.getByText('No topics released yet')).toBeInTheDocument();
@@ -968,6 +1043,7 @@ describe('Interview Roadmap routes', () => {
     renderRoute('/roadmap');
 
     await screen.findByRole('heading', { name: 'Roadmap unavailable' });
+    expect(document.title).toBe('Preparation Track | Blueprint');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(
@@ -1180,7 +1256,7 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('This topic is not available in your roadmap.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Return to your roadmap' })).toHaveAttribute(
       'href',
-      '/roadmap',
+      '/roadmap/algorithms',
     );
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });

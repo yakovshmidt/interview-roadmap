@@ -161,7 +161,10 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.tracks[2].trackKey").value("behavioral"))
         .andExpect(jsonPath("$.tracks[2].title").value("Behavioral"))
         .andExpect(jsonPath("$.tracks[2].granted").value(false))
-        .andExpect(jsonPath("$.tracks.length()").value(3));
+        .andExpect(jsonPath("$.tracks[3].trackKey").value("cv"))
+        .andExpect(jsonPath("$.tracks[3].title").value("CV"))
+        .andExpect(jsonPath("$.tracks[3].granted").value(false))
+        .andExpect(jsonPath("$.tracks.length()").value(4));
   }
 
   @Test
