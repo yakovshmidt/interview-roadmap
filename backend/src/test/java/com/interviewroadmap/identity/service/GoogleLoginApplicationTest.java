@@ -96,13 +96,94 @@ class GoogleLoginApplicationTest {
   @Test
   void sendsThePublicFrontendCallbackToGoogle() throws Exception {
     mockMvc
-        .perform(get("/oauth2/authorization/google"))
+        .perform(
+            get("/oauth2/authorization/google")
+                .with(
+                    request -> {
+                      request.setScheme("http");
+                      request.setServerName("127.0.0.1");
+                      request.setServerPort(5173);
+                      return request;
+                    }))
         .andExpect(status().is3xxRedirection())
         .andExpect(
             header()
                 .string(
                     "Location",
                     containsString("redirect_uri=http://127.0.0.1:5173/login/oauth2/code/google")));
+  }
+
+  @Test
+  void canonicalizesTheOAuthOriginBeforeCreatingTheServerSession() throws Exception {
+    HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build();
+    HttpResponse<Void> response =
+        client.send(
+            HttpRequest.newBuilder(
+                    URI.create(
+                        "http://127.0.0.1:"
+                            + serverPort
+                            + "/oauth2/authorization/google?remember-me=true"))
+                .header("X-Forwarded-Host", "localhost:5173")
+                .header("X-Forwarded-Proto", "http")
+                .build(),
+            HttpResponse.BodyHandlers.discarding());
+
+    assertThat(response.statusCode()).isEqualTo(303);
+    assertThat(response.headers().firstValue("Location"))
+        .contains("http://127.0.0.1:5173/oauth2/authorization/google?remember-me=true");
+    assertThat(response.headers().allValues("Set-Cookie"))
+        .noneMatch(cookie -> cookie.startsWith("SESSION="));
+
+    HttpResponse<Void> canonicalResponse =
+        client.send(
+            HttpRequest.newBuilder(
+                    URI.create(
+                        "http://127.0.0.1:"
+                            + serverPort
+                            + "/oauth2/authorization/google?remember-me=true"))
+                .header("X-Forwarded-Host", "127.0.0.1:5173")
+                .header("X-Forwarded-Proto", "http")
+                .build(),
+            HttpResponse.BodyHandlers.discarding());
+
+    assertThat(canonicalResponse.statusCode()).isEqualTo(302);
+    assertThat(canonicalResponse.headers().firstValue("Location"))
+        .hasValueSatisfying(
+            location -> assertThat(location).startsWith("https://accounts.google.com/"));
+    assertThat(canonicalResponse.headers().allValues("Set-Cookie"))
+        .anyMatch(cookie -> cookie.startsWith("SESSION="));
+  }
+
+  @Test
+  void keepsTheRememberMePreferenceInTheShortLivedOAuthSession() throws Exception {
+    HttpResponse<Void> response =
+        HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create(
+                            "http://127.0.0.1:"
+                                + serverPort
+                                + "/oauth2/authorization/google?remember-me=true"))
+                    .header("X-Forwarded-Host", "127.0.0.1:5173")
+                    .header("X-Forwarded-Proto", "http")
+                    .build(),
+                HttpResponse.BodyHandlers.discarding());
+
+    assertThat(response.statusCode()).isEqualTo(302);
+    assertThat(response.headers().allValues("Set-Cookie"))
+        .anySatisfy(
+            cookie ->
+                assertThat(cookie)
+                    .startsWith("SESSION=")
+                    .doesNotContain("Max-Age")
+                    .contains("HttpOnly")
+                    .contains("SameSite=Lax"));
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select max(max_inactive_interval) from spring_session", Integer.class))
+        .isEqualTo((int) java.time.Duration.ofMinutes(30).toSeconds());
   }
 
   @Test

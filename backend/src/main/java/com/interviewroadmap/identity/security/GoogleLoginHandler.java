@@ -39,9 +39,12 @@ public final class GoogleLoginHandler
           "unsupported_grant_type");
 
   private final URI frontendBaseUrl;
+  private final RememberMeSessionManager rememberMeSessionManager;
 
-  public GoogleLoginHandler(URI frontendBaseUrl) {
+  public GoogleLoginHandler(
+      URI frontendBaseUrl, RememberMeSessionManager rememberMeSessionManager) {
     this.frontendBaseUrl = frontendBaseUrl;
+    this.rememberMeSessionManager = rememberMeSessionManager;
   }
 
   @Override
@@ -53,6 +56,7 @@ public final class GoogleLoginHandler
     }
 
     AppUserStatus status = oidcUser.authenticatedUser().status();
+    rememberMeSessionManager.applyAfterAuthentication(request);
     String path =
         switch (status) {
           case ACTIVE -> "/";
@@ -68,6 +72,7 @@ public final class GoogleLoginHandler
   @Override
   public void onAuthenticationFailure(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) {
+    rememberMeSessionManager.clearPreference(request);
     String errorCode =
         exception instanceof OAuth2AuthenticationException oauthException
             ? oauthException.getError().getErrorCode()

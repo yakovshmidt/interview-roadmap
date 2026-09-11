@@ -75,7 +75,7 @@ sequenceDiagram
     participant API as Spring Boot
     participant Google
     participant DB as PostgreSQL
-    User->>Web: Continue with Google
+    User->>Web: Continue with Google (optionally remember for 30 days)
     Web->>API: Open /oauth2/authorization/google
     API->>Google: OIDC authorization request
     Google-->>API: Verified callback
@@ -83,8 +83,11 @@ sequenceDiagram
     API-->>Web: Redirect to public landing and set opaque session cookie
 ```
 
-The callback validates the provider response and requires a verified email. Repeated login reuses
-the same external identity.
+The login page can request a persistent server-side session with a rolling 30-day inactivity
+timeout. Without that explicit choice, the cookie remains browser-scoped and the session uses the
+default 30-minute idle timeout. The choice is carried through the OAuth redirect without exposing
+authentication data to frontend storage. The callback validates the provider response and requires
+a verified email. Repeated login reuses the same external identity.
 
 ## Administrator track grant
 
