@@ -30,14 +30,14 @@ Preparation Track (visible with at least one track grant)
     │   └── Next topic
     ├── Java Backend
     ├── System Design
-    ├── Behavioral Interviews
+    ├── Behavioral
     ├── Object-Oriented Design
     └── CV
 ```
 
-Only Algorithms has readable curriculum content now. System Design exposes its planned outline as
-`Coming soon`; other tracks remain unavailable until their first reviewed topic or approved outline
-exists.
+Only Algorithms has readable curriculum content now. System Design and Behavioral expose their
+planned outlines as `Coming soon`; other tracks remain unavailable until their first reviewed topic
+or approved outline exists.
 
 ## Main user states
 
@@ -177,6 +177,16 @@ complete topic outline and authoring rules live in `system-design-content-plan.m
 All System Design materials initially appear as disabled `Coming soon` leaves. The track is active
 so administrators can preview its complete outline and grant it to a learner; no topic opens until
 its reviewed resource bundle is promoted to `ACTIVE`.
+
+## Behavioral order
+
+Behavioral starts with interview and STAR foundations, then separates direct `Non-STAR` questions
+from story-based `STAR` questions. The complete privacy-safe outline and authoring rules live in
+`behavioral-content-plan.md`.
+
+All Behavioral materials initially appear as disabled `Coming soon` leaves. The track is active so
+administrators can preview and grant the outline, but no private source answer is stored in the
+repository or returned by an API.
 
 ## Access rules
 

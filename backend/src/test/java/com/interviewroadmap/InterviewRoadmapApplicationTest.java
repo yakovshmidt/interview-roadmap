@@ -273,6 +273,85 @@ class InterviewRoadmapApplicationTest {
             "design-exercises:design-file-storage-system",
             "design-exercises:design-search-and-autocomplete",
             "design-exercises:design-video-streaming-platform");
+    assertThat(
+            jdbcTemplate.queryForList(
+                """
+                select section.key
+                from topic section
+                join track on track.id = section.track_id
+                where track.key = 'behavioral'
+                  and section.parent_topic_id is null
+                order by section.position
+                """,
+                String.class))
+        .containsExactly("behavioral-foundations", "non-star-questions", "star-questions");
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from topic material
+                join track on track.id = material.track_id
+                where track.key = 'behavioral'
+                  and material.kind = 'MATERIAL'
+                  and material.availability = 'COMING_SOON'
+                  and material.resource_path is null
+                  and material.resource_sha256 is null
+                """,
+                Integer.class))
+        .isEqualTo(41);
+    assertThat(
+            jdbcTemplate.queryForList(
+                """
+                select parent.key || ':' || child.key
+                from topic child
+                join topic parent on parent.id = child.parent_topic_id
+                join track on track.id = parent.track_id
+                where track.key = 'behavioral'
+                order by parent.position, child.position
+                """,
+                String.class))
+        .containsExactly(
+            "behavioral-foundations:behavioral-interview-fundamentals",
+            "behavioral-foundations:what-star-means",
+            "behavioral-foundations:choosing-the-right-answer-format",
+            "behavioral-foundations:building-a-story-bank",
+            "behavioral-foundations:structuring-a-star-answer",
+            "behavioral-foundations:delivery-timing-and-reflection",
+            "non-star-questions:tell-me-about-yourself",
+            "non-star-questions:current-role-and-responsibilities",
+            "non-star-questions:why-this-company-and-role",
+            "non-star-questions:why-leaving-current-job",
+            "non-star-questions:career-goals-and-next-role",
+            "non-star-questions:strengths",
+            "non-star-questions:weaknesses",
+            "non-star-questions:what-makes-you-stand-out",
+            "non-star-questions:how-others-describe-you",
+            "non-star-questions:ideal-workplace",
+            "non-star-questions:motivation",
+            "non-star-questions:feedback-and-self-awareness",
+            "star-questions:achievement-you-are-proud-of",
+            "star-questions:favorite-or-impactful-project",
+            "star-questions:project-from-scratch-to-production",
+            "star-questions:leadership-and-influence",
+            "star-questions:mentorship-and-developing-others",
+            "star-questions:building-trust",
+            "star-questions:conflict-resolution-and-escalation",
+            "star-questions:disagreement-and-stakeholder-pushback",
+            "star-questions:difficult-manager-or-teammate",
+            "star-questions:addressing-underperformance",
+            "star-questions:failure-and-recovery",
+            "star-questions:missing-a-commitment",
+            "star-questions:difficult-project-and-retrospective",
+            "star-questions:frustration-and-setbacks",
+            "star-questions:ambiguity-and-unknown-situations",
+            "star-questions:troubleshooting-beyond-usual-approach",
+            "star-questions:prioritizing-competing-tasks",
+            "star-questions:calculated-risk-under-time-pressure",
+            "star-questions:challenging-the-status-quo",
+            "star-questions:creativity-and-innovation",
+            "star-questions:decision-making",
+            "star-questions:handling-stress",
+            "star-questions:ethical-ambiguity");
 
     UUID trackId =
         jdbcTemplate.queryForObject(
