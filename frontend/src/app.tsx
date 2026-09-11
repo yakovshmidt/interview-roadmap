@@ -21,6 +21,7 @@ import {
   type RoadmapEdge,
   useRoadmapGraph,
 } from './features/roadmap/use-roadmap-graph';
+import { buildRoadmapStages } from './features/roadmap/roadmap-graph';
 
 export function App() {
   const sessionQuery = useAuthSession();
@@ -224,7 +225,7 @@ function PreparationOverview({
 }) {
   useDocumentTitle('Preparation Track | Blueprint');
 
-  const visibleStages = buildPreparationStages(tracks, edges);
+  const visibleStages = buildRoadmapStages(tracks, edges);
   const stageByTrack = new Map(
     visibleStages.flatMap((stage, stageIndex) =>
       stage.tracks.map((track) => [track.key, stageIndex] as const),
@@ -399,46 +400,6 @@ function TrackCard({
       </span>
     </Link>
   );
-}
-
-function buildPreparationStages(tracks: readonly TrackSummary[], edges: readonly RoadmapEdge[]) {
-  const trackByKey = new Map(tracks.map((track) => [track.key, track]));
-  const successors = new Map(tracks.map((track) => [track.key, [] as string[]]));
-  const incomingCount = new Map(tracks.map((track) => [track.key, 0]));
-  const depth = new Map(tracks.map((track) => [track.key, 0]));
-
-  for (const edge of edges) {
-    if (!trackByKey.has(edge.fromTrackKey) || !trackByKey.has(edge.toTrackKey)) continue;
-    successors.get(edge.fromTrackKey)?.push(edge.toTrackKey);
-    incomingCount.set(edge.toTrackKey, (incomingCount.get(edge.toTrackKey) ?? 0) + 1);
-  }
-
-  const queue = tracks.filter((track) => incomingCount.get(track.key) === 0).map(({ key }) => key);
-  let visited = 0;
-  for (let cursor = 0; cursor < queue.length; cursor += 1) {
-    const trackKey = queue[cursor];
-    if (trackKey === undefined) continue;
-    visited += 1;
-    for (const successor of successors.get(trackKey) ?? []) {
-      depth.set(successor, Math.max(depth.get(successor) ?? 0, (depth.get(trackKey) ?? 0) + 1));
-      const remaining = (incomingCount.get(successor) ?? 0) - 1;
-      incomingCount.set(successor, remaining);
-      if (remaining === 0) queue.push(successor);
-    }
-  }
-
-  if (visited !== tracks.length) {
-    return [{ position: 0, tracks }];
-  }
-
-  const tracksByDepth = new Map<number, TrackSummary[]>();
-  for (const track of tracks) {
-    const position = depth.get(track.key) ?? 0;
-    tracksByDepth.set(position, [...(tracksByDepth.get(position) ?? []), track]);
-  }
-  return [...tracksByDepth.entries()]
-    .sort(([left], [right]) => left - right)
-    .map(([position, stageTracks]) => ({ position, tracks: stageTracks }));
 }
 
 function countMaterials(topics: readonly TopicSummary[]): { active: number; comingSoon: number } {

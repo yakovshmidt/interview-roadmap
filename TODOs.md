@@ -11,6 +11,8 @@ add to the current product, not by a delivery commitment.
 - [x] Simplify the administrator page to user discovery and track grants.
 - [x] Let administrators preview every active track without grants.
 - [x] Move Algorithms foundations into its hierarchical topic tree.
+- [x] Store each learner's configurable acyclic roadmap graph in PostgreSQL.
+- [x] Let administrators connect granted tracks into sequential and parallel roadmap branches.
 
 ## Next: finish the Algorithms learning experience
 

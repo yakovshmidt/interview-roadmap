@@ -29,7 +29,7 @@ remote state, and component state handles only transient interface behavior.
 /roadmap                              Granted-track preparation-path overview
 /roadmap/:trackKey                    Granted track roadmap
 /learn/:trackKey/topics/:topicKey    Protected topic reader
-/admin/users                           Registered users and track grants
+/admin/users                           Registered users, track grants, and roadmap editor
 /*                                     Not found
 ```
 
@@ -47,7 +47,7 @@ frontend/src
 │   ├── catalog/                       granted tracks and topics
 │   ├── content/                       topic resource rendering
 │   ├── progress/                      prototype local completion
-│   └── admin/                         user discovery and track-grant actions
+│   └── admin/                         user discovery, track grants, and roadmap editing
 ├── components/                        current small shared UI set
 └── test/
 ```
@@ -64,6 +64,8 @@ Do not add a new abstraction or state store until a concrete second consumer req
 ['topic', trackKey, topicKey]
 ['progress-summary', userId]
 ['admin', 'users']
+['admin', 'users', userId, 'track-grants']
+['admin', 'users', userId, 'roadmap']
 ```
 
 ## Learner overview
@@ -81,6 +83,14 @@ links to `/roadmap/:trackKey`. The frontend derives visual levels from the authe
 backend DAG instead of a hardcoded track list. Compact `After …` labels preserve exact dependencies
 when a level contains several branches. The graph describes preparation order but does not enforce
 prerequisites or change access. A granted node without edges remains independently available.
+
+The administrator page separates entitlement from guidance. Grant and revoke actions decide which
+tracks a learner can open. The roadmap editor then displays only those granted tracks and replaces
+their directed edges through the administrator API. Dragging a source card onto a destination, or
+using the equivalent connection buttons, means that the destination follows the source. The client
+lays cards out by topological depth rather than persisting presentation coordinates. It prevents
+obvious invalid edges for immediate feedback, while the backend remains authoritative for access,
+duplicate, self-edge, and cycle validation.
 
 The overview renders an accessible overall progress bar from the protected progress-summary API.
 It counts completed published material topics across accessible tracks and excludes sections and
@@ -210,6 +220,7 @@ access decision and does not unlock content.
 - Granted-track filtering and topic order
 - Direct unavailable-topic navigation
 - Admin grant success, repeated action, error, and CSRF behavior
+- Admin roadmap loading, connection, cycle prevention, replacement, and conflict behavior
 - Reader loading, empty, and error states
 
 ### End to end

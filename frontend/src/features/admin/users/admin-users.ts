@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { type AccountStatus, fetchCsrfToken } from '../../auth/auth-session';
+import {
+  AuthApiError,
+  type AccountStatus,
+  fetchCsrfToken,
+  retirePrivilegedSession,
+} from '../../auth/auth-session';
 
 export type AdminUser = {
   readonly userId: string;
@@ -34,8 +39,9 @@ export class AdminUsersApiError extends Error {
   }
 }
 
-const usersQueryKey = ['admin', 'users'] as const;
-const trackGrantsQueryKey = (userId: string) => ['admin', 'users', userId, 'track-grants'] as const;
+export const usersQueryKey = ['admin', 'users'] as const;
+export const trackGrantsQueryKey = (userId: string) =>
+  ['admin', 'users', userId, 'track-grants'] as const;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isAccountStatus(value: unknown): value is AccountStatus {
@@ -121,16 +127,32 @@ async function fetchTrackGrantOptions(userId: string): Promise<readonly TrackGra
 }
 
 export function useUsers() {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: usersQueryKey,
-    queryFn: fetchUsers,
+    queryFn: async () => {
+      try {
+        return await fetchUsers();
+      } catch (error) {
+        handleAdminAuthorizationError(queryClient, error);
+        throw error;
+      }
+    },
   });
 }
 
 export function useTrackGrantOptions(userId: string) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: trackGrantsQueryKey(userId),
-    queryFn: () => fetchTrackGrantOptions(userId),
+    queryFn: async () => {
+      try {
+        return await fetchTrackGrantOptions(userId);
+      } catch (error) {
+        handleAdminAuthorizationError(queryClient, error);
+        throw error;
+      }
+    },
   });
 }
 
@@ -156,6 +178,7 @@ export function useTrackGrantMutation(userId: string) {
   return useMutation({
     mutationFn: changeTrackGrant,
     onError: async (error) => {
+      handleAdminAuthorizationError(queryClient, error);
       if (!(error instanceof AdminUsersApiError)) {
         return;
       }
@@ -166,7 +189,22 @@ export function useTrackGrantMutation(userId: string) {
       }
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: trackGrantsQueryKey(userId) });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: trackGrantsQueryKey(userId) }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'users', userId, 'roadmap'] }),
+      ]);
     },
   });
+}
+
+function handleAdminAuthorizationError(
+  queryClient: ReturnType<typeof useQueryClient>,
+  error: unknown,
+) {
+  if (
+    (error instanceof AdminUsersApiError || error instanceof AuthApiError) &&
+    (error.status === 401 || error.status === 403)
+  ) {
+    retirePrivilegedSession(queryClient);
+  }
 }

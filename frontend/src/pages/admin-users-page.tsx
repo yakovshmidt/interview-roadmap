@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { SiteHeader } from '../components/site-header';
+import { AdminRoadmapEditor } from '../features/admin/roadmap/admin-roadmap-editor';
+import type { AdminRoadmapProblemCode } from '../features/admin/roadmap/admin-roadmap';
 import {
   AdminUsersApiError,
   type AdminUser,
@@ -9,6 +11,7 @@ import {
   useTrackGrantOptions,
   useUsers,
 } from '../features/admin/users/admin-users';
+import { useAuthSession } from '../features/auth/auth-session';
 import { useDocumentTitle } from '../features/navigation/use-document-title';
 
 const registrationDate = new Intl.DateTimeFormat('en-GB', {
@@ -22,6 +25,11 @@ function isAccessDenied(error: Error): boolean {
 
 export function AdminUsersPage() {
   useDocumentTitle('User administration | Blueprint');
+  const sessionQuery = useAuthSession();
+  const administrator =
+    sessionQuery.data?.authenticated === true &&
+    sessionQuery.data.status === 'ACTIVE' &&
+    sessionQuery.data.administrator;
 
   return (
     <>
@@ -30,9 +38,20 @@ export function AdminUsersPage() {
         <header className="admin-page-heading">
           <p className="article-kicker">Administration</p>
           <h1 tabIndex={-1}>User access</h1>
-          <p>Manage roadmap access for registered users.</p>
+          <p>Manage track access and each learner's preparation order.</p>
         </header>
-        <UsersSection />
+        {administrator ? (
+          <UsersSection />
+        ) : sessionQuery.isPending ? (
+          <div className="admin-state" aria-busy="true">
+            Checking administrator access…
+          </div>
+        ) : (
+          <div className="admin-state" role="alert">
+            <h2>Administrator access required</h2>
+            <p>Sign in with an active administrator account.</p>
+          </div>
+        )}
       </main>
     </>
   );
@@ -153,9 +172,17 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
   const optionsQuery = useTrackGrantOptions(user.userId);
   const mutation = useTrackGrantMutation(user.userId);
   const [announcement, setAnnouncement] = useState('');
+  const [roadmapOpen, setRoadmapOpen] = useState(false);
+  const [roadmapDirty, setRoadmapDirty] = useState(false);
+  const [roadmapSaving, setRoadmapSaving] = useState(false);
   const focusAfterTrackRefresh = useRef(false);
   const emptyState = useRef<HTMLParagraphElement>(null);
   const trackAccess = useRef<HTMLDivElement>(null);
+  const grantedTracks = useMemo(
+    () => optionsQuery.data?.filter(({ granted }) => granted) ?? [],
+    [optionsQuery.data],
+  );
+  const roadmapEditorId = `roadmap-editor-${user.userId}`;
 
   useEffect(() => {
     if (focusAfterTrackRefresh.current && optionsQuery.isSuccess) {
@@ -193,6 +220,16 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
     });
   };
 
+  const recoverRoadmapFocus = (code: AdminRoadmapProblemCode | null) => {
+    if (code === 'ROADMAP_TRACK_NOT_ACCESSIBLE' || code === 'TRACK_NOT_FOUND') {
+      focusAfterTrackRefresh.current = true;
+    } else if (code === 'USER_NOT_ACTIVE' || code === 'USER_NOT_FOUND') {
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>('#users-heading')?.focus();
+      });
+    }
+  };
+
   if (optionsQuery.isPending) {
     return (
       <div className="admin-track-state" aria-busy="true">
@@ -225,72 +262,111 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
   }
 
   return (
-    <div
-      className="admin-track-access"
-      ref={trackAccess}
-      aria-label={`Track access for ${user.displayName}, ${user.email}`}
-    >
-      <span className="visually-hidden" aria-live="polite">
-        {announcement}
-      </span>
-      {optionsQuery.data.map((option) => {
-        const isCurrentMutation =
-          mutation.isPending && mutation.variables.trackKey === option.trackKey;
-        const input = {
-          userId: user.userId,
-          trackKey: option.trackKey,
-          title: option.title,
-          granted: !option.granted,
-        } satisfies TrackGrantInput;
-        return (
-          <div className="admin-track-option" key={option.trackKey}>
-            <div>
-              <strong>{option.title}</strong>
-              <span>{option.granted ? 'Granted' : 'Not granted'}</span>
-            </div>
-            <button
-              className={`admin-action ${option.granted ? 'admin-action-secondary' : 'admin-action-primary'}`}
-              type="button"
-              disabled={mutation.isPending}
-              aria-label={`${option.granted ? 'Revoke' : 'Grant'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}, ${user.email}`}
-              onClick={() => {
-                changeGrant(input);
-              }}
-            >
-              {isCurrentMutation
-                ? input.granted
-                  ? 'Granting…'
-                  : 'Revoking…'
-                : input.granted
-                  ? 'Grant'
-                  : 'Revoke'}
-            </button>
-          </div>
-        );
-      })}
-      {mutation.isError &&
-      mutation.error instanceof AdminUsersApiError &&
-      (mutation.error.status === 404 || mutation.error.status === 409) ? (
-        <div className="admin-inline-status" role="status">
-          {mutation.error.status === 409
-            ? `The account for ${user.displayName} (${user.email}) changed. Registered users were refreshed.`
-            : `Available tracks for ${user.displayName} (${user.email}) changed and were refreshed.`}
+    <div className="admin-track-access" ref={trackAccess}>
+      <div aria-label={`Track access for ${user.displayName}, ${user.email}`}>
+        <header className="admin-track-access-heading">
+          <h4>Track access</h4>
+          <p>Choose which tracks this learner can open.</p>
+        </header>
+        <span className="visually-hidden" aria-live="polite">
+          {announcement}
+        </span>
+        <div className="admin-track-options">
+          {optionsQuery.data.map((option) => {
+            const isCurrentMutation =
+              mutation.isPending && mutation.variables.trackKey === option.trackKey;
+            const input = {
+              userId: user.userId,
+              trackKey: option.trackKey,
+              title: option.title,
+              granted: !option.granted,
+            } satisfies TrackGrantInput;
+            return (
+              <div className="admin-track-option" key={option.trackKey}>
+                <div>
+                  <strong>{option.title}</strong>
+                  <span>{option.granted ? 'Granted' : 'Not granted'}</span>
+                </div>
+                <button
+                  className={`admin-action ${option.granted ? 'admin-action-secondary' : 'admin-action-primary'}`}
+                  type="button"
+                  disabled={mutation.isPending || roadmapSaving}
+                  aria-label={`${option.granted ? 'Revoke' : 'Grant'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}, ${user.email}`}
+                  onClick={() => {
+                    changeGrant(input);
+                  }}
+                >
+                  {isCurrentMutation
+                    ? input.granted
+                      ? 'Granting…'
+                      : 'Revoking…'
+                    : input.granted
+                      ? 'Grant'
+                      : 'Revoke'}
+                </button>
+              </div>
+            );
+          })}
         </div>
-      ) : mutation.isError ? (
-        <div className="admin-inline-error" role="alert">
-          <span>
-            Could not update {mutation.variables.title} for {user.displayName} ({user.email}).
-          </span>
+        {grantedTracks.length > 0 ? (
           <button
+            className="admin-roadmap-toggle"
             type="button"
-            aria-label={`Try updating ${mutation.variables.title} for ${user.displayName}, ${user.email} again`}
+            aria-controls={roadmapEditorId}
+            aria-expanded={roadmapOpen}
+            aria-label={`${roadmapOpen ? 'Close roadmap editor for' : 'Configure roadmap for'} ${user.displayName}, ${user.email}`}
+            disabled={roadmapSaving}
             onClick={() => {
-              changeGrant(mutation.variables);
+              if (
+                roadmapOpen &&
+                roadmapDirty &&
+                !window.confirm('Close the roadmap editor and discard unsaved changes?')
+              ) {
+                return;
+              }
+              setRoadmapOpen(!roadmapOpen);
+              if (roadmapOpen) setRoadmapDirty(false);
             }}
           >
-            Try again
+            {roadmapOpen ? 'Close roadmap editor' : 'Configure roadmap'}
           </button>
-        </div>
+        ) : grantedTracks.length === 0 ? (
+          <p className="admin-roadmap-hint">Grant a track to start building this roadmap.</p>
+        ) : null}
+        {mutation.isError &&
+        mutation.error instanceof AdminUsersApiError &&
+        (mutation.error.status === 404 || mutation.error.status === 409) ? (
+          <div className="admin-inline-status" role="status">
+            {mutation.error.status === 409
+              ? `The account for ${user.displayName} (${user.email}) changed. Registered users were refreshed.`
+              : `Available tracks for ${user.displayName} (${user.email}) changed and were refreshed.`}
+          </div>
+        ) : mutation.isError ? (
+          <div className="admin-inline-error" role="alert">
+            <span>
+              Could not update {mutation.variables.title} for {user.displayName} ({user.email}).
+            </span>
+            <button
+              type="button"
+              aria-label={`Try updating ${mutation.variables.title} for ${user.displayName}, ${user.email} again`}
+              onClick={() => {
+                changeGrant(mutation.variables);
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {roadmapOpen && grantedTracks.length > 0 ? (
+        <AdminRoadmapEditor
+          user={user}
+          grantedTracks={grantedTracks}
+          editorId={roadmapEditorId}
+          onDirtyChange={setRoadmapDirty}
+          onPendingChange={setRoadmapSaving}
+          onRecoveryFocus={recoverRoadmapFocus}
+        />
       ) : null}
     </div>
   );

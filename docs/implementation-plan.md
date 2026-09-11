@@ -170,7 +170,12 @@ feat(roadmap): configure per-user track graphs
 - Reject malformed, duplicate, self-referencing, inaccessible, and cyclic edges before writing.
 - Return only edges whose nodes remain accessible to the signed-in learner.
 - Derive frontend stages from the API graph and keep exact predecessor labels visible.
-- Defer the graphical admin editor; use the documented API or `curl` for this slice.
+- Let administrators graphically connect granted tracks from the user-access page, with equivalent
+  button controls for keyboard users.
+- Derive editor rows from the draft DAG, save only directed edges, and keep visual coordinates out
+  of persistence.
+- Prevent duplicate, self-referencing, and cyclic draft connections before submission while keeping
+  the backend authoritative.
 
 ## Later, only when needed
 
