@@ -3,7 +3,7 @@ package com.interviewroadmap.identity.controller;
 import com.interviewroadmap.identity.model.request.GrantTrackRequest;
 import com.interviewroadmap.identity.model.response.TrackGrantOptionsResponse;
 import com.interviewroadmap.identity.model.response.UsersResponse;
-import com.interviewroadmap.identity.security.ProvisionedOidcUser;
+import com.interviewroadmap.identity.security.RoadmapUserPrincipal;
 import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
 import com.interviewroadmap.identity.service.mapper.TrackGrantResponseMapper;
@@ -54,7 +54,7 @@ public class AdminUserController {
     @ApiResponse(responseCode = "409", description = "User is not active")
   })
   public TrackGrantOptionsResponse listTrackGrants(
-      @PathVariable UUID userId, @AuthenticationPrincipal ProvisionedOidcUser administrator) {
+      @PathVariable UUID userId, @AuthenticationPrincipal RoadmapUserPrincipal administrator) {
     return trackGrantResponseMapper.toResponse(
         trackGrantService.listOptions(userId, administrator.authenticatedUser().id()));
   }
@@ -73,7 +73,7 @@ public class AdminUserController {
   public ResponseEntity<Void> grantTrack(
       @PathVariable UUID userId,
       @RequestBody GrantTrackRequest request,
-      @AuthenticationPrincipal ProvisionedOidcUser administrator) {
+      @AuthenticationPrincipal RoadmapUserPrincipal administrator) {
     trackGrantService.grant(userId, request.trackKey(), administrator.authenticatedUser().id());
     return ResponseEntity.noContent().build();
   }
@@ -92,7 +92,7 @@ public class AdminUserController {
   public ResponseEntity<Void> revokeTrack(
       @PathVariable UUID userId,
       @PathVariable String trackKey,
-      @AuthenticationPrincipal ProvisionedOidcUser administrator) {
+      @AuthenticationPrincipal RoadmapUserPrincipal administrator) {
     trackGrantService.revoke(userId, trackKey, administrator.authenticatedUser().id());
     return ResponseEntity.noContent().build();
   }
@@ -108,7 +108,7 @@ public class AdminUserController {
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required")
   })
-  public UsersResponse list(@AuthenticationPrincipal ProvisionedOidcUser administrator) {
+  public UsersResponse list(@AuthenticationPrincipal RoadmapUserPrincipal administrator) {
     return responseMapper.toResponse(
         administrationService.listExcluding(administrator.authenticatedUser().id()));
   }

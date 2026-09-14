@@ -10,6 +10,7 @@ into Blueprint's private learning area while preserving track-level grants.
 - Java/Spring Boot application and PostgreSQL catalogue
 - Docker Compose startup for database, backend, and frontend
 - Google OIDC login with PostgreSQL-backed sessions
+- Local username/email and BCrypt password authentication
 - Active and suspended account states; track grants are the only curriculum entitlement
 - Administrator allowlist and track-access admin page
 - Track-grant table and backend grant command
@@ -147,6 +148,18 @@ feat(identity): remember Google sessions
 - Retain the browser-scoped cookie and 30-minute idle timeout when the option is not selected.
 - Preserve sessions across ordinary container rebuilds by keeping the PostgreSQL volume.
 - Start OAuth on the configured frontend origin so its state cookie and callback always share a host.
+
+### Completed — Add local credentials
+
+```text
+feat(identity): add local credential authentication
+```
+
+- Register an active basic account with a unique username, normalized email, and BCrypt password
+  hash.
+- Sign in by username or email through the existing PostgreSQL-backed session.
+- Reuse `Remember me`, CSRF protection, and backend account-status checks.
+- Keep Google independent; defer verified email, password recovery, and provider linking.
 
 ### Add the Job Search placeholder
 

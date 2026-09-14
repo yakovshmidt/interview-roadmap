@@ -25,7 +25,7 @@ remote state, and component state handles only transient interface behavior.
 
 ```text
 /                                      Public Blueprint landing
-/login                                Login method selection
+/login                                Credential registration/login and social login options
 /roadmap                              Granted-track preparation-path overview
 /roadmap/:trackKey                    Granted track roadmap
 /learn/:trackKey/topics/:topicKey    Protected topic reader
@@ -53,6 +53,11 @@ frontend/src
 ```
 
 Do not add a new abstraction or state store until a concrete second consumer requires it.
+
+The login page keeps local sign-in and registration in one focused card. Google is the only active
+social provider; GitHub, Apple, and LinkedIn remain disabled and explicitly labeled `Coming soon`.
+Passwords are submitted only to the same-origin backend and are never stored in browser state after
+navigation.
 
 ## Query keys
 

@@ -4,10 +4,13 @@ import com.interviewroadmap.identity.security.ActiveAccountAuthorizationManager;
 import com.interviewroadmap.identity.security.AdministratorAuthorizationManager;
 import com.interviewroadmap.identity.security.GoogleLoginHandler;
 import com.interviewroadmap.identity.security.GoogleOidcUserService;
+import com.interviewroadmap.identity.security.LocalCredentialAuthenticationProvider;
+import com.interviewroadmap.identity.security.LocalLoginHandler;
 import com.interviewroadmap.identity.security.RememberMePreferenceFilter;
 import com.interviewroadmap.identity.security.RememberMeSessionManager;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
+import com.interviewroadmap.identity.service.LocalCredentialService;
 import java.net.URI;
 import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
@@ -18,6 +21,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -36,6 +41,8 @@ class OAuthSecurityConfiguration {
       AdministratorAuthorizationManager administratorAuthorizationManager,
       LogoutSuccessHandler logoutSuccessHandler,
       RememberMePreferenceFilter rememberMePreferenceFilter,
+      LocalCredentialAuthenticationProvider localCredentialAuthenticationProvider,
+      LocalLoginHandler localLoginHandler,
       ObjectProvider<GoogleOidcUserService> oidcUserServiceProvider,
       ObjectProvider<GoogleLoginHandler> loginHandlerProvider)
       throws Exception {
@@ -53,7 +60,11 @@ class OAuthSecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/session", "/api/v1/auth/csrf")
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/logout")
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/logout",
+                    "/api/v1/auth/registrations")
                 .permitAll()
                 .requestMatchers("/oauth2/**", "/login/**")
                 .permitAll()
@@ -71,6 +82,14 @@ class OAuthSecurityConfiguration {
                 PathPatternRequestMatcher.pathPattern("/api/**")));
     http.addFilterBefore(
         rememberMePreferenceFilter, OAuth2AuthorizationRequestRedirectFilter.class);
+    http.authenticationProvider(localCredentialAuthenticationProvider);
+    http.formLogin(
+        form ->
+            form.loginProcessingUrl("/api/v1/auth/login")
+                .usernameParameter("identifier")
+                .successHandler(localLoginHandler)
+                .failureHandler(localLoginHandler)
+                .permitAll());
     http.logout(
         logout ->
             logout
@@ -107,6 +126,22 @@ class OAuthSecurityConfiguration {
   @Bean
   LogoutSuccessHandler logoutSuccessHandler() {
     return new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT);
+  }
+
+  @Bean
+  PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder(12);
+  }
+
+  @Bean
+  LocalCredentialAuthenticationProvider localCredentialAuthenticationProvider(
+      LocalCredentialService localCredentialService) {
+    return new LocalCredentialAuthenticationProvider(localCredentialService);
+  }
+
+  @Bean
+  LocalLoginHandler localLoginHandler(RememberMeSessionManager rememberMeSessionManager) {
+    return new LocalLoginHandler(rememberMeSessionManager);
   }
 
   @Bean

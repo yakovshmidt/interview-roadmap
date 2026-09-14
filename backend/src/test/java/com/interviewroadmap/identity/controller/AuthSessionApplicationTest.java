@@ -99,11 +99,14 @@ class AuthSessionApplicationTest {
   }
 
   @Test
-  void rejectsAnonymousCsrfBootstrapWithoutCreatingASession() throws Exception {
-    mockMvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isUnauthorized());
+  void returnsAnonymousCsrfTokenAndCreatesOnlyThePreAuthenticationSession() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/auth/csrf"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.token").isNotEmpty());
 
     assertThat(jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class))
-        .isZero();
+        .isOne();
   }
 
   @Test

@@ -12,7 +12,7 @@ Redis, Kafka, microservices, Kubernetes, subscription billing, and scheduled rel
 
 ```text
 com.interviewroadmap
-├── identity/                  Google login, users, roles, track grants, admin audit
+├── identity/                  Google/local login, users, roles, track grants, admin audit
 ├── catalog/                   tracks, topics, current resource bundles
 ├── progress/                  learner checkpoint completion
 ├── roadmap/                   per-user track DAG configuration
@@ -68,7 +68,7 @@ assignment, or scheduled-availability persistence.
 
 ## Authentication and authorization
 
-The application uses Google OpenID Connect through Spring Security:
+The application uses Google OpenID Connect and local credentials through Spring Security:
 
 - Google tokens remain server-side.
 - The browser receives an opaque `HttpOnly`, `Secure`, `SameSite=Lax` session cookie.
@@ -77,6 +77,10 @@ The application uses Google OpenID Connect through Spring Security:
 - Local Vite and production Caddy proxy OAuth and API paths through one browser origin.
 - Initial administrators come from an environment allowlist; no administrator password is stored
   in source code.
+- Local passwords are BCrypt-hashed with work factor 12. Passwords and hashes never enter session
+  principals, API responses, or logs.
+- Local emails are normalized but not ownership-verified, so they cannot bootstrap administrators
+  or auto-link an existing Google identity.
 
 Account status, role, and track access remain separate:
 

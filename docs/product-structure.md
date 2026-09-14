@@ -3,8 +3,9 @@
 ## Product decision
 
 Blueprint combines a public career-community landing with a private interview-preparation
-roadmap. Google login creates an account; it does not represent community acceptance or learning
-access. A learner sees `Preparation Track` after an administrator grants at least one track.
+roadmap. Google or local credential registration creates an account; it does not represent
+community acceptance or learning access. A learner sees `Preparation Track` after an administrator
+grants at least one track.
 
 This keeps the simplicity of Interviews.school without copying its single flat curriculum.
 
@@ -16,7 +17,10 @@ Public Blueprint landing
 ├── Community groups and FAQ
 ├── Join the Community (external Google Form)
 └── Login
-    └── Google
+    ├── Username or email + password
+    ├── Create account
+    ├── Google
+    └── GitHub, Apple, LinkedIn (coming soon)
 
 Preparation Track (visible with at least one track grant)
 ├── Granted-track overview
@@ -215,7 +219,8 @@ graph can be replaced independently. Edges do not create prerequisites or automa
 
 ## Access rules
 
-1. Google login creates an active basic account without curriculum access.
+1. Google or local credential registration creates an active basic account without curriculum
+   access.
 2. An active track grant exposes every active topic plus disabled coming-soon metadata in that track.
 3. Topic content is not separately assigned, scheduled, or versioned.
 4. A content update becomes current for every learner with the track.

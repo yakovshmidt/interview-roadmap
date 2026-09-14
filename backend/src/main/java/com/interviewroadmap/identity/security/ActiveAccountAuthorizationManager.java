@@ -23,10 +23,10 @@ public final class ActiveAccountAuthorizationManager
       RequestAuthorizationContext context) {
     Authentication authentication = authenticationSupplier.get();
     if (authentication == null
-        || !(authentication.getPrincipal() instanceof ProvisionedOidcUser oidcUser)) {
+        || !(authentication.getPrincipal() instanceof RoadmapUserPrincipal principal)) {
       return new AuthorizationDecision(false);
     }
     return new AuthorizationDecision(
-        accountAccessService.isActive(oidcUser.authenticatedUser().id()));
+        accountAccessService.isActive(principal.authenticatedUser().id()));
   }
 }

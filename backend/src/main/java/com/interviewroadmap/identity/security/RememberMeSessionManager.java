@@ -21,7 +21,7 @@ public final class RememberMeSessionManager {
     this.rememberedSessionSeconds = Math.toIntExact(rememberedSessionDuration.toSeconds());
   }
 
-  void capturePreference(HttpServletRequest request) {
+  public void capturePreference(HttpServletRequest request) {
     HttpSession session = request.getSession();
     if (Boolean.parseBoolean(request.getParameter(REMEMBER_ME_PARAMETER))) {
       session.setAttribute(REMEMBER_ME_SESSION_ATTRIBUTE, Boolean.TRUE);
