@@ -2,6 +2,7 @@ package com.interviewroadmap.progress.controller;
 
 import com.interviewroadmap.progress.model.ProgressSummary;
 import com.interviewroadmap.progress.model.response.ProgressSummaryResponse;
+import com.interviewroadmap.progress.model.response.TopicProgressSummaryResponse;
 import com.interviewroadmap.progress.model.response.TrackProgressResponse;
 import com.interviewroadmap.progress.service.LearnerProgressSummaryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,7 +43,15 @@ public class LearnerProgressSummaryController {
             .map(
                 track ->
                     new TrackProgressResponse(
-                        track.trackKey(), track.completedTopics(), track.totalTopics()))
+                        track.trackKey(),
+                        track.completedTopics(),
+                        track.totalTopics(),
+                        track.topics().stream()
+                            .map(
+                                topic ->
+                                    new TopicProgressSummaryResponse(
+                                        topic.topicKey(), topic.state()))
+                            .toList()))
             .toList());
   }
 }

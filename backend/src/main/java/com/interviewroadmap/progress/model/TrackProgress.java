@@ -1,3 +1,11 @@
 package com.interviewroadmap.progress.model;
 
-public record TrackProgress(String trackKey, int completedTopics, int totalTopics) {}
+import java.util.List;
+
+public record TrackProgress(
+    String trackKey, int completedTopics, int totalTopics, List<TopicProgressSummary> topics) {
+
+  public TrackProgress {
+    topics = List.copyOf(topics);
+  }
+}

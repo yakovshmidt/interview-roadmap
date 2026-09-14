@@ -48,6 +48,7 @@ public class LearnerProgressCatalogService {
                         topic ->
                             new AccessibleTopicContent(
                                 topic.id(),
+                                topic.key(),
                                 topicContentService.getContent(topic.contentReference())),
                         Collectors.toList())));
 

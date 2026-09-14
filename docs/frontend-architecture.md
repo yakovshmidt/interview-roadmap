@@ -100,7 +100,10 @@ duplicate, self-edge, and cycle validation.
 
 The overview renders an accessible overall progress bar from the protected progress-summary API.
 It counts completed published material topics across accessible tracks and excludes sections and
-coming-soon topics. A progress failure has an inline retry and does not block track navigation.
+coming-soon topics. Each track card renders the same server-owned counts and state. The primary
+continuation link prefers an in-progress topic, then the first not-started topic in personalized
+path and curriculum order. A progress failure has an inline retry and does not block track
+navigation.
 
 ## Track roadmap
 

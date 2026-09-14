@@ -195,27 +195,34 @@ function cacheTopicProgress(
   );
 }
 
-function progressSummary(
-  tracks: readonly {
-    readonly trackKey: string;
-    readonly completedTopics: number;
-    readonly totalTopics: number;
-  }[] = [],
-) {
+type TestTrackProgress = {
+  readonly trackKey: string;
+  readonly completedTopics: number;
+  readonly totalTopics: number;
+  readonly topics?: readonly {
+    readonly topicKey: string;
+    readonly state: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+  }[];
+};
+
+function progressSummary(tracks: readonly TestTrackProgress[] = []) {
+  const normalizedTracks = tracks.map((track) => ({
+    ...track,
+    topics:
+      track.topics ??
+      Array.from({ length: track.totalTopics }, (_, index) => ({
+        topicKey: `${track.trackKey}-topic-${String(index + 1)}`,
+        state: index < track.completedTopics ? ('COMPLETED' as const) : ('NOT_STARTED' as const),
+      })),
+  }));
   return {
-    completedTopics: tracks.reduce((total, track) => total + track.completedTopics, 0),
-    totalTopics: tracks.reduce((total, track) => total + track.totalTopics, 0),
-    tracks,
+    completedTopics: normalizedTracks.reduce((total, track) => total + track.completedTopics, 0),
+    totalTopics: normalizedTracks.reduce((total, track) => total + track.totalTopics, 0),
+    tracks: normalizedTracks,
   };
 }
 
-function cacheProgressSummary(
-  tracks: readonly {
-    readonly trackKey: string;
-    readonly completedTopics: number;
-    readonly totalTopics: number;
-  }[],
-) {
+function cacheProgressSummary(tracks: readonly TestTrackProgress[]) {
   queryClient.setQueryData(['progress-summary', activeSession.userId], progressSummary(tracks));
 }
 
@@ -1035,6 +1042,106 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('This track is not available to your account.')).toBeVisible();
   });
 
+  it('continues an in-progress topic before the first not-started topic', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    cacheRoadmapGraph();
+    cacheProgressSummary([
+      {
+        trackKey: 'algorithms',
+        completedTopics: 1,
+        totalTopics: 3,
+        topics: [
+          { topicKey: 'leetcode-problem-solving', state: 'NOT_STARTED' },
+          { topicKey: 'map', state: 'IN_PROGRESS' },
+          { topicKey: 'arrays-and-lists', state: 'COMPLETED' },
+        ],
+      },
+    ]);
+
+    renderRoute('/roadmap');
+
+    expect(
+      screen.getByRole('link', { name: /Continue learning Maps from API Algorithms/ }),
+    ).toHaveAttribute('href', '/learn/algorithms/topics/map');
+    const algorithms = screen.getByRole('link', { name: /^Algorithms / });
+    expect(within(algorithms).getByText('In progress')).toBeVisible();
+    expect(within(algorithms).getByText('33%')).toBeVisible();
+  });
+
+  it('labels a partially completed track as in progress', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    cacheRoadmapGraph();
+    cacheProgressSummary([
+      {
+        trackKey: 'algorithms',
+        completedTopics: 1,
+        totalTopics: 2,
+        topics: [
+          { topicKey: 'arrays-and-lists', state: 'COMPLETED' },
+          { topicKey: 'map', state: 'NOT_STARTED' },
+        ],
+      },
+    ]);
+
+    renderRoute('/roadmap');
+
+    const algorithms = screen.getByRole('link', { name: /^Algorithms / });
+    expect(within(algorithms).getByText('In progress')).toBeVisible();
+    expect(within(algorithms).getByText('50%')).toBeVisible();
+  });
+
+  it('treats a topic missing from a stale progress snapshot as not started', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    cacheRoadmapGraph();
+    cacheProgressSummary([
+      {
+        trackKey: 'algorithms',
+        completedTopics: 1,
+        totalTopics: 1,
+        topics: [{ topicKey: 'arrays-and-lists', state: 'COMPLETED' }],
+      },
+    ]);
+
+    renderRoute('/roadmap');
+
+    expect(
+      screen.getByRole('link', {
+        name: /Continue learning How to Solve LeetCode Problems Effectively Algorithms/,
+      }),
+    ).toHaveAttribute('href', '/learn/algorithms/topics/leetcode-problem-solving');
+    expect(screen.queryByText('All available topics are complete.')).not.toBeInTheDocument();
+  });
+
+  it('shows completion instead of a continuation when every active topic is complete', () => {
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(['tracks', 'mine', activeSession.userId], publicTracks.tracks);
+    cacheRoadmapGraph();
+    cacheProgressSummary([
+      {
+        trackKey: 'algorithms',
+        completedTopics: 3,
+        totalTopics: 3,
+        topics: [
+          { topicKey: 'leetcode-problem-solving', state: 'COMPLETED' },
+          { topicKey: 'map', state: 'COMPLETED' },
+          { topicKey: 'arrays-and-lists', state: 'COMPLETED' },
+        ],
+      },
+    ]);
+
+    renderRoute('/roadmap');
+
+    expect(screen.getByText('All available topics are complete.')).toBeVisible();
+    expect(screen.queryByText('Continue learning')).not.toBeInTheDocument();
+  });
+
   it('shows granted tracks in the overview and opens one track at a time', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
@@ -1104,8 +1211,18 @@ describe('Interview Roadmap routes', () => {
     };
     cacheTopicProgress('arrays-and-lists', ['material-array-list'], ['material-array-list']);
     cacheProgressSummary([
-      { trackKey: 'algorithms', completedTopics: 1, totalTopics: 1 },
-      { trackKey: 'java-backend', completedTopics: 0, totalTopics: 1 },
+      {
+        trackKey: 'algorithms',
+        completedTopics: 1,
+        totalTopics: 1,
+        topics: [{ topicKey: 'arrays-and-lists', state: 'COMPLETED' }],
+      },
+      {
+        trackKey: 'java-backend',
+        completedTopics: 0,
+        totalTopics: 1,
+        topics: [{ topicKey: 'jvm-memory', state: 'NOT_STARTED' }],
+      },
     ]);
     const fetchMock = vi.fn((input: string) =>
       Promise.resolve(
@@ -1128,6 +1245,17 @@ describe('Interview Roadmap routes', () => {
     expect(overallProgress).toHaveAttribute('max', '2');
     expect(screen.getByText('50%')).toBeVisible();
     expect(screen.getByText('1 of 2 topics completed')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Continue learning JVM Memory Java Backend/ }),
+    ).toHaveAttribute('href', '/learn/java-backend/topics/jvm-memory');
+    expect(within(algorithmsLink).getByText('Completed')).toBeVisible();
+    expect(within(javaLink).getByText('Not started')).toBeVisible();
+    expect(
+      within(algorithmsLink).getByRole('progressbar', { name: 'Algorithms progress' }),
+    ).toHaveAttribute('value', '1');
+    expect(
+      within(javaLink).getByRole('progressbar', { name: 'Java Backend progress' }),
+    ).toHaveAttribute('value', '0');
     expect(screen.queryByText('Granted Arrays & Lists')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Your roadmap' })).toHaveFocus();
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/learn/tracks', {

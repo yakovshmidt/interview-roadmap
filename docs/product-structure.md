@@ -86,8 +86,9 @@ for, summarizes its professional groups and activities, answers common questions
 to the external application form. Login remains available in the header. `/roadmap` contains:
 
 1. Overall progress across granted tracks.
-2. A graph of granted tracks in the recommended path.
-3. A link from each graph node to that track's separate hierarchical roadmap.
+2. A direct continuation link to an in-progress topic, or the first incomplete topic in path order.
+3. A graph of granted tracks in the recommended path.
+4. Per-track progress and a link from each graph node to that track's hierarchical roadmap.
 
 A user without grants does not see the roadmap navigation. Direct access shows a clear empty state.
 The graph is advisory: it does not create prerequisites or automatic unlocking.

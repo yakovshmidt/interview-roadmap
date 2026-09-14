@@ -2,6 +2,7 @@ package com.interviewroadmap.progress.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -132,7 +133,26 @@ class LearnerTopicProgressApplicationTest {
         .andExpect(jsonPath("$.tracks.length()").value(1))
         .andExpect(jsonPath("$.tracks[0].trackKey").value("algorithms"))
         .andExpect(jsonPath("$.tracks[0].completedTopics").value(0))
-        .andExpect(jsonPath("$.tracks[0].totalTopics").value(14));
+        .andExpect(jsonPath("$.tracks[0].totalTopics").value(14))
+        .andExpect(jsonPath("$.tracks[0].topics.length()").value(14))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[?(@.topicKey == 'arrays-and-lists')].state")
+                .value(hasItem("NOT_STARTED")));
+
+    insertRemovedCheckpoint(learner.id());
+    getSummary(learner)
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.tracks[0].topics[?(@.topicKey == 'arrays-and-lists')].state")
+                .value(hasItem("NOT_STARTED")));
+
+    complete(learner, "material-array-list").andExpect(status().isNoContent());
+    getSummary(learner)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.completedTopics").value(0))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[?(@.topicKey == 'arrays-and-lists')].state")
+                .value(hasItem("IN_PROGRESS")));
 
     completeTopic(learner).andExpect(status().isNoContent());
 
@@ -140,7 +160,10 @@ class LearnerTopicProgressApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.completedTopics").value(1))
         .andExpect(jsonPath("$.totalTopics").value(14))
-        .andExpect(jsonPath("$.tracks[0].completedTopics").value(1));
+        .andExpect(jsonPath("$.tracks[0].completedTopics").value(1))
+        .andExpect(
+            jsonPath("$.tracks[0].topics[?(@.topicKey == 'arrays-and-lists')].state")
+                .value(hasItem("COMPLETED")));
   }
 
   @Test

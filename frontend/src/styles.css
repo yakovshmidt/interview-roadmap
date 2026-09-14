@@ -741,6 +741,66 @@ p {
   background: transparent;
 }
 
+.continue-learning {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 24px;
+  width: 100%;
+  margin-top: 24px;
+  padding: 20px 22px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+}
+
+.continue-learning:hover,
+.continue-learning:focus-visible {
+  box-shadow: 0 12px 30px rgb(35 70 135 / 10%);
+}
+
+.continue-learning:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.continue-learning-kicker {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.continue-learning strong {
+  grid-column: 1;
+  font-size: 1.08rem;
+}
+
+.continue-learning-track {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.continue-learning-action {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+
+.roadmap-complete-message {
+  margin: 22px 0 0;
+  color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
 .roadmap-progress {
   width: min(100%, 520px);
   margin: 28px auto 0;
@@ -963,6 +1023,42 @@ p {
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 650;
+}
+
+.track-card-progress {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.track-card-progress > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.track-card-progress progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  appearance: none;
+}
+
+.track-card-progress progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.track-card-progress progress::-webkit-progress-value,
+.track-card-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 .track-card-action {
@@ -2992,6 +3088,16 @@ body.dialog-open {
 
   .preparation-path {
     width: min(100% - 32px, 760px);
+  }
+
+  .continue-learning {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .continue-learning-action {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 6px;
   }
 
   .parallel-track-group ul {
