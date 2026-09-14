@@ -31,6 +31,7 @@ public class UserAdministrationService {
     return new UserSummary(
         user.persistedId(),
         user.email(),
+        user.emailVerified(),
         user.displayName(),
         user.status(),
         user.createdAt(),

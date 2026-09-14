@@ -9,7 +9,8 @@ All primary identifiers are UUIDs. All timestamps use PostgreSQL `timestamptz`. 
 app_user
   id
   version                     optimistic-lock version
-  email                       unique and normalized
+  email                       normalized; unique within its verification class
+  email_verified              provider-verified identity or unverified local contact address
   display_name
   avatar_url
   status                      ACTIVE | SUSPENDED
@@ -25,6 +26,13 @@ external_identity
   email_at_login
   unique(provider, issuer, subject)
 
+local_credential
+  user_id                     → app_user, primary key
+  username                    unique and normalized
+  password_hash               salted PBKDF2 only; never returned or logged
+  created_at
+  updated_at
+
 user_role
   user_id                     → app_user
   role                        USER | ADMIN
@@ -39,8 +47,9 @@ admin_audit_log
   created_at
 ```
 
-New Google accounts are immediately `ACTIVE`. `SUSPENDED` is reserved for an explicit future
-account-blocking action. Curriculum access is represented only by track grants.
+New Google and local accounts are immediately `ACTIVE`. `SUSPENDED` is reserved for an explicit
+future account-blocking action. Curriculum access is represented only by track grants. Local
+registration does not verify email ownership and therefore never bootstraps an administrator.
 
 ## Tracks and topics
 

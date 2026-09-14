@@ -24,6 +24,8 @@ management:
 
 server:
   forward-headers-strategy: framework
+  tomcat:
+    max-http-form-post-size: 16KB
   servlet:
     session:
       cookie:

@@ -1,6 +1,6 @@
 package com.interviewroadmap.roadmap.controller;
 
-import com.interviewroadmap.identity.security.ProvisionedOidcUser;
+import com.interviewroadmap.identity.security.RoadmapUserPrincipal;
 import com.interviewroadmap.roadmap.mapper.RoadmapResponseMapper;
 import com.interviewroadmap.roadmap.model.request.ReplaceRoadmapRequest;
 import com.interviewroadmap.roadmap.model.response.RoadmapResponse;
@@ -43,7 +43,7 @@ public class AdminRoadmapController {
     @ApiResponse(responseCode = "409", description = "User is not active")
   })
   public RoadmapResponse get(
-      @PathVariable UUID userId, @AuthenticationPrincipal ProvisionedOidcUser administrator) {
+      @PathVariable UUID userId, @AuthenticationPrincipal RoadmapUserPrincipal administrator) {
     return responseMapper.toResponse(roadmapService.get(userId));
   }
 
@@ -63,7 +63,7 @@ public class AdminRoadmapController {
   public RoadmapResponse replace(
       @PathVariable UUID userId,
       @RequestBody @Nullable ReplaceRoadmapRequest request,
-      @AuthenticationPrincipal ProvisionedOidcUser administrator) {
+      @AuthenticationPrincipal RoadmapUserPrincipal administrator) {
     return responseMapper.toResponse(
         roadmapService.replace(
             userId,

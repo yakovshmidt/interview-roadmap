@@ -370,9 +370,17 @@ a.auth-status:hover {
 }
 
 .login-page {
-  width: min(100% - 40px, 520px);
+  width: min(100% - 40px, 560px);
   margin: 0 auto;
   padding: 72px 0;
+}
+
+.login-card {
+  padding: clamp(28px, 6vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 18px 50px rgb(26 37 54 / 8%);
 }
 
 .login-page h1 {
@@ -388,25 +396,106 @@ a.auth-status:hover {
   line-height: 1.6;
 }
 
-.credentials-preview {
-  margin-top: 32px;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-}
-
-.credentials-preview h2 {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
-}
-
-.credentials-preview p,
-.google-login p,
 .account-page p {
   margin: 0;
   color: var(--muted);
   line-height: 1.6;
+}
+
+.credential-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.credential-form > label:not(.remember-me-option) {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.credential-form input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.credential-form input:not([type='checkbox']):focus-visible {
+  border-color: var(--accent);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.credential-form small,
+.social-login-note {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.login-submit {
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+.login-submit:hover:not(:disabled) {
+  background: #1948a8;
+}
+
+.login-submit:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.login-error {
+  margin: 0;
+  color: #a8291f;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.login-notice {
+  margin: 0;
+  color: var(--success);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.login-mode-switch {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.login-mode-switch button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .login-divider {
@@ -425,31 +514,40 @@ a.auth-status:hover {
   content: '';
 }
 
-.google-login {
-  display: grid;
-  justify-items: start;
+.social-login-options {
+  display: flex;
+  justify-content: center;
   gap: 12px;
 }
 
-.google-login-button {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 15px 8px 8px;
+.social-login-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #ffffff;
-  color: var(--ink);
+  color: var(--muted);
   cursor: pointer;
   font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.social-login-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .remember-me-option {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   gap: 9px;
   color: var(--muted);
@@ -464,23 +562,40 @@ a.auth-status:hover {
   accent-color: var(--accent);
 }
 
-.google-login-button:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.social-login-button-google {
+  color: #4285f4;
 }
 
-.google-mark {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
+.social-login-button-google:hover,
+.social-login-button-google:focus-visible {
+  border-color: #d93f31;
+  background: #d93f31;
+  color: #ffffff;
+  outline: 3px solid rgb(217 63 49 / 20%);
+}
+
+.social-login-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.social-login-note {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+.email-status {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 2px 7px;
   border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #ffffff;
-  color: #4285f4;
-  font-family: Arial, sans-serif;
-  font-size: 1rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .account-page {

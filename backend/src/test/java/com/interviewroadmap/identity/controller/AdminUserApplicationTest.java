@@ -19,6 +19,7 @@ import com.interviewroadmap.identity.model.entity.AuthenticatedUser;
 import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.GoogleLoginService;
+import com.interviewroadmap.identity.service.LocalCredentialService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -53,15 +54,18 @@ class AdminUserApplicationTest {
   static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.6-alpine");
 
   private final GoogleLoginService googleLoginService;
+  private final LocalCredentialService localCredentialService;
   private final JdbcTemplate jdbcTemplate;
   private final MockMvc mockMvc;
 
   @Autowired
   AdminUserApplicationTest(
       GoogleLoginService googleLoginService,
+      LocalCredentialService localCredentialService,
       JdbcTemplate jdbcTemplate,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
+    this.localCredentialService = localCredentialService;
     this.jdbcTemplate = jdbcTemplate;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
@@ -72,6 +76,8 @@ class AdminUserApplicationTest {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = activeLearner("list");
     AuthenticatedUser otherAdministrator = activeLearner("other-admin");
+    localCredentialService.register(
+        "local-list-user", "local-list@example.com", "local-list-password");
     jdbcTemplate.update(
         "insert into user_role (user_id, role) values (?, 'ADMIN')", otherAdministrator.id());
 
@@ -82,6 +88,9 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.users[*].userId", hasItem(learner.id().toString())))
         .andExpect(jsonPath("$.users[*].email", hasItem("list@example.com")))
         .andExpect(jsonPath("$.users[*].status", hasItem("ACTIVE")))
+        .andExpect(jsonPath("$.users[?(@.email == 'list@example.com')].emailVerified").value(true))
+        .andExpect(
+            jsonPath("$.users[?(@.email == 'local-list@example.com')].emailVerified").value(false))
         .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')]").isEmpty())
         .andExpect(
             jsonPath("$.users[?(@.email == 'other-admin@example.com')].administrator").value(true))
@@ -302,8 +311,13 @@ class AdminUserApplicationTest {
             jsonPath("$.components.schemas.GrantTrackRequest.properties.trackKey.pattern")
                 .value("^[a-z0-9]+(?:-[a-z0-9]+)*$"))
         .andExpect(jsonPath("$.components.schemas.UsersResponse").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.security[0].csrfToken").isArray())
         .andExpect(
             jsonPath("$.components.schemas.UserResponse.properties.administrator.type")
+                .value("boolean"))
+        .andExpect(
+            jsonPath("$.components.schemas.UserResponse.properties.emailVerified.type")
                 .value("boolean"))
         .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
   }

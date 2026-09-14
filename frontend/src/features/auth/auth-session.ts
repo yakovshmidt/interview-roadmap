@@ -93,12 +93,59 @@ function parseCsrfToken(value: unknown): CsrfToken {
   return { token: csrfToken.token, headerName: csrfToken.headerName };
 }
 
-async function fetchSession(): Promise<AuthSession> {
+export async function fetchSession(): Promise<AuthSession> {
   const response = await fetch('/api/v1/auth/session', { credentials: 'same-origin' });
   if (!response.ok) {
     throw new Error(`Session request failed with ${String(response.status)}`);
   }
   return parseAuthSession(await response.json());
+}
+
+export type CredentialRegistration = {
+  readonly username: string;
+  readonly email: string;
+  readonly password: string;
+};
+
+export async function signInWithCredentials(
+  identifier: string,
+  password: string,
+  rememberMe: boolean,
+): Promise<AuthSession> {
+  const csrfToken = await fetchCsrfToken();
+  const body = new URLSearchParams({ identifier, password });
+  if (rememberMe) {
+    body.set('remember-me', 'true');
+  }
+  const response = await fetch('/api/v1/auth/login', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      [csrfToken.headerName]: csrfToken.token,
+    },
+    body,
+  });
+  if (!response.ok) {
+    throw new AuthApiError(response.status, 'Sign in');
+  }
+  return fetchSession();
+}
+
+export async function registerWithCredentials(registration: CredentialRegistration): Promise<void> {
+  const csrfToken = await fetchCsrfToken();
+  const response = await fetch('/api/v1/auth/registrations', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      [csrfToken.headerName]: csrfToken.token,
+    },
+    body: JSON.stringify(registration),
+  });
+  if (!response.ok) {
+    throw new AuthApiError(response.status, 'Registration');
+  }
 }
 
 export async function fetchCsrfToken(): Promise<CsrfToken> {

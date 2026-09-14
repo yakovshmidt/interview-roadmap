@@ -36,7 +36,7 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
     if (existingIdentity.isPresent()) {
       return recordExistingLogin(existingIdentity.get(), identity, authenticatedAt);
     }
-    if (userRepository.existsByEmail(identity.email())) {
+    if (userRepository.existsByEmailAndEmailVerified(identity.email(), true)) {
       throw new GoogleEmailAlreadyRegisteredException();
     }
     if (userRegistrationService.isAdministratorEmail(identity.email())) {
@@ -53,7 +53,7 @@ public class GoogleLoginServiceImpl implements GoogleLoginService {
             .orElseThrow(() -> new IllegalStateException("External identity has no user"));
     if (user.recordLoginProfile(identity.displayName(), identity.avatarUrl(), authenticatedAt)) {
       if (user.email().equals(identity.email())
-          || !userRepository.existsByEmail(identity.email())) {
+          || !userRepository.existsByEmailAndEmailVerified(identity.email(), true)) {
         user.setEmail(identity.email());
       }
       externalIdentity.recordLogin(identity.email());

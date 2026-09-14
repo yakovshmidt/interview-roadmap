@@ -5,7 +5,7 @@ Community landing and private learning platform for curated interview-preparatio
 ## Initial scope
 
 - Algorithms track with manually curated learning materials and exercises
-- Google sign-in with administrator-managed track access
+- Google or local credential sign-in with administrator-managed track access
 - User progress through articles, tasks, and quizzes
 - Placeholder tracks for Java Backend, System Design, Behavioral Interviews,
   CV, and Object-Oriented Design

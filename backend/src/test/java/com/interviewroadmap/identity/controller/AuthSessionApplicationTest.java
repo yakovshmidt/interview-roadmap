@@ -99,11 +99,17 @@ class AuthSessionApplicationTest {
   }
 
   @Test
-  void rejectsAnonymousCsrfBootstrapWithoutCreatingASession() throws Exception {
-    mockMvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isUnauthorized());
+  void returnsAnonymousCsrfTokenWithoutCreatingAServerSession() throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(get("/api/v1/auth/csrf"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").isNotEmpty())
+            .andReturn();
 
     assertThat(jdbcTemplate.queryForObject("select count(*) from spring_session", Integer.class))
         .isZero();
+    assertThat(result.getResponse().getCookie("XSRF-TOKEN")).isNotNull();
   }
 
   @Test
@@ -153,12 +159,14 @@ class AuthSessionApplicationTest {
             .andExpect(jsonPath("$.parameterName").isNotEmpty())
             .andReturn();
     JsonNode csrf = objectMapper.readTree(csrfResult.getResponse().getContentAsByteArray());
+    Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+    assertThat(csrfCookie).isNotNull();
 
     MvcResult logoutResult =
         mockMvc
             .perform(
                 post("/api/v1/auth/logout")
-                    .cookie(sessionCookie)
+                    .cookie(sessionCookie, csrfCookie)
                     .header(csrf.get("headerName").asText(), csrf.get("token").asText()))
             .andExpect(status().isNoContent())
             .andReturn();

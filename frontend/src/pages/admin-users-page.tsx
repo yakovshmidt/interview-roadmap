@@ -159,6 +159,9 @@ function UsersSection() {
                   {user.displayName}
                 </h3>
                 <a href={`mailto:${user.email}`}>{user.email}</a>
+                {!user.emailVerified ? (
+                  <span className="email-status">Unverified email</span>
+                ) : null}
                 <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
               </div>
               {user.status === 'SUSPENDED' ? (

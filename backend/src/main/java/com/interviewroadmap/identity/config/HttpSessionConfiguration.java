@@ -1,5 +1,6 @@
 package com.interviewroadmap.identity.config;
 
+import com.interviewroadmap.identity.security.AuthenticationRequestGuardFilter;
 import com.interviewroadmap.identity.security.RememberMePreferenceFilter;
 import com.interviewroadmap.identity.security.RememberMeSessionManager;
 import java.net.URI;
@@ -33,6 +34,15 @@ class HttpSessionConfiguration {
       RememberMePreferenceFilter rememberMePreferenceFilter) {
     FilterRegistrationBean<RememberMePreferenceFilter> registration =
         new FilterRegistrationBean<>(rememberMePreferenceFilter);
+    registration.setEnabled(false);
+    return registration;
+  }
+
+  @Bean
+  FilterRegistrationBean<AuthenticationRequestGuardFilter> authenticationGuardFilterRegistration(
+      AuthenticationRequestGuardFilter authenticationRequestGuardFilter) {
+    FilterRegistrationBean<AuthenticationRequestGuardFilter> registration =
+        new FilterRegistrationBean<>(authenticationRequestGuardFilter);
     registration.setEnabled(false);
     return registration;
   }

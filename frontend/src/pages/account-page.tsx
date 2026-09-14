@@ -32,9 +32,9 @@ export function AccountPage() {
         <p className="article-kicker">Blueprint</p>
         <h1>Account</h1>
         <section aria-labelledby="sign-in-method-title">
-          <h2 id="sign-in-method-title">Sign-in</h2>
-          <p>Google</p>
-          <p className="account-note">Email and password support is coming soon.</p>
+          <h2 id="sign-in-method-title">Security</h2>
+          <p>Your sign-in session is active.</p>
+          <p className="account-note">Password management will be added separately.</p>
         </section>
       </main>
     </>

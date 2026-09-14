@@ -10,6 +10,8 @@ track grants, track availability, and topic availability.
 ```text
 GET  /api/v1/auth/session
 GET  /api/v1/auth/csrf
+POST /api/v1/auth/registrations
+POST /api/v1/auth/login
 POST /api/v1/auth/logout
 
 GET  /oauth2/authorization/google
@@ -91,6 +93,29 @@ timeout. Without that explicit choice, the cookie remains browser-scoped and the
 default 30-minute idle timeout. The choice is carried through the OAuth redirect without exposing
 authentication data to frontend storage. The callback validates the provider response and requires
 a verified email. Repeated login reuses the same external identity.
+
+## Local credential signup
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Web as React
+    participant API as Spring Boot
+    participant DB as PostgreSQL
+    User->>Web: Enter username, email, and matching password
+    Web->>API: GET /auth/csrf
+    Web->>API: POST /auth/registrations + CSRF
+    API->>DB: Create ACTIVE user, salted PBKDF2 credential, and USER role
+    Web->>API: POST /auth/login + CSRF
+    API-->>Web: Set opaque server-side session cookie
+```
+
+Usernames and emails are normalized for lookup. Login accepts either value and returns one generic
+`401` for an unknown account or incorrect password. A local email is not ownership-verified and
+cannot bootstrap an administrator, reserve a verified Google email, or attach itself to an existing
+Google account. Pre-authentication CSRF uses a same-origin cookie rather than a server-side session.
+Small-instance global and per-client limits protect CSRF bootstrap, login, and registration;
+password reset, provider linking, CAPTCHA, and email verification are separate future flows.
 
 ## Administrator track grant
 

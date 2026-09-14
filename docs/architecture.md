@@ -2,15 +2,18 @@
 
 ## Purpose
 
-Blueprint is a public career-community site with a private Interview Roadmap. Google login creates
-an account, while an administrator grants access to complete interview-preparation tracks.
+Blueprint is a public career-community site with a private Interview Roadmap. Google or local
+credentials create an account, while an administrator grants access to complete
+interview-preparation tracks.
 
 The current access model is defined by
 [ADR 0008](decisions/0008-use-track-grants-as-learner-entitlement.md), which supersedes part of
 [ADR 0007](decisions/0007-simplify-track-topic-access.md). Topic checkpoint persistence is defined
 by [ADR 0009](decisions/0009-persist-topic-checkpoint-progress.md), which supersedes the temporary
 local-progress part of [ADR 0001](decisions/0001-frontend-only-algorithms-prototype.md). Classpath
-curriculum storage is defined by [ADR 0002](decisions/0002-resource-backed-curriculum.md).
+curriculum storage is defined by [ADR 0002](decisions/0002-resource-backed-curriculum.md). Local
+credential authentication is defined by
+[ADR 0010](decisions/0010-add-local-credentials-alongside-google.md).
 
 Detailed documents:
 
@@ -100,7 +103,7 @@ metadata inside that track; the
 
 ```mermaid
 flowchart TD
-    Login[Google sign-in] --> Account[Active basic account]
+    Login[Google or credential sign-in] --> Account[Active basic account]
     Account --> Grant[Administrator grants Algorithms]
     Grant --> Home[Granted tracks on learner home]
     Home --> Topic[Open an active topic]
@@ -109,7 +112,8 @@ flowchart TD
 
 ## Security boundary
 
-- Google tokens stay server-side; the browser receives an opaque session cookie.
+- Google tokens and credential hashes stay server-side; the browser receives an opaque session
+  cookie.
 - State-changing requests require CSRF protection.
 - Every protected catalogue request requires either an active grant for the requested track or the
   `ADMIN` role, and verifies that the requested topic belongs to that track.
@@ -133,5 +137,7 @@ flowchart TD
 10. Pull requests only; no direct push to `main`.
 11. Google accounts are active by default; track grants are the learner curriculum entitlement.
 12. Administrators may preview every active track without grants.
+13. Google OIDC and local credentials create the same server-side session; unverified local emails
+    never bootstrap administrators or auto-link providers.
 
 Reversing these decisions requires a short ADR and a dedicated pull request.

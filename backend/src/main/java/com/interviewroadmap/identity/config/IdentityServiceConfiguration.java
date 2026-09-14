@@ -4,11 +4,14 @@ import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.identity.repository.AdminAuditLogRepository;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
+import com.interviewroadmap.identity.repository.LocalCredentialRepository;
 import com.interviewroadmap.identity.repository.TrackGrantRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
+import com.interviewroadmap.identity.security.PasswordOperationLimiter;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
+import com.interviewroadmap.identity.service.LocalCredentialService;
 import com.interviewroadmap.identity.service.RoadmapIdentityService;
 import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.identity.service.UserAdministrationService;
@@ -22,6 +25,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 class IdentityServiceConfiguration {
@@ -102,5 +106,24 @@ class IdentityServiceConfiguration {
       ExternalIdentityRepository identityRepository,
       UserRegistrationService userRegistrationService) {
     return new GoogleLoginServiceImpl(userRepository, identityRepository, userRegistrationService);
+  }
+
+  @Bean
+  LocalCredentialService localCredentialService(
+      AppUserRepository userRepository,
+      LocalCredentialRepository credentialRepository,
+      UserRoleRepository roleRepository,
+      PasswordEncoder passwordEncoder,
+      PasswordOperationLimiter passwordOperationLimiter,
+      ApplicationEventPublisher eventPublisher,
+      Clock applicationClock) {
+    return new LocalCredentialService(
+        userRepository,
+        credentialRepository,
+        roleRepository,
+        passwordEncoder,
+        passwordOperationLimiter,
+        eventPublisher,
+        applicationClock);
   }
 }
