@@ -98,12 +98,12 @@ paths:
   /api/v1/admin/users:
     get:
       operationId: listUsers
-      summary: List registered users except the current administrator
+      summary: List registered users and administrators
       security:
         - sessionCookie: []
       responses:
         '200':
-          description: Registered users excluding the authenticated administrator, ordered by registration time
+          description: Registered users and administrators, ordered by registration time
           content:
             application/json:
               schema:
@@ -115,14 +115,14 @@ paths:
   /api/v1/admin/users/{userId}/track-grants:
     get:
       operationId: listTrackGrants
-      summary: List active tracks and grant state for an active user
+      summary: List active tracks and roadmap inclusion state
       security:
         - sessionCookie: []
       parameters:
         - $ref: '#/components/parameters/UserId'
       responses:
         '200':
-          description: Active tracks and grant state
+          description: Active tracks and learner grant or administrator roadmap inclusion state
           content:
             application/json:
               schema:
@@ -130,14 +130,14 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Active administrator session required
+          description: Active administrator session required; other administrators are protected
         '404':
           description: User not found
         '409':
           description: The user is not active
     post:
       operationId: grantTrack
-      summary: Grant a learning track to an active user
+      summary: Grant a learner track or include an administrator's personal track
       security:
         - sessionCookie: []
           csrfToken: []
@@ -151,13 +151,13 @@ paths:
               $ref: '#/components/schemas/GrantTrackRequest'
       responses:
         '204':
-          description: The track is granted, or the grant was already active
+          description: Learner access is granted or the track is included in the administrator's personal roadmap
         '400':
           description: The track key is invalid
         '401':
           description: No authenticated session
         '403':
-          description: Administrator access or a valid CSRF token is missing
+          description: Administrator access or a valid CSRF token is missing, or another administrator was targeted
         '404':
           description: User or active track not found
         '409':
@@ -165,7 +165,7 @@ paths:
   /api/v1/admin/users/{userId}/track-grants/{trackKey}:
     delete:
       operationId: revokeTrack
-      summary: Revoke a learning track from an active user
+      summary: Revoke a learner track or remove an administrator's personal track
       security:
         - sessionCookie: []
           csrfToken: []
@@ -174,13 +174,13 @@ paths:
         - $ref: '#/components/parameters/TrackKey'
       responses:
         '204':
-          description: The track is revoked, or was already absent
+          description: Learner access is revoked or the track is removed from the administrator's personal roadmap
         '400':
           description: The track key is invalid
         '401':
           description: No authenticated session
         '403':
-          description: Administrator access or a valid CSRF token is missing
+          description: Administrator access or a valid CSRF token is missing, or another administrator was targeted
         '404':
           description: User or active track not found
         '409':
@@ -203,7 +203,7 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Active administrator session required
+          description: Active administrator session required; administrators may edit only their own roadmap
         '404':
           description: User not found
         '409':
@@ -234,7 +234,7 @@ paths:
         '401':
           description: No authenticated session
         '403':
-          description: Administrator access or a valid CSRF token is missing
+          description: Administrator access or a valid CSRF token is missing, or another administrator was targeted
         '404':
           description: User not found
         '409':

@@ -15,6 +15,7 @@ add to the current product, not by a delivery commitment.
 - [x] Let administrators connect granted tracks into sequential and parallel roadmap branches.
 - [x] Let administrators freely arrange roadmap cards, draw arrows, and persist the canvas layout.
 - [x] Reject cycles and multi-track roadmaps without exactly one start and one end.
+- [x] Let administrators configure their own included tracks and roadmap graph.
 
 ## Next: finish the Algorithms learning experience
 
@@ -30,6 +31,7 @@ add to the current product, not by a delivery commitment.
 - [x] Add Google sign-in that creates an active basic account.
 - [x] Persist authenticated sessions in PostgreSQL.
 - [x] Expose session, logout, and CSRF endpoints.
+- [x] Validate local-registration password confirmation in both the browser and backend.
 - [ ] Before production, use a dedicated ADR and security review to evaluate short-lived JWT access tokens with rotating, hashed, and revocable refresh tokens; keep server-side sessions unless the alternative demonstrates a concrete benefit.
 - [x] Replace the initial approval flow with grant-only curriculum access.
 - [x] Decide to persist completed topic checkpoints on the server.

@@ -2078,6 +2078,37 @@ body.dialog-open {
   border-top: 1px solid var(--line);
 }
 
+.admin-account-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 24px 0 18px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-account-tabs button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+.admin-account-tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.admin-account-tabs button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .admin-users-section + .admin-users-section {
   margin-top: 64px;
 }

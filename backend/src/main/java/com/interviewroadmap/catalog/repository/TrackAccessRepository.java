@@ -7,5 +7,7 @@ public interface TrackAccessRepository {
 
   List<UUID> findAccessibleTrackIds(UUID userId);
 
+  List<UUID> findPersonalRoadmapExcludedTrackIds(UUID userId);
+
   boolean hasAccessToTrack(UUID userId, UUID trackId);
 }

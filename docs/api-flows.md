@@ -43,9 +43,10 @@ PUT /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{chec
 DELETE /api/v1/learn/tracks/{trackKey}/topics/{topicKey}/progress/checkpoints/{checkpointKey}
 ```
 
-`GET /api/v1/learn/tracks` returns active granted tracks, or every active track for an
-administrator. A response contains active topics and disabled `COMING_SOON` topic metadata in
-sibling `position` order; archived topics remain hidden.
+`GET /api/v1/learn/tracks` returns active granted tracks. For an administrator it returns every
+active track except tracks explicitly removed from that administrator's personal roadmap. A
+response contains active topics and disabled `COMING_SOON` topic metadata in sibling `position`
+order; archived topics remain hidden.
 
 `GET /api/v1/learn/progress` returns completed and total published-material counts overall and per
 accessible track. Each published material topic has equal weight. Sections, coming-soon and
@@ -136,7 +137,12 @@ sequenceDiagram
 ```
 
 A grant requires an active user, active administrator, and active track. Repeating an
-already-active grant is safe.
+already-active grant is safe. The user list includes learners and administrators in separate
+frontend tabs. For learners, these operations grant or revoke curriculum access. Administrators
+retain system-wide content access, so the same controls include or remove tracks only from that
+administrator's personal roadmap.
+An administrator can configure only their own administrator account; another administrator's
+personal track selection and graph return `403`.
 
 `GET /api/v1/admin/users/{userId}/roadmap` returns its directed edges, canvas node positions, and
 current version. `PUT /api/v1/admin/users/{userId}/roadmap` atomically replaces the edges and

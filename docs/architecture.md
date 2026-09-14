@@ -97,7 +97,8 @@ Topic            What ordered subject and current content appear inside a track?
 
 Login does not grant a track. A track grant exposes all active topics and disabled coming-soon topic
 metadata inside that track; the
-`ADMIN` role bypasses grants so the owner can preview the complete learner experience.
+`ADMIN` role bypasses grants so the owner can read every active track. An administrator may still
+remove a track from their personal roadmap without changing that authorization.
 
 ## Primary flow
 
@@ -136,7 +137,8 @@ flowchart TD
 9. Docker Compose on one VPS; Kubernetes is deferred.
 10. Pull requests only; no direct push to `main`.
 11. Google accounts are active by default; track grants are the learner curriculum entitlement.
-12. Administrators may preview every active track without grants.
+12. Administrators may access every active track without grants and independently choose which
+    tracks appear in their personal roadmap.
 13. Google OIDC and local credentials create the same server-side session; unverified local emails
     never bootstrap administrators or auto-link providers.
 

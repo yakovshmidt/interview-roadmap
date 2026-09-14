@@ -160,6 +160,7 @@ feat(identity): add local credential authentication
 - Sign in by username or email through the existing PostgreSQL-backed session.
 - Reuse `Remember me`, CSRF protection, and backend account-status checks.
 - Keep Google independent; defer verified email, password recovery, and provider linking.
+- Validate password confirmation in both the registration form and backend request boundary.
 
 ### Add the Job Search placeholder
 
@@ -192,6 +193,8 @@ feat(roadmap): configure per-user track graphs
   and backend validation.
 - Prevent duplicate, self-referencing, and cyclic draft connections before submission while keeping
   the backend authoritative.
+- List learners and administrators separately in the admin UI, and let administrators configure
+  their own included tracks and graph without weakening their system-wide material access.
 
 ## Later, only when needed
 

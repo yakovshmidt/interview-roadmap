@@ -45,11 +45,17 @@ public class AdminUserController {
   }
 
   @GetMapping("/{userId}/track-grants")
-  @Operation(operationId = "listTrackGrants", summary = "List active tracks and grant state")
+  @Operation(
+      operationId = "listTrackGrants",
+      summary = "List active tracks and roadmap inclusion state")
   @ApiResponses({
-    @ApiResponse(responseCode = "200", description = "Active tracks and grant state"),
+    @ApiResponse(
+        responseCode = "200",
+        description = "Active tracks and learner grant or administrator roadmap inclusion state"),
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
-    @ApiResponse(responseCode = "403", description = "Active administrator session required"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Active administrator session required; other administrators are protected"),
     @ApiResponse(responseCode = "404", description = "User not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
   })
@@ -60,13 +66,21 @@ public class AdminUserController {
   }
 
   @PostMapping("/{userId}/track-grants")
-  @Operation(operationId = "grantTrack", summary = "Grant a learning track to an active user")
+  @Operation(
+      operationId = "grantTrack",
+      summary = "Grant a learner track or include an administrator's personal track")
   @SecurityRequirement(name = "csrfToken")
   @ApiResponses({
-    @ApiResponse(responseCode = "204", description = "Track granted or already active"),
+    @ApiResponse(
+        responseCode = "204",
+        description =
+            "Learner access is granted or the track is included in the administrator's personal roadmap"),
     @ApiResponse(responseCode = "400", description = "Invalid track key"),
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
-    @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
+    @ApiResponse(
+        responseCode = "403",
+        description =
+            "Administrator access or CSRF token missing, or another administrator was targeted"),
     @ApiResponse(responseCode = "404", description = "User or active track not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
   })
@@ -79,13 +93,21 @@ public class AdminUserController {
   }
 
   @DeleteMapping("/{userId}/track-grants/{trackKey}")
-  @Operation(operationId = "revokeTrack", summary = "Revoke a learning track from an active user")
+  @Operation(
+      operationId = "revokeTrack",
+      summary = "Revoke a learner track or remove an administrator's personal track")
   @SecurityRequirement(name = "csrfToken")
   @ApiResponses({
-    @ApiResponse(responseCode = "204", description = "Track revoked or already absent"),
+    @ApiResponse(
+        responseCode = "204",
+        description =
+            "Learner access is revoked or the track is removed from the administrator's personal roadmap"),
     @ApiResponse(responseCode = "400", description = "Invalid track key"),
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
-    @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
+    @ApiResponse(
+        responseCode = "403",
+        description =
+            "Administrator access or CSRF token missing, or another administrator was targeted"),
     @ApiResponse(responseCode = "404", description = "User or active track not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
   })
@@ -98,18 +120,13 @@ public class AdminUserController {
   }
 
   @GetMapping
-  @Operation(
-      operationId = "listUsers",
-      summary = "List registered users except the current administrator")
+  @Operation(operationId = "listUsers", summary = "List registered users and administrators")
   @ApiResponses({
-    @ApiResponse(
-        responseCode = "200",
-        description = "Registered users excluding the authenticated administrator"),
+    @ApiResponse(responseCode = "200", description = "Registered users and administrators"),
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required")
   })
   public UsersResponse list(@AuthenticationPrincipal RoadmapUserPrincipal administrator) {
-    return responseMapper.toResponse(
-        administrationService.listExcluding(administrator.authenticatedUser().id()));
+    return responseMapper.toResponse(administrationService.list());
   }
 }

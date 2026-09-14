@@ -11,6 +11,7 @@ import com.interviewroadmap.catalog.repository.TrackAccessRepository;
 import com.interviewroadmap.catalog.repository.TrackEntityRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,7 +60,13 @@ public class LearnerTrackService {
 
   List<TrackEntity> findAccessibleTracks(UUID userId) {
     if (curriculumAccessRepository.hasAdministratorAccess(userId)) {
-      return trackRepository.findAllByAvailabilityOrderByPositionAsc(TrackAvailability.ACTIVE);
+      Set<UUID> excludedTrackIds =
+          Set.copyOf(trackAccessRepository.findPersonalRoadmapExcludedTrackIds(userId));
+      return trackRepository
+          .findAllByAvailabilityOrderByPositionAsc(TrackAvailability.ACTIVE)
+          .stream()
+          .filter(track -> !excludedTrackIds.contains(track.id()))
+          .toList();
     }
 
     List<UUID> trackIds = trackAccessRepository.findAccessibleTrackIds(userId);

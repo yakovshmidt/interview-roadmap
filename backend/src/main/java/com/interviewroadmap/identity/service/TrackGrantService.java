@@ -54,6 +54,7 @@ public class TrackGrantService {
     validateTrackKey(trackKey);
     AppUserEntity administrator = requireActiveAdministrator(administratorId);
     AppUserEntity user = requireActiveUser(userId);
+    requireAdministratorTargetOwnership(userId, administratorId);
 
     TrackReference track = trackLookupService.requireActive(trackKey);
     TrackGrantId grantId = new TrackGrantId(userId, track.id());
@@ -75,12 +76,21 @@ public class TrackGrantService {
   public List<TrackGrantOption> listOptions(UUID userId, UUID administratorId) {
     requireActiveAdministrator(administratorId);
     requireActiveUser(userId);
+    boolean targetIsAdministrator = roleRepository.existsByUserIdAndRole(userId, UserRole.ADMIN);
+    if (targetIsAdministrator && !userId.equals(administratorId)) {
+      throw new AdministratorAccessDeniedException();
+    }
     Set<UUID> grantedTrackIds = new HashSet<>(grantRepository.findAccessibleTrackIds(userId));
+    Set<UUID> excludedTrackIds =
+        Set.copyOf(grantRepository.findPersonalRoadmapExcludedTrackIds(userId));
     return trackLookupService.listActive().stream()
         .map(
             track ->
                 new TrackGrantOption(
-                    track.key(), track.title(), grantedTrackIds.contains(track.id())))
+                    track.key(),
+                    track.title(),
+                    grantedTrackIds.contains(track.id())
+                        || (targetIsAdministrator && !excludedTrackIds.contains(track.id()))))
         .toList();
   }
 
@@ -89,13 +99,22 @@ public class TrackGrantService {
     validateTrackKey(trackKey);
     AppUserEntity administrator = requireActiveAdministrator(administratorId);
     AppUserEntity user = requireActiveUser(userId);
+    requireAdministratorTargetOwnership(userId, administratorId);
     TrackReference track = trackLookupService.requireActive(trackKey);
+    if (roleRepository.existsByUserIdAndRole(userId, UserRole.ADMIN)) {
+      int changed =
+          grantRepository.excludeFromPersonalRoadmap(
+              userId, track.id(), administratorId, clock.instant());
+      if (changed > 0) {
+        auditLogRepository.save(AdminAuditLogEntity.trackRevoked(administrator, user, track.id()));
+      }
+      return;
+    }
     TrackGrantEntity grant =
         grantRepository.findById(new TrackGrantId(userId, track.id())).orElse(null);
     if (grant == null || grant.status() == TrackGrantStatus.REVOKED) {
       return;
     }
-
     grant.revoke(clock.instant());
     grantRepository.save(grant);
     auditLogRepository.save(AdminAuditLogEntity.trackRevoked(administrator, user, track.id()));
@@ -116,6 +135,13 @@ public class TrackGrantService {
       throw new UserTrackGrantConflictException(userId, user.status());
     }
     return user;
+  }
+
+  private void requireAdministratorTargetOwnership(UUID userId, UUID administratorId) {
+    if (!userId.equals(administratorId)
+        && roleRepository.existsByUserIdAndRole(userId, UserRole.ADMIN)) {
+      throw new AdministratorAccessDeniedException();
+    }
   }
 
   private static void validateTrackKey(@Nullable String trackKey) {

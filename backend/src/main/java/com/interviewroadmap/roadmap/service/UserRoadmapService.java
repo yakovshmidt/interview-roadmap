@@ -104,6 +104,12 @@ public class UserRoadmapService {
     return new RoadmapGraph(version, edges, nodes);
   }
 
+  @Transactional(readOnly = true)
+  public RoadmapGraph getForAdministration(UUID userId, UUID administratorId) {
+    identityService.requireRoadmapManagementAccess(userId, administratorId);
+    return get(userId);
+  }
+
   @Transactional
   public void initializeDefault(UUID userId) {
     roadmapRepository.saveAndFlush(UserRoadmapEntity.create(userId));
@@ -141,7 +147,7 @@ public class UserRoadmapService {
       @Nullable List<RoadmapEdgeRequest> requestedEdges,
       @Nullable List<RoadmapNodePositionRequest> requestedNodes,
       UUID administratorId) {
-    identityService.requireActiveAdministrator(administratorId);
+    identityService.requireRoadmapManagementAccess(userId, administratorId);
     List<TrackReference> accessibleTracks = accessibleTracks(userId);
     Map<String, TrackReference> trackByKey =
         accessibleTracks.stream()
@@ -190,7 +196,9 @@ public class UserRoadmapService {
     List<TrackReference> activeTracks = trackLookupService.listActive();
     RoadmapUserAccess access = identityService.requireActiveUserAccess(userId);
     if (access.administrator()) {
-      return activeTracks;
+      return activeTracks.stream()
+          .filter(track -> !access.revokedTrackIds().contains(track.id()))
+          .toList();
     }
     return activeTracks.stream()
         .filter(track -> access.grantedTrackIds().contains(track.id()))

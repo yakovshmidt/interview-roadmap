@@ -20,9 +20,14 @@ import com.interviewroadmap.identity.model.entity.GoogleIdentity;
 import com.interviewroadmap.identity.security.ProvisionedOidcUser;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.LocalCredentialService;
+import com.interviewroadmap.identity.service.TrackGrantService;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -55,6 +60,7 @@ class AdminUserApplicationTest {
 
   private final GoogleLoginService googleLoginService;
   private final LocalCredentialService localCredentialService;
+  private final TrackGrantService trackGrantService;
   private final JdbcTemplate jdbcTemplate;
   private final MockMvc mockMvc;
 
@@ -62,10 +68,12 @@ class AdminUserApplicationTest {
   AdminUserApplicationTest(
       GoogleLoginService googleLoginService,
       LocalCredentialService localCredentialService,
+      TrackGrantService trackGrantService,
       JdbcTemplate jdbcTemplate,
       WebApplicationContext applicationContext) {
     this.googleLoginService = googleLoginService;
     this.localCredentialService = localCredentialService;
+    this.trackGrantService = trackGrantService;
     this.jdbcTemplate = jdbcTemplate;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
@@ -91,7 +99,7 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.users[?(@.email == 'list@example.com')].emailVerified").value(true))
         .andExpect(
             jsonPath("$.users[?(@.email == 'local-list@example.com')].emailVerified").value(false))
-        .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')]").isEmpty())
+        .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')].administrator").value(true))
         .andExpect(
             jsonPath("$.users[?(@.email == 'other-admin@example.com')].administrator").value(true))
         .andExpect(
@@ -197,6 +205,79 @@ class AdminUserApplicationTest {
     assertThat(trackGrantStatus(learner.id(), "algorithms")).isEqualTo("ACTIVE");
     assertThat(trackAuditCount("TRACK_GRANTED", administrator.id(), learner.id(), "algorithms"))
         .isEqualTo(2);
+  }
+
+  @Test
+  void letsAnAdministratorCustomizeTheirPersonalRoadmapTracks() throws Exception {
+    AuthenticatedUser administrator = administrator();
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/track-grants", administrator.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks[?(@.trackKey == 'system-design')].granted").value(true));
+
+    performTrackRevoke(administrator.id(), "system-design", administrator)
+        .andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/track-grants", administrator.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks[?(@.trackKey == 'system-design')].granted").value(false));
+    assertThat(trackGrantStatus(administrator.id(), "system-design")).isEqualTo("REVOKED");
+
+    performTrackGrant(administrator.id(), "system-design", administrator)
+        .andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/track-grants", administrator.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks[?(@.trackKey == 'system-design')].granted").value(true));
+  }
+
+  @Test
+  void preventsAnAdministratorFromManagingAnotherAdministratorsTracks() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser otherAdministrator = activeLearner("protected-admin");
+    jdbcTemplate.update(
+        "insert into user_role (user_id, role) values (?, 'ADMIN')", otherAdministrator.id());
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/track-grants", otherAdministrator.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isForbidden());
+    performTrackGrant(otherAdministrator.id(), "algorithms", administrator)
+        .andExpect(status().isForbidden());
+    performTrackRevoke(otherAdministrator.id(), "algorithms", administrator)
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void concurrentlyRemovingAnAdministratorsDefaultTrackIsIdempotent() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+      CompletableFuture<Void> first =
+          CompletableFuture.runAsync(
+              () -> trackGrantService.revoke(administrator.id(), "algorithms", administrator.id()),
+              executor);
+      CompletableFuture<Void> second =
+          CompletableFuture.runAsync(
+              () -> trackGrantService.revoke(administrator.id(), "algorithms", administrator.id()),
+              executor);
+
+      CompletableFuture.allOf(first, second).get(5, TimeUnit.SECONDS);
+    }
+
+    assertThat(trackGrantStatus(administrator.id(), "algorithms")).isEqualTo("REVOKED");
+    assertThat(
+            trackAuditCount("TRACK_REVOKED", administrator.id(), administrator.id(), "algorithms"))
+        .isOne();
   }
 
   @Test
@@ -313,6 +394,12 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.components.schemas.UsersResponse").exists())
         .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post").exists())
         .andExpect(jsonPath("$.paths['/api/v1/auth/login'].post.security[0].csrfToken").isArray())
+        .andExpect(
+            jsonPath("$.components.schemas.RegisterCredentialsRequest.properties.confirmPassword")
+                .exists())
+        .andExpect(
+            jsonPath("$.components.schemas.RegisterCredentialsRequest.properties.passwordConfirmed")
+                .doesNotExist())
         .andExpect(
             jsonPath("$.components.schemas.UserResponse.properties.administrator.type")
                 .value("boolean"))

@@ -96,8 +96,9 @@ Track grant:     access to active topics and the coming-soon outline in one trac
 
 An active user without a grant can use the public application but cannot read a curriculum track.
 Every protected endpoint checks a grant or the `ADMIN` role on the backend. Unauthorized catalogue
-content returns `404` so hidden content metadata is not disclosed. Administrators see all active
-tracks through the same learner endpoints.
+content returns `404` so hidden content metadata is not disclosed. Administrators retain content
+access to all active tracks; the track-list and progress endpoints omit only explicit exclusions
+from that administrator's personal roadmap.
 
 ## Content rules
 

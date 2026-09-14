@@ -24,12 +24,13 @@ function isAccessDenied(error: Error): boolean {
 }
 
 export function AdminUsersPage() {
-  useDocumentTitle('User administration | Blueprint');
+  useDocumentTitle('Roadmap administration | Blueprint');
   const sessionQuery = useAuthSession();
-  const administrator =
-    sessionQuery.data?.authenticated === true &&
-    sessionQuery.data.status === 'ACTIVE' &&
-    sessionQuery.data.administrator;
+  const session = sessionQuery.data;
+  const administratorId =
+    session?.authenticated === true && session.status === 'ACTIVE' && session.administrator
+      ? session.userId
+      : null;
 
   return (
     <>
@@ -37,11 +38,11 @@ export function AdminUsersPage() {
       <main className="admin-page">
         <header className="admin-page-heading">
           <p className="article-kicker">Administration</p>
-          <h1 tabIndex={-1}>User access</h1>
-          <p>Manage track access and each learner's preparation order.</p>
+          <h1 tabIndex={-1}>Roadmap administration</h1>
+          <p>Manage learner access and personal preparation paths.</p>
         </header>
-        {administrator ? (
-          <UsersSection />
+        {administratorId ? (
+          <UsersSection administratorId={administratorId} />
         ) : sessionQuery.isPending ? (
           <div className="admin-state" aria-busy="true">
             Checking administrator access…
@@ -65,21 +66,25 @@ export function AdminUsersPage() {
   );
 }
 
-function UsersSection() {
+function UsersSection({ administratorId }: { readonly administratorId: string }) {
   const usersQuery = useUsers();
   const [search, setSearch] = useState('');
+  const [accountType, setAccountType] = useState<'users' | 'administrators'>('users');
   const focusAfterRetry = useRef(false);
   const firstUserHeading = useRef<HTMLHeadingElement>(null);
   const emptyUsersHeading = useRef<HTMLHeadingElement>(null);
   const accessDenied = usersQuery.isError && isAccessDenied(usersQuery.error);
   const normalizedSearch = search.trim().toLocaleLowerCase();
-  const visibleUsers =
-    usersQuery.data?.filter(
-      (user) =>
-        normalizedSearch === '' ||
-        user.displayName.toLocaleLowerCase().includes(normalizedSearch) ||
-        user.email.toLocaleLowerCase().includes(normalizedSearch),
+  const accountsInTab =
+    usersQuery.data?.filter((user) =>
+      accountType === 'administrators' ? user.administrator : !user.administrator,
     ) ?? [];
+  const visibleUsers = accountsInTab.filter(
+    (user) =>
+      normalizedSearch === '' ||
+      user.displayName.toLocaleLowerCase().includes(normalizedSearch) ||
+      user.email.toLocaleLowerCase().includes(normalizedSearch),
+  );
 
   useEffect(() => {
     if (focusAfterRetry.current && usersQuery.isSuccess) {
@@ -92,17 +97,40 @@ function UsersSection() {
     <section className="admin-users-section" aria-labelledby="users-heading">
       <header>
         <h2 id="users-heading" tabIndex={-1}>
-          Registered users
+          Accounts
         </h2>
       </header>
 
       {usersQuery.isSuccess && usersQuery.data.length > 0 ? (
         <>
+          <fieldset className="admin-account-tabs">
+            <legend className="visually-hidden">Account type</legend>
+            <button
+              type="button"
+              aria-pressed={accountType === 'users'}
+              onClick={() => {
+                setAccountType('users');
+                setSearch('');
+              }}
+            >
+              Users
+            </button>
+            <button
+              type="button"
+              aria-pressed={accountType === 'administrators'}
+              onClick={() => {
+                setAccountType('administrators');
+                setSearch('');
+              }}
+            >
+              Administrators
+            </button>
+          </fieldset>
           <label className="admin-user-search" htmlFor="admin-user-search">
-            <span>Search users</span>
+            <span>Search {accountType}</span>
             <input
               id="admin-user-search"
-              aria-label="Search users"
+              aria-label={`Search ${accountType}`}
               type="search"
               value={search}
               placeholder="Name or email"
@@ -112,8 +140,15 @@ function UsersSection() {
             />
           </label>
           <p className="admin-search-status" role="status" aria-live="polite">
-            {visibleUsers.length} of {usersQuery.data.length}{' '}
-            {usersQuery.data.length === 1 ? 'user' : 'users'} shown
+            {visibleUsers.length} of {accountsInTab.length}{' '}
+            {accountType === 'administrators'
+              ? accountsInTab.length === 1
+                ? 'administrator'
+                : 'administrators'
+              : accountsInTab.length === 1
+                ? 'user'
+                : 'users'}{' '}
+            shown
           </p>
         </>
       ) : null}
@@ -145,9 +180,22 @@ function UsersSection() {
           </h3>
           <p>Users appear here after their first sign-in.</p>
         </div>
+      ) : accountsInTab.length === 0 ? (
+        <div className="admin-state">
+          <h3 ref={emptyUsersHeading} tabIndex={-1}>
+            No {accountType} yet
+          </h3>
+          <p>
+            {accountType === 'administrators'
+              ? 'Administrator accounts appear here.'
+              : 'Users appear here after registration.'}
+          </p>
+        </div>
       ) : visibleUsers.length === 0 ? (
         <div className="admin-state">
-          <h3>No users match your search</h3>
+          <h3 ref={emptyUsersHeading} tabIndex={-1}>
+            No {accountType} match your search
+          </h3>
           <p>Try a different name or email.</p>
         </div>
       ) : (
@@ -166,8 +214,8 @@ function UsersSection() {
               </div>
               {user.status === 'SUSPENDED' ? (
                 <p className="admin-track-state">Account suspended</p>
-              ) : user.administrator ? (
-                <p className="admin-track-state">Administrator · All active tracks</p>
+              ) : user.administrator && user.userId !== administratorId ? (
+                <p className="admin-track-state">Managed by this administrator</p>
               ) : (
                 <TrackGrantControls user={user} />
               )}
@@ -206,7 +254,11 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
   const changeGrant = (input: TrackGrantInput) => {
     if (
       !input.granted &&
-      !window.confirm(`Revoke ${input.title} from ${user.displayName} (${user.email})?`)
+      !window.confirm(
+        user.administrator
+          ? `Remove ${input.title} from ${user.displayName}'s personal roadmap?`
+          : `Revoke ${input.title} from ${user.displayName} (${user.email})?`,
+      )
     ) {
       return;
     }
@@ -214,7 +266,9 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
     mutation.mutate(input, {
       onSuccess: () => {
         setAnnouncement(
-          `${input.title} was ${input.granted ? 'granted to' : 'revoked from'} ${user.displayName} (${user.email}).`,
+          user.administrator
+            ? `${input.title} was ${input.granted ? 'added to' : 'removed from'} ${user.displayName}'s personal roadmap.`
+            : `${input.title} was ${input.granted ? 'granted to' : 'revoked from'} ${user.displayName} (${user.email}).`,
         );
       },
       onError: (error) => {
@@ -276,8 +330,12 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
     <div className="admin-track-access" ref={trackAccess}>
       <div aria-label={`Track access for ${user.displayName}, ${user.email}`}>
         <header className="admin-track-access-heading">
-          <h4>Track access</h4>
-          <p>Choose which tracks this learner can open.</p>
+          <h4>{user.administrator ? 'Personal roadmap tracks' : 'Track access'}</h4>
+          <p>
+            {user.administrator
+              ? 'Choose which tracks appear in this administrator’s roadmap. Administrator access to materials is unchanged.'
+              : 'Choose which tracks this learner can open.'}
+          </p>
         </header>
         <span className="visually-hidden" aria-live="polite">
           {announcement}
@@ -296,13 +354,25 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
               <div className="admin-track-option" key={option.trackKey}>
                 <div>
                   <strong>{option.title}</strong>
-                  <span>{option.granted ? 'Granted' : 'Not granted'}</span>
+                  <span>
+                    {user.administrator
+                      ? option.granted
+                        ? 'Included'
+                        : 'Not included'
+                      : option.granted
+                        ? 'Granted'
+                        : 'Not granted'}
+                  </span>
                 </div>
                 <button
                   className={`admin-action ${option.granted ? 'admin-action-secondary' : 'admin-action-primary'}`}
                   type="button"
                   disabled={mutation.isPending || roadmapSaving}
-                  aria-label={`${option.granted ? 'Revoke' : 'Grant'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}, ${user.email}`}
+                  aria-label={
+                    user.administrator
+                      ? `${option.granted ? 'Remove' : 'Add'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}'s personal roadmap`
+                      : `${option.granted ? 'Revoke' : 'Grant'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}, ${user.email}`
+                  }
                   onClick={() => {
                     changeGrant(input);
                   }}
@@ -312,8 +382,12 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
                       ? 'Granting…'
                       : 'Revoking…'
                     : input.granted
-                      ? 'Grant'
-                      : 'Revoke'}
+                      ? user.administrator
+                        ? 'Add'
+                        : 'Grant'
+                      : user.administrator
+                        ? 'Remove'
+                        : 'Revoke'}
                 </button>
               </div>
             );
@@ -342,7 +416,11 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
             {roadmapOpen ? 'Close roadmap editor' : 'Configure roadmap'}
           </button>
         ) : grantedTracks.length === 0 ? (
-          <p className="admin-roadmap-hint">Grant a track to start building this roadmap.</p>
+          <p className="admin-roadmap-hint">
+            {user.administrator
+              ? 'Add a track to start building this roadmap.'
+              : 'Grant a track to start building this roadmap.'}
+          </p>
         ) : null}
         {mutation.isError &&
         mutation.error instanceof AdminUsersApiError &&

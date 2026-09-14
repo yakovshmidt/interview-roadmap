@@ -91,6 +91,20 @@ class LearnerTrackApplicationTest {
   }
 
   @Test
+  void hidesAPersonalRoadmapExclusionWithoutRemovingAdministratorMaterialAccess() throws Exception {
+    AuthenticatedUser administrator = createUser("administrator-exclusion", AppUserStatus.ACTIVE);
+    makeAdministrator(administrator.id());
+    grant(administrator.id(), trackId("algorithms"), "REVOKED");
+
+    performList(administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tracks[?(@.key == 'algorithms')]").isEmpty());
+    performContent(administrator, "algorithms", "arrays-and-lists")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.article.title").value("Arrays & Lists"));
+  }
+
+  @Test
   void returnsGrantedActiveTracksAndTopicsInGlobalOrder() throws Exception {
     AuthenticatedUser learner = createUser("ordered", AppUserStatus.ACTIVE);
     UUID trackId = trackId("algorithms");

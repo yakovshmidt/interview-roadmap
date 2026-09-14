@@ -51,7 +51,7 @@ public interface AppUserRepository
       """)
   int recordLogin(@Param("id") UUID id, @Param("authenticatedAt") Instant authenticatedAt);
 
-  List<AppUserEntity> findAllByIdNotOrderByCreatedAtAscIdAsc(UUID excludedUserId);
+  List<AppUserEntity> findAllByOrderByCreatedAtAscIdAsc();
 
   AppUserEntity save(AppUserEntity user);
 }

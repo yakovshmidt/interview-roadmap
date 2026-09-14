@@ -6,7 +6,6 @@ import com.interviewroadmap.identity.model.entity.UserSummary;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
 public class UserAdministrationService {
@@ -21,8 +20,8 @@ public class UserAdministrationService {
   }
 
   @Transactional(readOnly = true)
-  public List<UserSummary> listExcluding(UUID excludedUserId) {
-    return userRepository.findAllByIdNotOrderByCreatedAtAscIdAsc(excludedUserId).stream()
+  public List<UserSummary> list() {
+    return userRepository.findAllByOrderByCreatedAtAscIdAsc().stream()
         .map(this::toSummary)
         .toList();
   }

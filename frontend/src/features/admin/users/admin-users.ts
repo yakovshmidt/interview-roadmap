@@ -194,6 +194,9 @@ export function useTrackGrantMutation(userId: string) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: trackGrantsQueryKey(userId) }),
         queryClient.invalidateQueries({ queryKey: ['admin', 'users', userId, 'roadmap'] }),
+        queryClient.invalidateQueries({ queryKey: ['tracks', 'mine', userId] }),
+        queryClient.invalidateQueries({ queryKey: ['roadmap-graph', userId] }),
+        queryClient.invalidateQueries({ queryKey: ['progress-summary', userId] }),
       ]);
     },
   });
