@@ -1,4 +1,4 @@
-import { createElement, Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { createElement, Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
 
@@ -13,6 +13,7 @@ import { useTopicProgress } from './features/progress/use-topic-progress';
 import {
   type LearnerProgressSummary,
   ProgressSummaryApiError,
+  type TopicProgressState,
   type TrackProgressSummary,
   useProgressSummary,
 } from './features/progress/use-progress-summary';
@@ -562,6 +563,22 @@ function TrackRoadmap({
   readonly retryProgress: () => void;
 }) {
   useDocumentTitle(`${track.title} | Blueprint`);
+  const progressStates =
+    progress === undefined
+      ? undefined
+      : new Map(
+          progress.topics.map((topicProgress) => [topicProgress.topicKey, topicProgress.state]),
+        );
+  const initialOpenSectionKey =
+    (progressStates === undefined
+      ? undefined
+      : track.topics.find(
+          (topic) =>
+            topic.kind === 'SECTION' &&
+            activeMaterialTopics(topic.children).some(
+              (material) => progressStates.get(material.key) !== 'COMPLETED',
+            ),
+        )?.key) ?? track.topics.find((topic) => topic.kind === 'SECTION')?.key;
 
   return (
     <>
@@ -594,7 +611,13 @@ function TrackRoadmap({
                 </li>
               </ul>
             ) : (
-              <TopicTree trackKey={track.key} topics={track.topics} userId={userId} />
+              <TopicTree
+                trackKey={track.key}
+                topics={track.topics}
+                userId={userId}
+                progressStates={progressStates}
+                initialOpenSectionKey={initialOpenSectionKey}
+              />
             )}
           </section>
         </section>
@@ -717,12 +740,16 @@ function TopicTree({
   trackKey,
   topics,
   userId,
+  progressStates,
+  initialOpenSectionKey,
   nested = false,
   depth = 0,
 }: {
   readonly trackKey: string;
   readonly topics: readonly TopicSummary[];
   readonly userId: string;
+  readonly progressStates: ReadonlyMap<string, TopicProgressState> | undefined;
+  readonly initialOpenSectionKey: string | undefined;
   readonly nested?: boolean;
   readonly depth?: number;
 }) {
@@ -730,21 +757,17 @@ function TopicTree({
     <ul className={nested ? 'topic-children' : 'timeline-list topic-list'}>
       {topics.map((topic) => {
         if (topic.kind === 'SECTION') {
-          const headingLevel = Math.min(2 + depth, 6);
           return (
-            <li className="roadmap-topic-section" key={topic.key}>
-              <div className="roadmap-topic-section-heading">
-                {createElement(`h${String(headingLevel)}`, null, topic.title)}
-                <p>{topic.summary}</p>
-              </div>
-              <TopicTree
-                trackKey={trackKey}
-                topics={topic.children}
-                userId={userId}
-                nested
-                depth={depth + 1}
-              />
-            </li>
+            <CollapsibleTopicSection
+              key={topic.key}
+              trackKey={trackKey}
+              topic={topic}
+              userId={userId}
+              progressStates={progressStates}
+              initialOpen={depth > 0 || topic.key === initialOpenSectionKey}
+              initialOpenSectionKey={initialOpenSectionKey}
+              depth={depth}
+            />
           );
         }
 
@@ -775,6 +798,108 @@ function TopicTree({
         );
       })}
     </ul>
+  );
+}
+
+function CollapsibleTopicSection({
+  trackKey,
+  topic,
+  userId,
+  progressStates,
+  initialOpen,
+  initialOpenSectionKey,
+  depth,
+}: {
+  readonly trackKey: string;
+  readonly topic: TopicSummary;
+  readonly userId: string;
+  readonly progressStates: ReadonlyMap<string, TopicProgressState> | undefined;
+  readonly initialOpen: boolean;
+  readonly initialOpenSectionKey: string | undefined;
+  readonly depth: number;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  const userToggledRef = useRef(false);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const summaryRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const focusedElement = document.activeElement;
+    const focusIsInsideSectionContent =
+      focusedElement !== null &&
+      detailsRef.current?.contains(focusedElement) === true &&
+      focusedElement !== summaryRef.current;
+    if (!userToggledRef.current && !focusIsInsideSectionContent) setOpen(initialOpen);
+  }, [initialOpen]);
+
+  const headingLevel = Math.min(2 + depth, 6);
+  const counts = countMaterials(topic.children);
+  const completed = activeMaterialTopics(topic.children).filter(
+    (material) => progressStates?.get(material.key) === 'COMPLETED',
+  ).length;
+  const activeLabel = `${String(counts.active)} ${counts.active === 1 ? 'topic' : 'topics'}`;
+  const sectionStatus =
+    counts.active === 0
+      ? 'No active topics'
+      : progressStates === undefined
+        ? activeLabel
+        : `${String(completed)}/${activeLabel} complete`;
+  const comingSoonStatus =
+    counts.comingSoon > 0 ? ` · ${String(counts.comingSoon)} coming soon` : '';
+
+  return (
+    <li className="roadmap-topic-section">
+      <details
+        ref={detailsRef}
+        open={open}
+        onToggle={(event) => {
+          setOpen(event.currentTarget.open);
+        }}
+      >
+        <summary
+          ref={summaryRef}
+          className="roadmap-topic-section-heading"
+          aria-label={`${topic.title}. ${topic.summary}. ${sectionStatus}${comingSoonStatus}`}
+          onClick={() => {
+            userToggledRef.current = true;
+          }}
+          onKeyUp={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') userToggledRef.current = true;
+          }}
+        >
+          {createElement(
+            `h${String(headingLevel)}`,
+            { className: 'roadmap-topic-section-heading-content', 'aria-label': topic.title },
+            <Fragment>
+              <span className="roadmap-topic-section-title">
+                <span
+                  className={`roadmap-topic-section-title-text${depth > 0 ? ' is-nested' : ''}`}
+                >
+                  {topic.title}
+                </span>
+                <span className="roadmap-topic-section-toggle" aria-hidden="true">
+                  ↓
+                </span>
+              </span>
+              <span className="roadmap-topic-section-description">{topic.summary}</span>
+              <span className="roadmap-topic-section-status">
+                {sectionStatus}
+                {comingSoonStatus}
+              </span>
+            </Fragment>,
+          )}
+        </summary>
+        <TopicTree
+          trackKey={trackKey}
+          topics={topic.children}
+          userId={userId}
+          progressStates={progressStates}
+          initialOpenSectionKey={initialOpenSectionKey}
+          nested
+          depth={depth + 1}
+        />
+      </details>
+    </li>
   );
 }
 

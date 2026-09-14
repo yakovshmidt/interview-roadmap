@@ -155,6 +155,10 @@ metadata are not inferred from the public catalogue.
 The track page answers one question: "What should I study in this track?"
 It also shows the selected track's completed and total published-topic counts from the same summary
 response. The frontend derives the rounded display percentage from those server-owned counts.
+Curriculum sections at every depth are native disclosure controls: the first unfinished top-level
+section opens automatically, nested sections inside an open ancestor start expanded, and the other
+section summaries remain visible with active, completed, and coming-soon counts. Learners can
+expand any section without losing the curriculum order.
 
 ```text
 Algorithms

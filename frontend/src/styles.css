@@ -1172,28 +1172,78 @@ p {
 
 .roadmap-topic-section-heading {
   position: relative;
+  display: block;
   margin: 0 0 14px;
   padding: 8px 8px 8px 44px;
+  border-radius: 7px;
+  cursor: pointer;
+  list-style: none;
 }
 
-.roadmap-topic-section-heading h2 {
+.roadmap-topic-section-heading::-webkit-details-marker {
+  display: none;
+}
+
+.roadmap-topic-section-heading:hover {
+  background: var(--surface);
+}
+
+.roadmap-topic-section-heading:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.roadmap-topic-section-heading-content {
+  margin: 0;
+  font: inherit;
+}
+
+.roadmap-topic-section-title {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.roadmap-topic-section-toggle {
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 1.15rem;
+  font-weight: 700;
+  transition: transform 160ms ease;
+}
+
+.roadmap-topic-section details:not([open]) .roadmap-topic-section-toggle {
+  transform: rotate(-90deg);
+}
+
+.roadmap-topic-section-status {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.roadmap-topic-section-title-text {
   margin: 0 0 4px;
   color: var(--ink);
   font-size: 1.35rem;
+  font-weight: 700;
   line-height: 1.3;
 }
 
-.roadmap-topic-section-heading h3,
-.roadmap-topic-section-heading h4,
-.roadmap-topic-section-heading h5,
-.roadmap-topic-section-heading h6 {
+.roadmap-topic-section-title-text.is-nested {
   margin: 0 0 4px;
   color: var(--ink);
   font-size: 1.05rem;
+  font-weight: 700;
   line-height: 1.35;
 }
 
-.roadmap-topic-section-heading p {
+.roadmap-topic-section-description {
+  display: block;
   margin: 0;
   color: var(--muted);
   font-size: 0.8rem;
