@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { SiteHeader } from '../components/site-header';
-import { AdminRoadmapEditor } from '../features/admin/roadmap/admin-roadmap-editor';
+import { AdminRoadmapCanvasEditor } from '../features/admin/roadmap/admin-roadmap-canvas-editor';
 import type { AdminRoadmapProblemCode } from '../features/admin/roadmap/admin-roadmap';
 import {
   AdminUsersApiError,
@@ -370,7 +370,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
         ) : null}
       </div>
       {roadmapOpen && grantedTracks.length > 0 ? (
-        <AdminRoadmapEditor
+        <AdminRoadmapCanvasEditor
           user={user}
           grantedTracks={grantedTracks}
           editorId={roadmapEditorId}

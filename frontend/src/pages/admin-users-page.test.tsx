@@ -6,6 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { queryClient } from '../app/query-client';
 import { appRoutes } from '../app/router';
 
+function firePointerEvent(target: Element, type: string, clientX: number, clientY: number) {
+  const event = new MouseEvent(type, { bubbles: true, clientX, clientY });
+  Object.defineProperty(event, 'pointerId', { value: 7 });
+  fireEvent(target, event);
+}
+
 const learner = {
   userId: '3cf25a9b-b3fd-4380-9a24-306ff9cead0e',
   email: 'learner@example.com',
@@ -464,10 +470,11 @@ describe('admin users page', () => {
     );
 
     await waitFor(() => {
-      expect(savedEdges).toEqual({
+      expect(savedEdges).toMatchObject({
         expectedVersion: 0,
         edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }],
       });
+      expect((savedEdges as { nodes: unknown[] }).nodes).toHaveLength(2);
     });
     const saveRequest = fetchMock.mock.calls.find(
       ([input, init]) =>
@@ -748,9 +755,10 @@ describe('admin users page', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
     await screen.findByText('Algorithms → CV');
 
-    const skipEdge = document.querySelector<SVGPathElement>('[data-edge="algorithms->cv"]');
-    expect(skipEdge).toHaveAttribute('data-route', 'skip');
-    expect(skipEdge?.getAttribute('d')).toContain(' L ');
+    const skipEdge = screen.getByRole('button', {
+      name: 'Select arrow: Remove connection from Algorithms to CV',
+    });
+    expect(skipEdge.getAttribute('d')).toContain(' C ');
   });
 
   it('reloads a roadmap changed by another administrator and restores focus', async () => {
@@ -799,7 +807,13 @@ describe('admin users page', () => {
     fireEvent.click(
       within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
     );
-    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Place System Design after Algorithms' }),
+    );
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from System Design' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after System Design' }));
     fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Reload latest' }));
 
@@ -1042,6 +1056,85 @@ describe('admin users page', () => {
       await screen.findByRole('heading', { name: 'Administrator access required' }),
     ).toBeVisible();
     expect(screen.queryByText(learner.email)).not.toBeInTheDocument();
+  });
+
+  it('moves a roadmap card on the canvas and persists its coordinates', async () => {
+    let savedRoadmap: { nodes?: Array<{ trackKey: string; x: number; y: number }> } = {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          if (init?.method === 'PUT') {
+            if (typeof init.body !== 'string') throw new Error('Expected a JSON request body');
+            savedRoadmap = JSON.parse(init.body) as typeof savedRoadmap;
+            return Promise.resolve(jsonResponse(savedRoadmap));
+          }
+          return Promise.resolve(
+            jsonResponse({
+              edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }],
+              nodes: [
+                { trackKey: 'algorithms', x: 50, y: 50 },
+                { trackKey: 'cv', x: 500, y: 300 },
+              ],
+            }),
+          );
+        }
+        if (input === '/api/v1/auth/csrf') {
+          return Promise.resolve(
+            jsonResponse({
+              token: 'csrf-value',
+              headerName: 'X-CSRF-TOKEN',
+              parameterName: '_csrf',
+            }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    const canvas = graph.firstElementChild as HTMLElement;
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1120,
+      bottom: 720,
+      width: 1120,
+      height: 720,
+      toJSON: () => ({}),
+    });
+    const node = within(graph).getByRole('article', { name: 'Algorithms roadmap node' });
+    Object.defineProperty(node, 'setPointerCapture', { value: vi.fn() });
+    Object.defineProperty(node, 'releasePointerCapture', { value: vi.fn() });
+    firePointerEvent(node, 'pointerdown', 70, 70);
+    firePointerEvent(node, 'pointermove', 220, 180);
+    firePointerEvent(node, 'pointerup', 220, 180);
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+
+    await waitFor(() => {
+      expect(savedRoadmap.nodes?.find(({ trackKey }) => trackKey === 'algorithms')).toEqual({
+        trackKey: 'algorithms',
+        x: 200,
+        y: 160,
+      });
+    });
   });
 
   it('has no automated accessibility violations with the roadmap editor open', async () => {

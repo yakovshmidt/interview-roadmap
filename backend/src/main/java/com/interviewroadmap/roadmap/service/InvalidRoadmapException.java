@@ -22,6 +22,11 @@ public final class InvalidRoadmapException extends RuntimeException {
     return new InvalidRoadmapException("ROADMAP_CYCLE", "A roadmap cannot contain a cycle");
   }
 
+  public static InvalidRoadmapException endpoints() {
+    return new InvalidRoadmapException(
+        "ROADMAP_ENDPOINTS_REQUIRED", "A roadmap must have exactly one start and one end");
+  }
+
   public String code() {
     return code;
   }

@@ -185,8 +185,11 @@ feat(roadmap): configure per-user track graphs
 - Derive frontend stages from the API graph and keep exact predecessor labels visible.
 - Let administrators graphically connect granted tracks from the user-access page, with equivalent
   button controls for keyboard users.
-- Derive editor rows from the draft DAG, save only directed edges, and keep visual coordinates out
-  of persistence.
+- Provide a free-position canvas where administrators drag granted-track cards and connect their
+  input/output ports with directed arrows.
+- Persist both directed edges and canvas coordinates so reopening the editor restores its layout.
+- Require one start and one end for every multi-track roadmap, and reject cycles in both the editor
+  and backend validation.
 - Prevent duplicate, self-referencing, and cyclic draft connections before submission while keeping
   the backend authoritative.
 

@@ -573,9 +573,15 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/RoadmapEdge'
+        nodes:
+          type: array
+          uniqueItems: true
+          description: Canvas positions for every accessible track. Omit to preserve current positions.
+          items:
+            $ref: '#/components/schemas/RoadmapNodePosition'
     RoadmapResponse:
       type: object
-      required: [version, edges]
+      required: [version, edges, nodes]
       properties:
         version:
           type: integer
@@ -586,6 +592,11 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/RoadmapEdge'
+        nodes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RoadmapNodePosition'
     RoadmapEdge:
       type: object
       required: [fromTrackKey, toTrackKey]
@@ -598,6 +609,22 @@ components:
           type: string
           pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
           maxLength: 100
+    RoadmapNodePosition:
+      type: object
+      required: [trackKey, x, y]
+      properties:
+        trackKey:
+          type: string
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+          maxLength: 100
+        x:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        y:
+          type: integer
+          minimum: 0
+          maximum: 5000
     UsersResponse:
       type: object
       required: [users]

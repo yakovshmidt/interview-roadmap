@@ -3,6 +3,12 @@ export type RoadmapEdge = {
   readonly toTrackKey: string;
 };
 
+export type RoadmapNodePosition = {
+  readonly trackKey: string;
+  readonly x: number;
+  readonly y: number;
+};
+
 export type RoadmapTrack = {
   readonly key: string;
 };
@@ -40,6 +46,42 @@ export function parseRoadmapGraph(value: unknown): readonly RoadmapEdge[] {
   const identities = new Set(parsed.map(edgeIdentity));
   if (identities.size !== parsed.length) {
     throw new Error('Roadmap graph response contains duplicate edges');
+  }
+  return parsed;
+}
+
+export function parseRoadmapNodePositions(value: unknown): readonly RoadmapNodePosition[] {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Roadmap graph response does not match the contract');
+  }
+  const nodes = (value as Record<string, unknown>).nodes;
+  if (nodes === undefined) return [];
+  if (!Array.isArray(nodes)) {
+    throw new Error('Roadmap graph response does not match the node contract');
+  }
+  const parsed = nodes.map((value: unknown) => {
+    if (typeof value !== 'object' || value === null) {
+      throw new Error('Roadmap graph response does not match the node contract');
+    }
+    const node = value as Record<string, unknown>;
+    if (
+      typeof node.trackKey !== 'string' ||
+      node.trackKey.length === 0 ||
+      typeof node.x !== 'number' ||
+      !Number.isSafeInteger(node.x) ||
+      node.x < 0 ||
+      node.x > 5000 ||
+      typeof node.y !== 'number' ||
+      !Number.isSafeInteger(node.y) ||
+      node.y < 0 ||
+      node.y > 5000
+    ) {
+      throw new Error('Roadmap graph response does not match the node contract');
+    }
+    return { trackKey: node.trackKey, x: node.x, y: node.y };
+  });
+  if (new Set(parsed.map(({ trackKey }) => trackKey)).size !== parsed.length) {
+    throw new Error('Roadmap graph response contains duplicate nodes');
   }
   return parsed;
 }
@@ -139,6 +181,39 @@ export function sameRoadmapEdges(
   if (left.length !== right.length) return false;
   const rightIdentities = new Set(right.map(edgeIdentity));
   return left.every((edge) => rightIdentities.has(edgeIdentity(edge)));
+}
+
+export function sameRoadmapNodePositions(
+  left: readonly RoadmapNodePosition[],
+  right: readonly RoadmapNodePosition[],
+): boolean {
+  if (left.length !== right.length) return false;
+  const rightByKey = new Map(right.map((node) => [node.trackKey, node]));
+  return left.every((node) => {
+    const candidate = rightByKey.get(node.trackKey);
+    return candidate?.x === node.x && candidate.y === node.y;
+  });
+}
+
+export function roadmapEndpoints(
+  tracks: readonly RoadmapTrack[],
+  edges: readonly RoadmapEdge[],
+): {
+  readonly starts: readonly string[];
+  readonly ends: readonly string[];
+  readonly valid: boolean;
+} {
+  const keys = tracks.map(({ key }) => key);
+  if (keys.length === 0) return { starts: [], ends: [], valid: false };
+  const incoming = new Set(edges.map(({ toTrackKey }) => toTrackKey));
+  const outgoing = new Set(edges.map(({ fromTrackKey }) => fromTrackKey));
+  const starts = keys.filter((key) => !incoming.has(key));
+  const ends = keys.filter((key) => !outgoing.has(key));
+  return {
+    starts,
+    ends,
+    valid: keys.length === 1 || (starts.length === 1 && ends.length === 1),
+  };
 }
 
 function edgeIdentity(edge: RoadmapEdge) {

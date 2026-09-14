@@ -2362,6 +2362,167 @@ body.dialog-open {
   white-space: nowrap;
 }
 
+.admin-roadmap-validity {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border: 1px solid #efc4c0;
+  border-radius: 7px;
+  background: #fff7f6;
+  color: #9a3128;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.admin-roadmap-validity.is-valid {
+  border-color: #bbd8c7;
+  background: #f4fbf7;
+  color: #25643d;
+}
+
+.admin-roadmap-connection-guidance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.admin-roadmap-connection-guidance button {
+  min-height: 36px;
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.admin-roadmap-canvas {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  background-color: #fbfcff;
+  background-image: radial-gradient(#dce3ed 1px, transparent 1px);
+  background-size: 18px 18px;
+  touch-action: none;
+}
+
+.admin-roadmap-canvas .admin-roadmap-lines {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.admin-roadmap-canvas .admin-roadmap-line {
+  pointer-events: none;
+}
+
+.admin-roadmap-line-hitbox {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.admin-roadmap-lines g:has(.admin-roadmap-line-hitbox:hover) .admin-roadmap-line,
+.admin-roadmap-line-hitbox:focus-visible {
+  outline: none;
+  stroke: rgb(196 54 45 / 18%);
+}
+
+.admin-roadmap-canvas .admin-roadmap-node {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  min-width: 0;
+  padding: 16px 20px;
+  border-left-width: 3px;
+  user-select: none;
+  touch-action: none;
+}
+
+.admin-roadmap-canvas .admin-roadmap-node.is-dragging {
+  z-index: 3;
+  opacity: 0.86;
+  box-shadow: 0 14px 30px rgb(31 41 55 / 16%);
+  cursor: grabbing;
+}
+
+.admin-roadmap-node-copy {
+  width: 100%;
+}
+
+.admin-roadmap-node-role {
+  color: var(--accent) !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-roadmap-drag-label {
+  margin-top: 12px !important;
+  color: #8590a1 !important;
+}
+
+.admin-roadmap-port {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: crosshair;
+  transform: translateY(-50%);
+}
+
+.admin-roadmap-port:hover:not(:disabled),
+.admin-roadmap-port:focus-visible,
+.admin-roadmap-port.is-active {
+  outline: 3px solid rgb(43 91 205 / 25%);
+  outline-offset: 3px;
+  transform: translateY(-50%) scale(1.12);
+}
+
+.admin-roadmap-port:disabled {
+  background: #cbd2dc;
+  box-shadow: 0 0 0 1px #aab3c0;
+  cursor: default;
+  opacity: 0.55;
+}
+
+.admin-roadmap-canvas.is-connecting .admin-roadmap-port-input:not(:disabled) {
+  animation: roadmap-port-pulse 1.25s ease-in-out infinite;
+}
+
+.admin-roadmap-port-input {
+  left: -12px;
+}
+
+.admin-roadmap-port-output {
+  right: -12px;
+}
+
+.admin-roadmap-delete-hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+@keyframes roadmap-port-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgb(43 91 205 / 16%);
+  }
+}
+
 .admin-roadmap-node strong {
   color: var(--ink);
   font-size: 0.94rem;

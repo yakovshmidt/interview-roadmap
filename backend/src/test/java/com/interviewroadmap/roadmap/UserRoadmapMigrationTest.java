@@ -57,6 +57,14 @@ class UserRoadmapMigrationTest {
         assertThat(result.next()).isTrue();
         assertThat(result.getInt(1)).isEqualTo(5);
       }
+      try (var result =
+          statement.executeQuery(
+              "select count(*) from user_roadmap_node_position where user_id = '"
+                  + existingUserId
+                  + "'")) {
+        assertThat(result.next()).isTrue();
+        assertThat(result.getInt(1)).isEqualTo(5);
+      }
     }
   }
 }

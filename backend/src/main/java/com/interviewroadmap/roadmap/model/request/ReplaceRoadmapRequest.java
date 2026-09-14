@@ -6,5 +6,6 @@ import org.jspecify.annotations.Nullable;
 
 public record ReplaceRoadmapRequest(
     @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Long expectedVersion,
+    @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<RoadmapEdgeRequest> edges,
     @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-        List<RoadmapEdgeRequest> edges) {}
+        List<RoadmapNodePositionRequest> nodes) {}
