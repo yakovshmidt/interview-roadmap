@@ -30,7 +30,10 @@ public class LocalRegistrationController {
     @ApiResponse(responseCode = "201", description = "Account created"),
     @ApiResponse(responseCode = "400", description = "Registration details are invalid"),
     @ApiResponse(responseCode = "403", description = "CSRF token missing"),
-    @ApiResponse(responseCode = "409", description = "Username or email already registered")
+    @ApiResponse(responseCode = "409", description = "Username or email already registered"),
+    @ApiResponse(responseCode = "411", description = "Content-Length missing"),
+    @ApiResponse(responseCode = "413", description = "Request too large"),
+    @ApiResponse(responseCode = "429", description = "Too many attempts")
   })
   public ResponseEntity<Void> register(@Valid @RequestBody RegisterCredentialsRequest request) {
     credentialService.register(request.username(), request.email(), request.password());

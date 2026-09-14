@@ -30,6 +30,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CsrfTokenResponse'
+        '429':
+          description: Too many token bootstrap requests
   /api/v1/auth/registrations:
     post:
       operationId: registerWithCredentials
@@ -49,8 +51,14 @@ paths:
           description: Registration details are invalid
         '403':
           description: CSRF token is missing or invalid
+        '411':
+          description: Content-Length is required
+        '413':
+          description: Registration request is too large
         '409':
           description: Username or email already registered
+        '429':
+          description: Too many registration attempts
   /api/v1/auth/login:
     post:
       operationId: loginWithCredentials
@@ -70,6 +78,12 @@ paths:
           description: Username, email, or password is incorrect
         '403':
           description: CSRF token is missing or invalid
+        '411':
+          description: Content-Length is required
+        '413':
+          description: Sign-in request is too large
+        '429':
+          description: Too many sign-in attempts
   /api/v1/auth/logout:
     post:
       operationId: logout
@@ -586,7 +600,7 @@ components:
             $ref: '#/components/schemas/UserResponse'
     UserResponse:
       type: object
-      required: [userId, email, displayName, status, createdAt, administrator]
+      required: [userId, email, emailVerified, displayName, status, createdAt, administrator]
       properties:
         userId:
           type: string
@@ -594,6 +608,8 @@ components:
         email:
           type: string
           format: email
+        emailVerified:
+          type: boolean
         displayName:
           type: string
         status:

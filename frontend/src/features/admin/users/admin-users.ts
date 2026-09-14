@@ -5,6 +5,7 @@ import { type AccountStatus, fetchCsrfToken } from '../../auth/auth-session';
 export type AdminUser = {
   readonly userId: string;
   readonly email: string;
+  readonly emailVerified: boolean;
   readonly displayName: string;
   readonly status: AccountStatus;
   readonly createdAt: string;
@@ -52,6 +53,7 @@ function isAdminUser(value: unknown): value is AdminUser {
     typeof user.userId === 'string' &&
     uuidPattern.test(user.userId) &&
     typeof user.email === 'string' &&
+    typeof user.emailVerified === 'boolean' &&
     typeof user.displayName === 'string' &&
     isAccountStatus(user.status) &&
     typeof user.createdAt === 'string' &&

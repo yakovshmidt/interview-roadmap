@@ -429,7 +429,8 @@ a.auth-status:hover {
 
 .credential-form input:not([type='checkbox']):focus-visible {
   border-color: var(--accent);
-  outline: 3px solid var(--accent-soft);
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .credential-form small,
@@ -468,6 +469,13 @@ a.auth-status:hover {
   line-height: 1.5;
 }
 
+.login-notice {
+  margin: 0;
+  color: var(--success);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
 .login-mode-switch {
   margin: 22px 0 0;
   color: var(--muted);
@@ -476,7 +484,10 @@ a.auth-status:hover {
 }
 
 .login-mode-switch button {
-  padding: 0;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 6px;
   border: 0;
   background: transparent;
   color: var(--accent);
@@ -524,8 +535,19 @@ a.auth-status:hover {
   font-weight: 900;
 }
 
+.social-login-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 .remember-me-option {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   gap: 9px;
   color: var(--muted);
@@ -560,6 +582,20 @@ a.auth-status:hover {
 .social-login-note {
   margin: 12px 0 0;
   text-align: center;
+}
+
+.email-status {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .account-page {

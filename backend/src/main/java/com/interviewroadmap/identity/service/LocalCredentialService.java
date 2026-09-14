@@ -7,6 +7,7 @@ import com.interviewroadmap.identity.model.entity.UserRoleEntity;
 import com.interviewroadmap.identity.repository.AppUserRepository;
 import com.interviewroadmap.identity.repository.LocalCredentialRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
+import com.interviewroadmap.identity.security.PasswordOperationLimiter;
 import com.interviewroadmap.shared.event.UserRegisteredEvent;
 import java.time.Clock;
 import java.util.Locale;
@@ -18,29 +19,31 @@ import org.springframework.transaction.annotation.Transactional;
 
 public class LocalCredentialService {
 
-  private static final String DUMMY_PASSWORD_HASH =
-      "$2a$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36BItZrKfNAw7B1Pj3T7nAi";
-
   private final AppUserRepository userRepository;
   private final LocalCredentialRepository credentialRepository;
   private final UserRoleRepository roleRepository;
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher eventPublisher;
   private final Clock clock;
+  private final PasswordOperationLimiter passwordOperationLimiter;
+  private final String dummyPasswordHash;
 
   public LocalCredentialService(
       AppUserRepository userRepository,
       LocalCredentialRepository credentialRepository,
       UserRoleRepository roleRepository,
       PasswordEncoder passwordEncoder,
+      PasswordOperationLimiter passwordOperationLimiter,
       ApplicationEventPublisher eventPublisher,
       Clock clock) {
     this.userRepository = userRepository;
     this.credentialRepository = credentialRepository;
     this.roleRepository = roleRepository;
     this.passwordEncoder = passwordEncoder;
+    this.passwordOperationLimiter = passwordOperationLimiter;
     this.eventPublisher = eventPublisher;
     this.clock = clock;
+    this.dummyPasswordHash = passwordEncoder.encode("not-a-real-user-password");
   }
 
   @Transactional
@@ -48,27 +51,30 @@ public class LocalCredentialService {
     String normalizedUsername = normalize(username);
     String normalizedEmail = normalize(email);
     if (credentialRepository.existsByUsername(normalizedUsername)
-        || userRepository.existsByEmail(normalizedEmail)) {
+        || userRepository.existsByEmailAndEmailVerified(normalizedEmail, false)) {
       throw new LocalCredentialRegistrationConflictException();
     }
 
-    AppUserEntity user =
-        AppUserEntity.active(normalizedEmail, username.strip(), null, clock.instant());
+    AppUserEntity user = AppUserEntity.local(normalizedEmail, username.strip());
     userRepository.save(user);
     credentialRepository.save(
         LocalCredentialEntity.create(
-            user.persistedId(), normalizedUsername, passwordEncoder.encode(password)));
+            user.persistedId(),
+            normalizedUsername,
+            passwordOperationLimiter.execute(() -> passwordEncoder.encode(password))));
     roleRepository.save(UserRoleEntity.user(user.persistedId()));
     eventPublisher.publishEvent(new UserRegisteredEvent(user.persistedId()));
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public LocalAuthentication authenticate(String identifier, String password) {
     String normalizedIdentifier = normalize(identifier);
     Optional<LocalCredentialEntity> credential = findCredential(normalizedIdentifier);
     String storedHash =
-        credential.map(LocalCredentialEntity::passwordHash).orElse(DUMMY_PASSWORD_HASH);
-    if (!passwordEncoder.matches(password, storedHash) || credential.isEmpty()) {
+        credential.map(LocalCredentialEntity::passwordHash).orElse(dummyPasswordHash);
+    boolean passwordMatches =
+        passwordOperationLimiter.execute(() -> passwordEncoder.matches(password, storedHash));
+    if (!passwordMatches || credential.isEmpty()) {
       throw new BadCredentialsException("Invalid username or password");
     }
 
@@ -77,6 +83,7 @@ public class LocalCredentialService {
         userRepository
             .findById(matchedCredential.userId())
             .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
+    userRepository.recordLogin(user.persistedId(), clock.instant());
     return new LocalAuthentication(
         new AuthenticatedUser(user.persistedId(), user.status()), matchedCredential.username());
   }
@@ -86,7 +93,7 @@ public class LocalCredentialService {
       return credentialRepository.findByUsername(identifier);
     }
     return userRepository
-        .findByEmail(identifier)
+        .findByEmailAndEmailVerified(identifier, false)
         .flatMap(user -> credentialRepository.findByUserId(user.persistedId()));
   }
 

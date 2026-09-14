@@ -9,7 +9,8 @@ All primary identifiers are UUIDs. All timestamps use PostgreSQL `timestamptz`. 
 app_user
   id
   version                     optimistic-lock version
-  email                       unique and normalized
+  email                       normalized; unique within its verification class
+  email_verified              provider-verified identity or unverified local contact address
   display_name
   avatar_url
   status                      ACTIVE | SUSPENDED
@@ -28,7 +29,7 @@ external_identity
 local_credential
   user_id                     → app_user, primary key
   username                    unique and normalized
-  password_hash               BCrypt only; never returned or logged
+  password_hash               salted PBKDF2 only; never returned or logged
   created_at
   updated_at
 

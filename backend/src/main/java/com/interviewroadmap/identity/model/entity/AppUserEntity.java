@@ -28,6 +28,9 @@ public class AppUserEntity {
   @Column(nullable = false)
   private String email;
 
+  @Column(name = "email_verified", nullable = false)
+  private boolean emailVerified;
+
   @Column(name = "display_name", nullable = false)
   private String displayName;
 
@@ -57,10 +60,20 @@ public class AppUserEntity {
       String email, String displayName, @Nullable String avatarUrl, Instant authenticatedAt) {
     AppUserEntity user = new AppUserEntity();
     user.email = email;
+    user.emailVerified = true;
     user.displayName = displayName;
     user.avatarUrl = avatarUrl;
     user.status = AppUserStatus.ACTIVE;
     user.lastLoginAt = authenticatedAt;
+    return user;
+  }
+
+  public static AppUserEntity local(String email, String displayName) {
+    AppUserEntity user = new AppUserEntity();
+    user.email = email;
+    user.emailVerified = false;
+    user.displayName = displayName;
+    user.status = AppUserStatus.ACTIVE;
     return user;
   }
 
@@ -78,6 +91,10 @@ public class AppUserEntity {
 
   public String displayName() {
     return displayName;
+  }
+
+  public boolean emailVerified() {
+    return emailVerified;
   }
 
   public Instant createdAt() {

@@ -4,9 +4,11 @@ import com.interviewroadmap.catalog.repository.CurriculumAccessRepository;
 import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.UserRole;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -14,7 +16,7 @@ import org.springframework.data.repository.query.Param;
 public interface AppUserRepository
     extends Repository<AppUserEntity, UUID>, CurriculumAccessRepository {
 
-  boolean existsByEmail(String email);
+  boolean existsByEmailAndEmailVerified(String email, boolean emailVerified);
 
   boolean existsByIdAndStatus(UUID id, AppUserStatus status);
 
@@ -37,7 +39,17 @@ public interface AppUserRepository
 
   Optional<AppUserEntity> findById(UUID id);
 
-  Optional<AppUserEntity> findByEmail(String email);
+  Optional<AppUserEntity> findByEmailAndEmailVerified(String email, boolean emailVerified);
+
+  @Modifying
+  @Query(
+      """
+      update AppUserEntity user
+      set user.lastLoginAt = :authenticatedAt
+      where user.id = :id
+        and (user.lastLoginAt is null or user.lastLoginAt <= :authenticatedAt)
+      """)
+  int recordLogin(@Param("id") UUID id, @Param("authenticatedAt") Instant authenticatedAt);
 
   List<AppUserEntity> findAllByIdNotOrderByCreatedAtAscIdAsc(UUID excludedUserId);
 

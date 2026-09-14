@@ -8,6 +8,7 @@ import { appRoutes } from '../app/router';
 const learner = {
   userId: '3cf25a9b-b3fd-4380-9a24-306ff9cead0e',
   email: 'learner@example.com',
+  emailVerified: true,
   displayName: 'Learner Example',
   status: 'ACTIVE',
   createdAt: '2026-08-24T08:00:00Z',
@@ -18,6 +19,7 @@ const administrator = {
   ...learner,
   userId: '71823235-1ba4-46ae-960c-1cf891e58cb9',
   email: 'admin@example.com',
+  emailVerified: true,
   displayName: 'Administrator Example',
   administrator: true,
 };
@@ -101,6 +103,26 @@ describe('admin users page', () => {
       'X-CSRF-TOKEN': 'csrf-value',
       'Content-Type': 'application/json',
     });
+  });
+
+  it('labels an unverified local email', async () => {
+    const unverifiedLearner = { ...learner, emailVerified: false };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [unverifiedLearner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(jsonResponse({ tracks: [] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Unverified email')).toBeInTheDocument();
   });
 
   it('shows administrators with implicit access instead of grant controls', async () => {

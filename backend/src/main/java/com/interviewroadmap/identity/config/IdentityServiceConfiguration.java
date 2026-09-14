@@ -7,6 +7,7 @@ import com.interviewroadmap.identity.repository.ExternalIdentityRepository;
 import com.interviewroadmap.identity.repository.LocalCredentialRepository;
 import com.interviewroadmap.identity.repository.TrackGrantRepository;
 import com.interviewroadmap.identity.repository.UserRoleRepository;
+import com.interviewroadmap.identity.security.PasswordOperationLimiter;
 import com.interviewroadmap.identity.service.AccountAccessService;
 import com.interviewroadmap.identity.service.GoogleLoginService;
 import com.interviewroadmap.identity.service.GoogleLoginServiceImpl;
@@ -113,6 +114,7 @@ class IdentityServiceConfiguration {
       LocalCredentialRepository credentialRepository,
       UserRoleRepository roleRepository,
       PasswordEncoder passwordEncoder,
+      PasswordOperationLimiter passwordOperationLimiter,
       ApplicationEventPublisher eventPublisher,
       Clock applicationClock) {
     return new LocalCredentialService(
@@ -120,6 +122,7 @@ class IdentityServiceConfiguration {
         credentialRepository,
         roleRepository,
         passwordEncoder,
+        passwordOperationLimiter,
         eventPublisher,
         applicationClock);
   }

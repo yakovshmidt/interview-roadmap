@@ -8,8 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interviewroadmap.identity.model.entity.GoogleIdentity;
+import com.interviewroadmap.identity.service.GoogleLoginService;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.Cookie;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,15 +46,18 @@ class LocalCredentialApplicationTest {
   private final MockMvc mockMvc;
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final PasswordEncoder passwordEncoder;
+  private final GoogleLoginService googleLoginService;
 
   @Autowired
   LocalCredentialApplicationTest(
       JdbcTemplate jdbcTemplate,
       PasswordEncoder passwordEncoder,
+      GoogleLoginService googleLoginService,
       WebApplicationContext applicationContext,
       @Qualifier("springSessionRepositoryFilter") Filter sessionRepositoryFilter) {
     this.jdbcTemplate = jdbcTemplate;
     this.passwordEncoder = passwordEncoder;
+    this.googleLoginService = googleLoginService;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext)
             .addFilters(sessionRepositoryFilter)
@@ -74,6 +82,10 @@ class LocalCredentialApplicationTest {
             username);
     assertThat(storedHash).isNotEqualTo(password);
     assertThat(passwordEncoder.matches(password, storedHash)).isTrue();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select last_login_at from app_user where email = ?", Instant.class, email))
+        .isNull();
 
     MvcResult login =
         mockMvc
@@ -82,13 +94,16 @@ class LocalCredentialApplicationTest {
                     .cookie(csrf.cookie())
                     .header(csrf.headerName(), csrf.token())
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .param("identifier", username.toUpperCase())
-                    .param("password", password))
+                    .content(formBody(username.toUpperCase(), password, false)))
             .andExpect(status().isNoContent())
             .andReturn();
 
     Cookie authenticatedSession = login.getResponse().getCookie("SESSION");
     assertThat(authenticatedSession).isNotNull();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select last_login_at from app_user where email = ?", Instant.class, email))
+        .isNotNull();
     mockMvc
         .perform(get("/api/v1/auth/session").cookie(authenticatedSession))
         .andExpect(status().isOk())
@@ -112,15 +127,42 @@ class LocalCredentialApplicationTest {
                     .cookie(csrf.cookie())
                     .header(csrf.headerName(), csrf.token())
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .param("identifier", email.toUpperCase())
-                    .param("password", password)
-                    .param("remember-me", "true"))
+                    .content(formBody(email.toUpperCase(), password, true)))
             .andExpect(status().isNoContent())
             .andReturn();
 
     Cookie rememberedSession = login.getResponse().getCookie("SESSION");
     assertThat(rememberedSession).isNotNull();
     assertThat(rememberedSession.getMaxAge()).isPositive();
+  }
+
+  @Test
+  void unverifiedLocalEmailCannotBlockVerifiedGoogleRegistration() throws Exception {
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    String email = "shared." + suffix + "@example.com";
+    CsrfSession csrf = csrfSession();
+    register(csrf, "local." + suffix, email, "local-password-" + suffix)
+        .andExpect(status().isCreated());
+
+    var googleUser =
+        googleLoginService.authenticate(
+            GoogleIdentity.verified(
+                "https://accounts.google.com",
+                "shared-email-subject-" + suffix,
+                email,
+                true,
+                "Verified Google user",
+                null),
+            Instant.parse("2026-09-14T10:00:00Z"));
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from app_user where email = ?", Integer.class, email))
+        .isEqualTo(2);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select email_verified from app_user where id = ?", Boolean.class, googleUser.id()))
+        .isTrue();
   }
 
   @Test
@@ -193,14 +235,25 @@ class LocalCredentialApplicationTest {
             .cookie(csrf.cookie())
             .header(csrf.headerName(), csrf.token())
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .param("identifier", identifier)
-            .param("password", password));
+            .content(formBody(identifier, password, false)));
+  }
+
+  private String formBody(String identifier, String password, boolean rememberMe) {
+    String body =
+        "identifier="
+            + URLEncoder.encode(identifier, StandardCharsets.UTF_8)
+            + "&password="
+            + URLEncoder.encode(password, StandardCharsets.UTF_8);
+    return rememberMe ? body + "&remember-me=true" : body;
   }
 
   private CsrfSession csrfSession() throws Exception {
     MvcResult result =
         mockMvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isOk()).andReturn();
     Cookie cookie = result.getResponse().getCookie("SESSION");
+    if (cookie == null) {
+      cookie = result.getResponse().getCookie("XSRF-TOKEN");
+    }
     assertThat(cookie).isNotNull();
     JsonNode body = objectMapper.readTree(result.getResponse().getContentAsByteArray());
     return new CsrfSession(cookie, body.get("headerName").asText(), body.get("token").asText());

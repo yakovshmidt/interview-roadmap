@@ -77,10 +77,14 @@ The application uses Google OpenID Connect and local credentials through Spring 
 - Local Vite and production Caddy proxy OAuth and API paths through one browser origin.
 - Initial administrators come from an environment allowlist; no administrator password is stored
   in source code.
-- Local passwords are BCrypt-hashed with work factor 12. Passwords and hashes never enter session
-  principals, API responses, or logs.
+- Local passwords are salted and PBKDF2-hashed. Passwords and hashes never enter session principals,
+  API responses, or logs.
 - Local emails are normalized but not ownership-verified, so they cannot bootstrap administrators
-  or auto-link an existing Google identity.
+  or auto-link or reserve an existing Google identity.
+- Anonymous CSRF bootstrap is cookie-backed and does not allocate a JDBC session. Public auth
+  endpoints have global, per-client, and keyed-identifier rate limits, a bounded limiter-key store,
+  and a small concurrency budget for password work. The edge proxy must replace untrusted forwarded
+  address headers.
 
 Account status, role, and track access remain separate:
 

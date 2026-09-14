@@ -15,6 +15,7 @@ public final class UserResponseMapper {
     return new UserResponse(
         user.userId(),
         user.email(),
+        user.emailVerified(),
         user.displayName(),
         user.status(),
         user.createdAt(),

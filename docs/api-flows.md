@@ -105,15 +105,17 @@ sequenceDiagram
     User->>Web: Enter username, email, and matching password
     Web->>API: GET /auth/csrf
     Web->>API: POST /auth/registrations + CSRF
-    API->>DB: Create ACTIVE user, BCrypt credential, and USER role
+    API->>DB: Create ACTIVE user, salted PBKDF2 credential, and USER role
     Web->>API: POST /auth/login + CSRF
     API-->>Web: Set opaque server-side session cookie
 ```
 
 Usernames and emails are normalized for lookup. Login accepts either value and returns one generic
 `401` for an unknown account or incorrect password. A local email is not ownership-verified and
-cannot bootstrap an administrator or attach itself to an existing Google account. Password reset,
-provider linking, CAPTCHA, and email verification are separate future flows.
+cannot bootstrap an administrator, reserve a verified Google email, or attach itself to an existing
+Google account. Pre-authentication CSRF uses a same-origin cookie rather than a server-side session.
+Small-instance global and per-client limits protect CSRF bootstrap, login, and registration;
+password reset, provider linking, CAPTCHA, and email verification are separate future flows.
 
 ## Administrator track grant
 

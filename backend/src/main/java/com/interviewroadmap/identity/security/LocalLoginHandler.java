@@ -31,6 +31,11 @@ public final class LocalLoginHandler
       HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
       throws IOException {
     rememberMeSessionManager.clearPreference(request);
+    if (exception instanceof AuthenticationCapacityException) {
+      response.setHeader("Retry-After", "1");
+      response.sendError(HttpStatus.TOO_MANY_REQUESTS.value());
+      return;
+    }
     response.sendError(HttpStatus.UNAUTHORIZED.value());
   }
 }

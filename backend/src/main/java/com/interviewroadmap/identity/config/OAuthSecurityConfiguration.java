@@ -2,10 +2,12 @@ package com.interviewroadmap.identity.config;
 
 import com.interviewroadmap.identity.security.ActiveAccountAuthorizationManager;
 import com.interviewroadmap.identity.security.AdministratorAuthorizationManager;
+import com.interviewroadmap.identity.security.AuthenticationRequestGuardFilter;
 import com.interviewroadmap.identity.security.GoogleLoginHandler;
 import com.interviewroadmap.identity.security.GoogleOidcUserService;
 import com.interviewroadmap.identity.security.LocalCredentialAuthenticationProvider;
 import com.interviewroadmap.identity.security.LocalLoginHandler;
+import com.interviewroadmap.identity.security.PasswordOperationLimiter;
 import com.interviewroadmap.identity.security.RememberMePreferenceFilter;
 import com.interviewroadmap.identity.security.RememberMeSessionManager;
 import com.interviewroadmap.identity.service.AccountAccessService;
@@ -21,14 +23,16 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
@@ -41,6 +45,7 @@ class OAuthSecurityConfiguration {
       AdministratorAuthorizationManager administratorAuthorizationManager,
       LogoutSuccessHandler logoutSuccessHandler,
       RememberMePreferenceFilter rememberMePreferenceFilter,
+      AuthenticationRequestGuardFilter authenticationRequestGuardFilter,
       LocalCredentialAuthenticationProvider localCredentialAuthenticationProvider,
       LocalLoginHandler localLoginHandler,
       ObjectProvider<GoogleOidcUserService> oidcUserServiceProvider,
@@ -75,6 +80,9 @@ class OAuthSecurityConfiguration {
                 .anyRequest()
                 .access(activeAccountAuthorizationManager));
     http.requestCache(requestCache -> requestCache.disable());
+    CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    csrfTokenRepository.setHeaderName("X-CSRF-TOKEN");
+    http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository));
     http.exceptionHandling(
         exceptions ->
             exceptions.defaultAuthenticationEntryPointFor(
@@ -82,6 +90,8 @@ class OAuthSecurityConfiguration {
                 PathPatternRequestMatcher.pathPattern("/api/**")));
     http.addFilterBefore(
         rememberMePreferenceFilter, OAuth2AuthorizationRequestRedirectFilter.class);
+    http.addFilterBefore(
+        authenticationRequestGuardFilter, UsernamePasswordAuthenticationFilter.class);
     http.authenticationProvider(localCredentialAuthenticationProvider);
     http.formLogin(
         form ->
@@ -130,7 +140,17 @@ class OAuthSecurityConfiguration {
 
   @Bean
   PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder(12);
+    return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+  }
+
+  @Bean
+  PasswordOperationLimiter passwordOperationLimiter() {
+    return new PasswordOperationLimiter(8);
+  }
+
+  @Bean
+  AuthenticationRequestGuardFilter authenticationRequestGuardFilter(Clock applicationClock) {
+    return new AuthenticationRequestGuardFilter(applicationClock);
   }
 
   @Bean

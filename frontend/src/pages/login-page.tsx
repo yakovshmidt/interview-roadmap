@@ -1,4 +1,4 @@
-import { type SyntheticEvent, useId, useState } from 'react';
+import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { queryClient } from '../app/query-client';
@@ -22,14 +22,21 @@ export function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const statusId = useId();
+  const firstFieldRef = useRef<HTMLInputElement>(null);
 
   useDocumentTitle(`${mode === 'sign-in' ? 'Sign in' : 'Create account'} | Blueprint`);
+
+  useEffect(() => {
+    firstFieldRef.current?.focus();
+  }, [mode]);
 
   function changeMode(nextMode: LoginMode) {
     setMode(nextMode);
     setError(null);
+    setNotice(null);
     setPassword('');
     setConfirmPassword('');
   }
@@ -37,6 +44,7 @@ export function LoginPage() {
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setNotice(null);
 
     if (mode === 'sign-up' && password !== confirmPassword) {
       setError('Passwords do not match.');
@@ -44,10 +52,12 @@ export function LoginPage() {
     }
 
     setSubmitting(true);
+    let registrationCompleted = false;
     try {
       const loginIdentifier = mode === 'sign-up' ? username : identifier;
       if (mode === 'sign-up') {
         await registerWithCredentials({ username, email, password });
+        registrationCompleted = true;
       }
       const session = await signInWithCredentials(loginIdentifier, password, rememberMe);
       queryClient.setQueryData(['session'], session);
@@ -55,10 +65,18 @@ export function LoginPage() {
         session.authenticated && session.status === 'SUSPENDED' ? '/access-unavailable' : '/',
       );
     } catch (caught) {
-      if (caught instanceof AuthApiError && caught.status === 409) {
+      if (registrationCompleted) {
+        setMode('sign-in');
+        setIdentifier(username);
+        setPassword('');
+        setConfirmPassword('');
+        setNotice('Account created. Sign in with your new password to continue.');
+      } else if (caught instanceof AuthApiError && caught.status === 409) {
         setError('That username or email is already registered.');
       } else if (caught instanceof AuthApiError && caught.status === 401) {
         setError('Incorrect username, email, or password.');
+      } else if (caught instanceof AuthApiError && caught.status === 429) {
+        setError('Too many attempts. Wait a few minutes and try again.');
       } else {
         setError('We could not complete the request. Please try again.');
       }
@@ -83,7 +101,7 @@ export function LoginPage() {
           </p>
 
           <form
-            aria-describedby={error ? statusId : undefined}
+            aria-describedby={error || notice ? statusId : undefined}
             className="credential-form"
             onSubmit={(event) => {
               void submit(event);
@@ -101,6 +119,7 @@ export function LoginPage() {
                     setIdentifier(event.target.value);
                   }}
                   required
+                  ref={firstFieldRef}
                   value={identifier}
                 />
               </label>
@@ -120,9 +139,13 @@ export function LoginPage() {
                     }}
                     pattern="[A-Za-z0-9][A-Za-z0-9._-]*"
                     required
+                    ref={firstFieldRef}
                     value={username}
                   />
-                  <small>3–40 characters: letters, numbers, dots, dashes, or underscores.</small>
+                  <small>
+                    3–40 characters. Start with a letter or number; then use letters, numbers, dots,
+                    dashes, or underscores.
+                  </small>
                 </label>
                 <label htmlFor="registration-email">
                   <span>Email</span>
@@ -200,6 +223,10 @@ export function LoginPage() {
               <p className="login-error" id={statusId} role="alert">
                 {error}
               </p>
+            ) : notice ? (
+              <p className="login-notice" id={statusId} role="status">
+                {notice}
+              </p>
             ) : null}
 
             <button
@@ -256,7 +283,7 @@ export function LoginPage() {
               title="GitHub — coming soon"
               type="button"
             >
-              <span aria-hidden="true">GH</span>
+              <GitHubIcon />
             </button>
             <button
               aria-label="Apple sign-in — coming soon"
@@ -265,7 +292,7 @@ export function LoginPage() {
               title="Apple — coming soon"
               type="button"
             >
-              <span aria-hidden="true">●</span>
+              <AppleIcon />
             </button>
             <button
               aria-label="LinkedIn sign-in — coming soon"
@@ -274,7 +301,7 @@ export function LoginPage() {
               title="LinkedIn — coming soon"
               type="button"
             >
-              <span aria-hidden="true">in</span>
+              <LinkedInIcon />
             </button>
           </div>
           <p className="social-login-note">GitHub, Apple, and LinkedIn are coming soon.</p>
@@ -286,4 +313,32 @@ export function LoginPage() {
 
 function GoogleIcon() {
   return <span aria-hidden="true">G</span>;
+}
+
+function GitHubIcon() {
+  return (
+    <svg aria-hidden="true" className="social-login-icon" viewBox="0 0 24 24">
+      <path d="M15 22v-4a5 5 0 0 0-1-3.5c3.3-.4 6.8-1.6 6.8-7A5.4 5.4 0 0 0 19.4 4a5 5 0 0 0-.1-3.5S18.2.1 15 1.8a13.4 13.4 0 0 0-7 0C4.8.1 3.7.5 3.7.5A5 5 0 0 0 3.6 4a5.4 5.4 0 0 0-1.4 3.7c0 5.4 3.5 6.6 6.8 7A5 5 0 0 0 8 18v4" />
+      <path d="M8 19c-3 .9-3-1.5-4-2" />
+    </svg>
+  );
+}
+
+function AppleIcon() {
+  return (
+    <svg aria-hidden="true" className="social-login-icon" viewBox="0 0 24 24">
+      <path d="M12 20.9c1.5 0 2.8 1.1 4 1.1 3 0 4-2 4-2s-3-2-3-7c0-2.5 1.5-3.5 1.5-3.5S16.5 8 15 8s-2.5 1-3 1-1.5-1-3-1-4 .5-4 5.5S7 22 9.5 22c1.5 0 1-1.1 2.5-1.1Z" />
+      <path d="M10 2c1 .5 2 2 2 5" />
+    </svg>
+  );
+}
+
+function LinkedInIcon() {
+  return (
+    <svg aria-hidden="true" className="social-login-icon" viewBox="0 0 24 24">
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z" />
+      <path d="M2 9h4v12H2z" />
+      <circle cx="4" cy="4" r="2" />
+    </svg>
+  );
 }
