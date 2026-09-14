@@ -433,6 +433,28 @@ a.auth-status:hover {
   outline-offset: 2px;
 }
 
+.credential-form input[aria-invalid='true'] {
+  border-color: #c43a32;
+  background: #fff8f7;
+}
+
+.credential-form label:has(.password-confirmation-match) input {
+  border-color: #157f72;
+  background: #f4fbf9;
+}
+
+.credential-form .password-confirmation {
+  font-weight: 700;
+}
+
+.credential-form .password-confirmation-match {
+  color: #157f72;
+}
+
+.credential-form .password-confirmation-mismatch {
+  color: #b6322b;
+}
+
 .credential-form small,
 .social-login-note {
   color: var(--muted);

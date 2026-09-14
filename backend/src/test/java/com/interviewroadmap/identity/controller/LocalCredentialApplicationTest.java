@@ -214,6 +214,20 @@ class LocalCredentialApplicationTest {
 
     CsrfSession csrf = csrfSession();
     register(csrf, "x", "not-an-email", "short").andExpect(status().isBadRequest());
+    mockMvc
+        .perform(
+            post("/api/v1/auth/registrations")
+                .cookie(csrf.cookie())
+                .header(csrf.headerName(), csrf.token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    objectMapper.writeValueAsBytes(
+                        new RegistrationRequest(
+                            "valid-user",
+                            "valid@example.com",
+                            "long-enough-password",
+                            "different-password"))))
+        .andExpect(status().isBadRequest());
   }
 
   private org.springframework.test.web.servlet.ResultActions register(
@@ -259,7 +273,13 @@ class LocalCredentialApplicationTest {
     return new CsrfSession(cookie, body.get("headerName").asText(), body.get("token").asText());
   }
 
-  private record RegistrationRequest(String username, String email, String password) {}
+  private record RegistrationRequest(
+      String username, String email, String password, String confirmPassword) {
+
+    RegistrationRequest(String username, String email, String password) {
+      this(username, email, password, password);
+    }
+  }
 
   private record CsrfSession(Cookie cookie, String headerName, String token) {}
 }

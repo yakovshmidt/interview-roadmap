@@ -57,6 +57,14 @@ describe('authentication status pages', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'user@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'long-password-1' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'long-pass' },
+    });
+    expect(screen.queryByText('Passwords do not match.')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'long-password-1' },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Passwords match.');
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
       target: { value: 'long-password-2' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
@@ -104,6 +112,7 @@ describe('authentication status pages', () => {
       username: 'roadmap.user',
       email: 'user@example.com',
       password: 'long-password-1',
+      confirmPassword: 'long-password-1',
     });
     expect(queryClient.getQueryData(['session'])).toEqual(session);
   });

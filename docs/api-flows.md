@@ -102,9 +102,11 @@ sequenceDiagram
     participant Web as React
     participant API as Spring Boot
     participant DB as PostgreSQL
-    User->>Web: Enter username, email, and matching password
+    User->>Web: Enter username, email, password, and confirmation
+    Web->>Web: Show match or mismatch feedback
     Web->>API: GET /auth/csrf
-    Web->>API: POST /auth/registrations + CSRF
+    Web->>API: POST /auth/registrations with both password fields + CSRF
+    API->>API: Reject mismatched password fields
     API->>DB: Create ACTIVE user, salted PBKDF2 credential, and USER role
     Web->>API: POST /auth/login + CSRF
     API-->>Web: Set opaque server-side session cookie
@@ -116,6 +118,9 @@ cannot bootstrap an administrator, reserve a verified Google email, or attach it
 Google account. Pre-authentication CSRF uses a same-origin cookie rather than a server-side session.
 Small-instance global and per-client limits protect CSRF bootstrap, login, and registration;
 password reset, provider linking, CAPTCHA, and email verification are separate future flows.
+The frontend provides immediate confirmation feedback, while the backend independently requires
+the password and confirmation to match. Only the password hash is persisted; the confirmation is
+discarded after validation.
 
 ## Administrator track grant
 
