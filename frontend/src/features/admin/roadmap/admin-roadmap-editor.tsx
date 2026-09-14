@@ -149,6 +149,7 @@ export function AdminRoadmapEditor({
       {
         version: roadmapQuery.data.version,
         edges: sortRoadmapEdges(draftEdges, tracks),
+        nodes: roadmapQuery.data.nodes,
       },
       {
         onError: (error) => {

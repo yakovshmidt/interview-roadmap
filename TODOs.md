@@ -13,6 +13,8 @@ add to the current product, not by a delivery commitment.
 - [x] Move Algorithms foundations into its hierarchical topic tree.
 - [x] Store each learner's configurable acyclic roadmap graph in PostgreSQL.
 - [x] Let administrators connect granted tracks into sequential and parallel roadmap branches.
+- [x] Let administrators freely arrange roadmap cards, draw arrows, and persist the canvas layout.
+- [x] Reject cycles and multi-track roadmaps without exactly one start and one end.
 
 ## Next: finish the Algorithms learning experience
 

@@ -69,6 +69,7 @@ public class AdminRoadmapController {
             userId,
             request == null ? null : request.expectedVersion(),
             request == null ? null : request.edges(),
+            request == null ? null : request.nodes(),
             administrator.authenticatedUser().id()));
   }
 }

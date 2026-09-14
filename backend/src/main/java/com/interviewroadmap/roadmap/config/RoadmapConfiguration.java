@@ -4,6 +4,7 @@ import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.identity.service.RoadmapIdentityService;
 import com.interviewroadmap.roadmap.mapper.RoadmapResponseMapper;
 import com.interviewroadmap.roadmap.repository.UserRoadmapEdgeRepository;
+import com.interviewroadmap.roadmap.repository.UserRoadmapNodePositionRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapRepository;
 import com.interviewroadmap.roadmap.service.UserRoadmapService;
 import com.interviewroadmap.shared.event.UserRegisteredEvent;
@@ -31,9 +32,10 @@ class RoadmapConfiguration {
       RoadmapIdentityService identityService,
       TrackLookupService trackLookupService,
       UserRoadmapEdgeRepository edgeRepository,
+      UserRoadmapNodePositionRepository positionRepository,
       UserRoadmapRepository roadmapRepository) {
     return new UserRoadmapService(
-        identityService, trackLookupService, edgeRepository, roadmapRepository);
+        identityService, trackLookupService, edgeRepository, positionRepository, roadmapRepository);
   }
 }
 

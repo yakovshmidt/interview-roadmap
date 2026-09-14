@@ -137,7 +137,7 @@ class UserRoadmapApplicationTest {
   }
 
   @Test
-  void createsTheDefaultGraphOnRegistrationAndAllowsAnExplicitEmptyGraph() throws Exception {
+  void createsTheDefaultGraphOnRegistrationAndRejectsMissingEndpoints() throws Exception {
     AuthenticatedUser administrator = administrator();
 
     mockMvc
@@ -147,16 +147,48 @@ class UserRoadmapApplicationTest {
         .andExpect(jsonPath("$.edges.length()").value(5));
 
     replace(administrator.id(), "{\"edges\":[]}", administrator)
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.edges").isEmpty());
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("ROADMAP_ENDPOINTS_REQUIRED"));
 
     mockMvc
         .perform(
             get("/api/v1/learn/roadmap").with(authentication(sessionAuthentication(administrator))))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.edges").isEmpty());
+        .andExpect(jsonPath("$.edges.length()").value(5));
+  }
 
-    replace(administrator.id(), defaultGraph(), administrator).andExpect(status().isOk());
+  @Test
+  void persistsCanvasPositionsWithTheRoadmapGraph() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("positioned");
+    grant(learner.id(), "algorithms", administrator.id());
+    grant(learner.id(), "cv", administrator.id());
+
+    replace(
+            learner.id(),
+            """
+            {
+              "edges":[{"fromTrackKey":"algorithms","toTrackKey":"cv"}],
+              "nodes":[
+                {"trackKey":"algorithms","x":75,"y":90},
+                {"trackKey":"cv","x":540,"y":360}
+              ]
+            }
+            """,
+            administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.nodes[0].trackKey").value("algorithms"))
+        .andExpect(jsonPath("$.nodes[0].x").value(75))
+        .andExpect(jsonPath("$.nodes[1].trackKey").value("cv"))
+        .andExpect(jsonPath("$.nodes[1].y").value(360));
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/roadmap", learner.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.nodes[0].x").value(75))
+        .andExpect(jsonPath("$.nodes[1].y").value(360));
   }
 
   @Test
@@ -344,7 +376,11 @@ class UserRoadmapApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.version").value(1));
 
-    replaceWithVersion(userId, 0, "{\"edges\":[]}", administrator)
+    replaceWithVersion(
+            userId,
+            0,
+            "{\"edges\":[{\"fromTrackKey\":\"algorithms\",\"toTrackKey\":\"system-design\"}]}",
+            administrator)
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("ROADMAP_CONCURRENT_UPDATE"));
 

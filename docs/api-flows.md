@@ -133,14 +133,14 @@ sequenceDiagram
 A grant requires an active user, active administrator, and active track. Repeating an
 already-active grant is safe.
 
-`GET /api/v1/admin/users/{userId}/roadmap` returns the graph and its current version.
-`PUT /api/v1/admin/users/{userId}/roadmap` fully replaces exact directed edges between accessible
-tracks and must include that observed version. Empty edges are valid. Self edges, duplicates,
-inaccessible tracks, and cycles return `400`; any stale replacement returns `409` and can be
-retried after GET. Learners receive only edges whose endpoints remain accessible. The administrator
-UI edits this same graph: a connection from A to B means B follows A, while granted tracks without a
-path between them are displayed in parallel. Visual card coordinates are derived by the client and
-are not persisted.
+`GET /api/v1/admin/users/{userId}/roadmap` returns its directed edges, canvas node positions, and
+current version. `PUT /api/v1/admin/users/{userId}/roadmap` atomically replaces the edges and
+positions between accessible tracks and must include that observed version. Self edges, duplicates,
+inaccessible tracks, cycles, or a multi-track graph without exactly one start and one end return
+`400`; any stale replacement returns `409` and can be retried after GET. Omitting `nodes` preserves
+the current positions for older API clients. Learners receive only graph data for tracks they can
+access. In the administrator canvas, a connection from A to B means B follows A; branches describe
+parallel preparation and may converge again before the single end node.
 
 ## Learner home and topic access
 

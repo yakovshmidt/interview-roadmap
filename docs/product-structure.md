@@ -227,7 +227,8 @@ graph can be replaced independently. Edges do not create prerequisites or automa
 3. Topic content is not separately assigned, scheduled, or versioned.
 4. A content update becomes current for every learner with the track.
 5. Topic order inside a track is global. Track sequence and parallel branches are personalized as a
-   backend DAG; cycles are rejected.
+   backend DAG with persisted canvas positions. Cycles are rejected, and each multi-track path must
+   have exactly one start and one end.
 6. Direct URLs enforce the same backend grant check as the learner home.
 7. Administrators may access every active track, its readable topics, and its coming-soon outline
    without grants.

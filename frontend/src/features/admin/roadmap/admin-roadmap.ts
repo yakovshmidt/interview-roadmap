@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { AuthApiError, fetchCsrfToken, retirePrivilegedSession } from '../../auth/auth-session';
-import { parseRoadmapGraph, type RoadmapEdge } from '../../roadmap/roadmap-graph';
+import {
+  parseRoadmapGraph,
+  parseRoadmapNodePositions,
+  type RoadmapEdge,
+  type RoadmapNodePosition,
+} from '../../roadmap/roadmap-graph';
 import { trackGrantsQueryKey, usersQueryKey } from '../users/admin-users';
 
 export type AdminRoadmapProblemCode =
@@ -9,6 +14,7 @@ export type AdminRoadmapProblemCode =
   | 'INVALID_ROADMAP'
   | 'ROADMAP_CONCURRENT_UPDATE'
   | 'ROADMAP_CYCLE'
+  | 'ROADMAP_ENDPOINTS_REQUIRED'
   | 'ROADMAP_TRACK_NOT_ACCESSIBLE'
   | 'TRACK_NOT_FOUND'
   | 'USER_NOT_ACTIVE'
@@ -19,6 +25,7 @@ const adminRoadmapProblemCodes = new Set<AdminRoadmapProblemCode>([
   'INVALID_ROADMAP',
   'ROADMAP_CONCURRENT_UPDATE',
   'ROADMAP_CYCLE',
+  'ROADMAP_ENDPOINTS_REQUIRED',
   'ROADMAP_TRACK_NOT_ACCESSIBLE',
   'TRACK_NOT_FOUND',
   'USER_NOT_ACTIVE',
@@ -40,11 +47,13 @@ export const adminRoadmapQueryKey = (userId: string) =>
 type ReplaceRoadmapRequest = {
   readonly expectedVersion: number;
   readonly edges: readonly RoadmapEdge[];
+  readonly nodes: readonly RoadmapNodePosition[];
 };
 
 export type AdminRoadmapState = {
   readonly version: number;
   readonly edges: readonly RoadmapEdge[];
+  readonly nodes: readonly RoadmapNodePosition[];
 };
 
 function parseAdminRoadmap(value: unknown): AdminRoadmapState {
@@ -59,7 +68,11 @@ function parseAdminRoadmap(value: unknown): AdminRoadmapState {
   ) {
     throw new Error('Admin roadmap response does not match the API contract');
   }
-  return { version: response.version, edges: parseRoadmapGraph(value) };
+  return {
+    version: response.version,
+    edges: parseRoadmapGraph(value),
+    nodes: parseRoadmapNodePositions(value),
+  };
 }
 
 async function fetchAdminRoadmap(userId: string): Promise<AdminRoadmapState> {
@@ -80,6 +93,7 @@ async function replaceAdminRoadmap(
   const request: ReplaceRoadmapRequest = {
     expectedVersion: roadmap.version,
     edges: [...roadmap.edges],
+    nodes: [...roadmap.nodes],
   };
   const response = await fetch(`/api/v1/admin/users/${userId}/roadmap`, {
     method: 'PUT',

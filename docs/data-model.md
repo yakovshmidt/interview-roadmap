@@ -101,6 +101,12 @@ user_roadmap_edge
   successor_track_id          → track
   primary key(user_id, predecessor_track_id, successor_track_id)
 
+user_roadmap_node_position
+  user_id                     → user_roadmap
+  track_id                    → track
+  x, y                        administrator canvas coordinates
+  primary key(user_id, track_id)
+
 topic_checkpoint_completion
   user_id                     → app_user
   topic_id                    → topic
@@ -117,10 +123,12 @@ A grant exposes every active topic plus disabled coming-soon metadata in the tra
 adjacency-list tree and siblings are ordered by `position`. There are no release,
 assignment, topic-grant, or content-version tables in the current model.
 
-Each user's roadmap is a directed acyclic graph over complete tracks. Exact prerequisite edges
-support sequential work, parallel branches, and convergence. A full replacement includes the
-version observed by its editor and claims `user_roadmap.version`, so concurrent or later stale
-replacements conflict instead of silently overwriting newer work.
+Each user's roadmap is a directed acyclic graph over complete tracks. Exact directed edges support
+sequential work, parallel branches, and convergence. Every multi-track roadmap has exactly one
+start and one end; this also keeps every granted track in one connected preparation path. Canvas
+coordinates are persisted with the graph so an administrator can arrange the path spatially. A
+full replacement includes the version observed by its editor and claims `user_roadmap.version`, so
+concurrent or later stale replacements conflict instead of silently overwriting newer work.
 
 ## Topic resource bundle
 

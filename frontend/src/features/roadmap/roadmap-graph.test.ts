@@ -4,7 +4,10 @@ import {
   buildRoadmapStages,
   canConnectRoadmapTracks,
   parseRoadmapGraph,
+  parseRoadmapNodePositions,
+  roadmapEndpoints,
   sameRoadmapEdges,
+  sameRoadmapNodePositions,
   sortRoadmapEdges,
   type RoadmapEdge,
 } from './roadmap-graph';
@@ -67,6 +70,9 @@ describe('roadmap graph', () => {
         ],
       }),
     ).toThrow(/duplicate/);
+    expect(() => parseRoadmapNodePositions({ nodes: [{ trackKey: 'cv', x: 5001, y: 4 }] })).toThrow(
+      /node contract/,
+    );
   });
 
   it('sorts and compares edge sets without depending on server order', () => {
@@ -76,5 +82,47 @@ describe('roadmap graph', () => {
     expect(sortRoadmapEdges([first, second], tracks)).toEqual([second, first]);
     expect(sameRoadmapEdges([first, second], [second, first])).toBe(true);
     expect(sameRoadmapEdges([first], [second])).toBe(false);
+  });
+
+  it('parses and compares persisted canvas positions', () => {
+    const nodes = parseRoadmapNodePositions({
+      nodes: [
+        { trackKey: 'algorithms', x: 120, y: 80 },
+        { trackKey: 'cv', x: 520, y: 300 },
+      ],
+    });
+
+    expect(nodes).toHaveLength(2);
+    expect(
+      sameRoadmapNodePositions(nodes, [
+        { trackKey: 'cv', x: 520, y: 300 },
+        { trackKey: 'algorithms', x: 120, y: 80 },
+      ]),
+    ).toBe(true);
+    expect(() =>
+      parseRoadmapNodePositions({
+        nodes: [
+          { trackKey: 'cv', x: 1, y: 2 },
+          { trackKey: 'cv', x: 3, y: 4 },
+        ],
+      }),
+    ).toThrow(/duplicate/);
+  });
+
+  it('requires one start and one end while allowing parallel branches', () => {
+    const validEdges: readonly RoadmapEdge[] = [
+      { fromTrackKey: 'algorithms', toTrackKey: 'system-design' },
+      { fromTrackKey: 'system-design', toTrackKey: 'behavioral' },
+      { fromTrackKey: 'system-design', toTrackKey: 'cv' },
+      { fromTrackKey: 'behavioral', toTrackKey: 'job-search' },
+      { fromTrackKey: 'cv', toTrackKey: 'job-search' },
+    ];
+
+    expect(roadmapEndpoints(tracks, validEdges)).toEqual({
+      starts: ['algorithms'],
+      ends: ['job-search'],
+      valid: true,
+    });
+    expect(roadmapEndpoints(tracks.slice(0, 2), []).valid).toBe(false);
   });
 });
