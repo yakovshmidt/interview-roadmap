@@ -20,12 +20,20 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [confirmPasswordTouched, setConfirmPasswordTouched] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const statusId = useId();
   const firstFieldRef = useRef<HTMLInputElement>(null);
+  const passwordsMatch = password === confirmPassword;
+  const showPasswordMatch = confirmPassword.length > 0 && passwordsMatch;
+  const showPasswordMismatch =
+    confirmPassword.length > 0 &&
+    !passwordsMatch &&
+    (confirmPasswordTouched || confirmPassword.length >= password.length);
+  const passwordConfirmationId = `${statusId}-password-confirmation`;
 
   useDocumentTitle(`${mode === 'sign-in' ? 'Sign in' : 'Create account'} | Blueprint`);
 
@@ -39,6 +47,7 @@ export function LoginPage() {
     setNotice(null);
     setPassword('');
     setConfirmPassword('');
+    setConfirmPasswordTouched(false);
   }
 
   async function submit(event: SyntheticEvent<HTMLFormElement>) {
@@ -47,7 +56,7 @@ export function LoginPage() {
     setNotice(null);
 
     if (mode === 'sign-up' && password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setConfirmPasswordTouched(true);
       return;
     }
 
@@ -56,7 +65,7 @@ export function LoginPage() {
     try {
       const loginIdentifier = mode === 'sign-up' ? username : identifier;
       if (mode === 'sign-up') {
-        await registerWithCredentials({ username, email, password });
+        await registerWithCredentials({ username, email, password, confirmPassword });
         registrationCompleted = true;
       }
       const session = await signInWithCredentials(loginIdentifier, password, rememberMe);
@@ -190,6 +199,10 @@ export function LoginPage() {
                 <span>Confirm password</span>
                 <input
                   aria-label="Confirm password"
+                  aria-describedby={
+                    showPasswordMatch || showPasswordMismatch ? passwordConfirmationId : undefined
+                  }
+                  aria-invalid={showPasswordMismatch}
                   autoComplete="new-password"
                   id="registration-confirm-password"
                   maxLength={128}
@@ -197,11 +210,32 @@ export function LoginPage() {
                   name="confirm-password"
                   onChange={(event) => {
                     setConfirmPassword(event.target.value);
+                    setConfirmPasswordTouched(false);
+                  }}
+                  onBlur={() => {
+                    setConfirmPasswordTouched(true);
                   }}
                   required
                   type="password"
                   value={confirmPassword}
                 />
+                {showPasswordMatch ? (
+                  <small
+                    className="password-confirmation password-confirmation-match"
+                    id={passwordConfirmationId}
+                    role="status"
+                  >
+                    Passwords match.
+                  </small>
+                ) : showPasswordMismatch ? (
+                  <small
+                    className="password-confirmation password-confirmation-mismatch"
+                    id={passwordConfirmationId}
+                    role="alert"
+                  >
+                    Passwords do not match.
+                  </small>
+                ) : null}
               </label>
             ) : null}
 

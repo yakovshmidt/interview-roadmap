@@ -105,6 +105,7 @@ export type CredentialRegistration = {
   readonly username: string;
   readonly email: string;
   readonly password: string;
+  readonly confirmPassword: string;
 };
 
 export async function signInWithCredentials(
