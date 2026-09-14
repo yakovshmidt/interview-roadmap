@@ -5,6 +5,7 @@ import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.identity.model.RoadmapUserAccess;
 import com.interviewroadmap.identity.service.RoadmapIdentityService;
 import com.interviewroadmap.roadmap.model.RoadmapEdge;
+import com.interviewroadmap.roadmap.model.RoadmapGraph;
 import com.interviewroadmap.roadmap.model.entity.UserRoadmapEdgeEntity;
 import com.interviewroadmap.roadmap.model.entity.UserRoadmapEntity;
 import com.interviewroadmap.roadmap.model.request.RoadmapEdgeRequest;
@@ -53,8 +54,13 @@ public class UserRoadmapService {
   }
 
   @Transactional(readOnly = true)
-  public List<RoadmapEdge> get(UUID userId) {
+  public RoadmapGraph get(UUID userId) {
     List<TrackReference> accessibleTracks = accessibleTracks(userId);
+    long version =
+        roadmapRepository
+            .findById(userId)
+            .orElseThrow(() -> new IllegalStateException("Roadmap configuration is missing"))
+            .version();
     Map<UUID, TrackReference> trackById =
         accessibleTracks.stream()
             .collect(Collectors.toMap(TrackReference::id, track -> track, (left, right) -> left));
@@ -63,21 +69,23 @@ public class UserRoadmapService {
       positionById.put(accessibleTracks.get(position).id(), position);
     }
 
-    return edgeRepository.findAllByUserId(userId).stream()
-        .filter(
-            edge ->
-                trackById.containsKey(edge.predecessorTrackId())
-                    && trackById.containsKey(edge.successorTrackId()))
-        .sorted(
-            Comparator.comparingInt(
-                    (UserRoadmapEdgeEntity edge) -> positionById.get(edge.predecessorTrackId()))
-                .thenComparingInt(edge -> positionById.get(edge.successorTrackId())))
-        .map(
-            edge ->
-                new RoadmapEdge(
-                    trackById.get(edge.predecessorTrackId()).key(),
-                    trackById.get(edge.successorTrackId()).key()))
-        .toList();
+    List<RoadmapEdge> edges =
+        edgeRepository.findAllByUserId(userId).stream()
+            .filter(
+                edge ->
+                    trackById.containsKey(edge.predecessorTrackId())
+                        && trackById.containsKey(edge.successorTrackId()))
+            .sorted(
+                Comparator.comparingInt(
+                        (UserRoadmapEdgeEntity edge) -> positionById.get(edge.predecessorTrackId()))
+                    .thenComparingInt(edge -> positionById.get(edge.successorTrackId())))
+            .map(
+                edge ->
+                    new RoadmapEdge(
+                        trackById.get(edge.predecessorTrackId()).key(),
+                        trackById.get(edge.successorTrackId()).key()))
+            .toList();
+    return new RoadmapGraph(version, edges);
   }
 
   @Transactional
@@ -102,8 +110,11 @@ public class UserRoadmapService {
   }
 
   @Transactional
-  public List<RoadmapEdge> replace(
-      UUID userId, @Nullable List<RoadmapEdgeRequest> requestedEdges, UUID administratorId) {
+  public RoadmapGraph replace(
+      UUID userId,
+      @Nullable Long expectedVersion,
+      @Nullable List<RoadmapEdgeRequest> requestedEdges,
+      UUID administratorId) {
     identityService.requireActiveAdministrator(administratorId);
     List<TrackReference> accessibleTracks = accessibleTracks(userId);
     Map<String, TrackReference> trackByKey =
@@ -116,11 +127,9 @@ public class UserRoadmapService {
                     LinkedHashMap::new));
     List<RoadmapEdge> edges = validate(requestedEdges, trackByKey.keySet());
 
-    long expectedVersion =
-        roadmapRepository
-            .findById(userId)
-            .orElseThrow(() -> new IllegalStateException("Roadmap configuration is missing"))
-            .version();
+    if (expectedVersion == null || expectedVersion < 0) {
+      throw InvalidRoadmapException.invalidRequest();
+    }
     if (roadmapRepository.claimVersion(userId, expectedVersion) != 1) {
       throw new ConcurrentRoadmapUpdateException();
     }
@@ -136,7 +145,7 @@ public class UserRoadmapService {
                         trackByKey.get(edge.toTrackKey()).id()))
             .toList());
     identityService.recordRoadmapUpdated(administratorId, userId);
-    return edges;
+    return new RoadmapGraph(expectedVersion + 1, edges);
   }
 
   private List<TrackReference> accessibleTracks(UUID userId) {

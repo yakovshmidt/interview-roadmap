@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 export type AccountStatus = 'ACTIVE' | 'SUSPENDED';
 
@@ -36,6 +36,12 @@ const anonymousSession: AuthSession = {
   status: null,
   administrator: false,
 };
+
+export function retirePrivilegedSession(queryClient: QueryClient) {
+  queryClient.removeQueries({ queryKey: ['admin'] });
+  queryClient.setQueryData(['session'], anonymousSession);
+  void queryClient.invalidateQueries({ queryKey: ['session'], exact: true });
+}
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

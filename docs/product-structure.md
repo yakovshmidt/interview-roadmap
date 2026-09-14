@@ -68,6 +68,8 @@ unavailable until their first reviewed topic or approved outline exists.
 - Opens `Preparation Track` to preview the learner experience.
 - Reviews registered users.
 - Grants or revokes complete tracks.
+- Connects a learner's granted tracks into an acyclic preparation path; tracks without a connecting
+  edge begin in parallel.
 - Does not assemble weekly releases or learner-specific topic sequences.
 
 ## Public landing and learner roadmap
@@ -233,7 +235,7 @@ graph can be replaced independently. Edges do not create prerequisites or automa
 /roadmap                       Overview of granted tracks, or every track for an administrator
 /roadmap/:trackKey             Hierarchical roadmap for one granted track
 /learn/:trackKey/topics/:topicKey   Protected topic reader
-/admin/users                   Registered users and track grants
+/admin/users                   Registered users, track grants, and personal roadmap graphs
 ```
 
 Section topics organize the roadmap and are not directly readable. Material topics open through

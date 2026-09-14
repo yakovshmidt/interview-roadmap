@@ -1,3 +1,4 @@
+import axe from 'axe-core';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,11 @@ const administrator = {
 };
 
 function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
+  const responseBody =
+    typeof body === 'object' && body !== null && 'edges' in body && !('version' in body)
+      ? { version: 0, ...body }
+      : body;
+  return new Response(JSON.stringify(responseBody), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
@@ -36,6 +41,11 @@ function renderPage() {
     status: 'ACTIVE',
     administrator: true,
   });
+  const router = createMemoryRouter(appRoutes, { initialEntries: ['/admin/users'] });
+  return render(<RouterProvider router={router} />);
+}
+
+function renderUncachedPage() {
   const router = createMemoryRouter(appRoutes, { initialEntries: ['/admin/users'] });
   return render(<RouterProvider router={router} />);
 }
@@ -381,6 +391,674 @@ describe('admin users page', () => {
     });
   });
 
+  it('builds and saves an ordered roadmap from granted tracks', async () => {
+    let savedEdges: unknown;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+              { trackKey: 'job-search', title: 'Job Search', granted: false },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (init?.method === 'PUT') {
+          if (typeof init.body !== 'string') throw new Error('Expected a JSON request body');
+          savedEdges = JSON.parse(init.body);
+          return Promise.resolve(jsonResponse(savedEdges));
+        }
+        return Promise.resolve(jsonResponse({ edges: [] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+
+    expect(
+      await screen.findByRole('heading', { name: `Roadmap for ${learner.displayName}` }),
+    ).toBeVisible();
+    const trackGraph = screen.getByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(trackGraph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(trackGraph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    expect(screen.getByText('Algorithms → CV')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: `Save roadmap for ${learner.displayName}` }),
+    );
+
+    await waitFor(() => {
+      expect(savedEdges).toEqual({
+        expectedVersion: 0,
+        edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }],
+      });
+    });
+    const saveRequest = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        input === `/api/v1/admin/users/${learner.userId}/roadmap` && init?.method === 'PUT',
+    );
+    expect(saveRequest?.[1]?.headers).toEqual({
+      'X-CSRF-TOKEN': 'csrf-value',
+      'Content-Type': 'application/json',
+    });
+  });
+
+  it('prevents closing the editor or changing access while a roadmap is saving', async () => {
+    let completeSave: ((response: Response) => void) | undefined;
+    const pendingSave = new Promise<Response>((resolve) => {
+      completeSave = resolve;
+    });
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (init?.method === 'PUT') return pendingSave;
+        return Promise.resolve(jsonResponse({ edges: [] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+
+    const close = screen.getByRole('button', { name: /Close roadmap editor for Learner/ });
+    const revoke = screen.getByRole('button', { name: /Revoke Algorithms from Learner/ });
+    await waitFor(() => {
+      expect(close).toBeDisabled();
+      expect(revoke).toBeDisabled();
+    });
+
+    completeSave?.(jsonResponse({ edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }] }));
+    await waitFor(() => {
+      expect(close).toBeEnabled();
+      expect(revoke).toBeEnabled();
+    });
+  });
+
+  it('prevents a connection that would create a roadmap cycle', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          return Promise.resolve(
+            jsonResponse({
+              edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }],
+            }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    await screen.findByText('Algorithms → CV');
+    const trackGraph = screen.getByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(within(trackGraph).getByRole('button', { name: 'Start connection from CV' }));
+
+    expect(screen.getByText(/Unavailable destinations would duplicate/)).toBeVisible();
+    expect(
+      within(trackGraph).getByRole('button', { name: 'Place Algorithms after CV' }),
+    ).toBeDisabled();
+  });
+
+  it('restores focus after a roadmap save retry fails again', async () => {
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        return Promise.resolve(
+          init?.method === 'PUT'
+            ? new Response(null, { status: 503 })
+            : jsonResponse({ edges: [] }),
+        );
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    const heading = await screen.findByRole('heading', {
+      name: `Roadmap for ${learner.displayName}`,
+    });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+  });
+
+  it('keeps the roadmap toggle focused and discards draft connections', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          return Promise.resolve(
+            jsonResponse({ edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }] }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    const configure = await screen.findByRole('button', { name: /Configure roadmap for Learner/ });
+    configure.focus();
+    fireEvent.click(configure);
+    const close = await screen.findByRole('button', { name: /Close roadmap editor for Learner/ });
+    expect(close).toHaveFocus();
+    await screen.findByText('Algorithms → CV');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remove connection from Algorithms to CV' }),
+    );
+    expect(screen.queryByText('Algorithms → CV')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByText('Algorithms → CV')).toBeVisible();
+
+    fireEvent.click(close);
+    expect(
+      screen.queryByRole('heading', { name: `Roadmap for ${learner.displayName}` }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Configure roadmap for Learner/ })).toHaveFocus();
+  });
+
+  it('restores focus after the roadmap is retried', async () => {
+    let roadmapReads = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: true }],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          roadmapReads += 1;
+          return Promise.resolve(
+            roadmapReads === 1 ? new Response(null, { status: 503 }) : jsonResponse({ edges: [] }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const alert = await screen.findByRole('alert');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    const heading = await screen.findByRole('heading', {
+      name: `Roadmap for ${learner.displayName}`,
+    });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(roadmapReads).toBe(2);
+  });
+
+  it('routes a connection that skips a stage around intervening cards', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'system-design', title: 'System Design', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          return Promise.resolve(
+            jsonResponse({
+              edges: [
+                { fromTrackKey: 'algorithms', toTrackKey: 'system-design' },
+                { fromTrackKey: 'system-design', toTrackKey: 'cv' },
+                { fromTrackKey: 'algorithms', toTrackKey: 'cv' },
+              ],
+            }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    await screen.findByText('Algorithms → CV');
+
+    const skipEdge = document.querySelector<SVGPathElement>('[data-edge="algorithms->cv"]');
+    expect(skipEdge).toHaveAttribute('data-route', 'skip');
+    expect(skipEdge?.getAttribute('d')).toContain(' L ');
+  });
+
+  it('reloads a roadmap changed by another administrator and restores focus', async () => {
+    let roadmapReads = 0;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'system-design', title: 'System Design', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (init?.method === 'PUT') {
+          return Promise.resolve(jsonResponse({ code: 'ROADMAP_CONCURRENT_UPDATE' }, 409));
+        }
+        roadmapReads += 1;
+        return Promise.resolve(
+          jsonResponse({
+            edges:
+              roadmapReads === 1
+                ? []
+                : [{ fromTrackKey: 'algorithms', toTrackKey: 'system-design' }],
+          }),
+        );
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reload latest' }));
+
+    expect(await screen.findByText('Algorithms → System Design')).toBeVisible();
+    const heading = screen.getByRole('heading', { name: `Roadmap for ${learner.displayName}` });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+    expect(roadmapReads).toBe(2);
+  });
+
+  it('refreshes track access instead of retrying a stale roadmap save', async () => {
+    let grantReads = 0;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        grantReads += 1;
+        return Promise.resolve(
+          jsonResponse({
+            tracks:
+              grantReads === 1
+                ? [
+                    { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                    { trackKey: 'cv', title: 'CV', granted: true },
+                  ]
+                : [
+                    { trackKey: 'algorithms', title: 'Algorithms', granted: false },
+                    { trackKey: 'cv', title: 'CV', granted: false },
+                  ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (init?.method === 'PUT') {
+          return Promise.resolve(jsonResponse({ code: 'ROADMAP_TRACK_NOT_ACCESSIBLE' }, 400));
+        }
+        return Promise.resolve(jsonResponse({ edges: [] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+
+    const refreshedGrant = await screen.findByRole('button', {
+      name: /Grant Algorithms to Learner/,
+    });
+    await waitFor(() => {
+      expect(refreshedGrant).toHaveFocus();
+    });
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Roadmap graph' })).not.toBeInTheDocument();
+    expect(grantReads).toBe(2);
+  });
+
+  it('keeps the draft when reloading a concurrent update fails', async () => {
+    let roadmapReads = 0;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (init?.method === 'PUT') {
+          return Promise.resolve(jsonResponse({ code: 'ROADMAP_CONCURRENT_UPDATE' }, 409));
+        }
+        roadmapReads += 1;
+        return Promise.resolve(
+          roadmapReads === 1 ? jsonResponse({ edges: [] }) : new Response(null, { status: 503 }),
+        );
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+    const reload = await screen.findByRole('button', { name: 'Reload latest' });
+    fireEvent.click(reload);
+
+    await waitFor(() => {
+      expect(roadmapReads).toBe(2);
+    });
+    expect(screen.getByText('Algorithms → CV')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Reload latest' })).toBeVisible();
+  });
+
+  it('moves focus to registered users when the roadmap account becomes inactive', async () => {
+    let usersReads = 0;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        usersReads += 1;
+        return Promise.resolve(
+          jsonResponse({
+            users: [usersReads === 1 ? learner : { ...learner, status: 'SUSPENDED' }],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (init?.method === 'PUT') {
+          return Promise.resolve(jsonResponse({ code: 'USER_NOT_ACTIVE' }, 409));
+        }
+        return Promise.resolve(jsonResponse({ edges: [] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(
+      within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+    );
+    fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+
+    expect(await screen.findByText('Account suspended')).toBeVisible();
+    const usersHeading = screen.getByRole('heading', { name: 'Registered users' });
+    await waitFor(() => {
+      expect(usersHeading).toHaveFocus();
+    });
+    expect(usersReads).toBe(2);
+  });
+
+  it.each([
+    { name: 'roadmap load', failure: 'GET' },
+    { name: 'CSRF lookup', failure: 'CSRF' },
+    { name: 'roadmap update', failure: 'PUT' },
+  ])('retires cached administrator data after a forbidden $name', async ({ failure }) => {
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/auth/session') {
+        return Promise.resolve(
+          jsonResponse({
+            authenticated: false,
+            userId: null,
+            status: null,
+            administrator: false,
+          }),
+        );
+      }
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [
+              { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+              { trackKey: 'cv', title: 'CV', granted: true },
+            ],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        if (failure === 'GET' && init?.method === undefined) {
+          return Promise.resolve(jsonResponse({ code: 'ADMINISTRATOR_ACCESS_REQUIRED' }, 403));
+        }
+        if (failure === 'PUT' && init?.method === 'PUT') {
+          return Promise.resolve(jsonResponse({ code: 'ADMINISTRATOR_ACCESS_REQUIRED' }, 403));
+        }
+        return Promise.resolve(jsonResponse({ edges: [] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          failure === 'CSRF'
+            ? new Response(null, { status: 401 })
+            : jsonResponse({
+                token: 'csrf-value',
+                headerName: 'X-CSRF-TOKEN',
+                parameterName: '_csrf',
+              }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    if (failure !== 'GET') {
+      const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+      fireEvent.click(
+        within(graph).getByRole('button', { name: 'Start connection from Algorithms' }),
+      );
+      fireEvent.click(within(graph).getByRole('button', { name: 'Place CV after Algorithms' }));
+      fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+    }
+
+    expect(
+      await screen.findByRole('heading', { name: 'Administrator access required' }),
+    ).toBeVisible();
+    expect(screen.queryByText(learner.email)).not.toBeInTheDocument();
+  });
+
+  it('has no automated accessibility violations with the roadmap editor open', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          return Promise.resolve(jsonResponse({ edges: [] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    await screen.findByRole('heading', { name: `Roadmap for ${learner.displayName}` });
+    const result = await axe.run(document.body, {
+      rules: {
+        'color-contrast': { enabled: false },
+        'link-in-text-block': { enabled: false },
+      },
+    });
+
+    expect(result.violations.map(({ id }) => id)).toEqual([]);
+  });
+
   it('shows a clear empty state when nobody has registered', async () => {
     vi.stubGlobal(
       'fetch',
@@ -392,13 +1070,58 @@ describe('admin users page', () => {
     expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeInTheDocument();
   });
 
+  it('distinguishes a session lookup failure and retries it', async () => {
+    let sessionReads = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/auth/session') {
+          sessionReads += 1;
+          return Promise.resolve(
+            sessionReads === 1
+              ? new Response(null, { status: 503 })
+              : jsonResponse({
+                  authenticated: true,
+                  userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+                  status: 'ACTIVE',
+                  administrator: true,
+                }),
+          );
+        }
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderUncachedPage();
+    const alert = await screen.findByRole('alert');
+    expect(
+      within(alert).getByRole('heading', { name: 'Could not check administrator access' }),
+    ).toBeVisible();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeVisible();
+    expect(sessionReads).toBe(2);
+  });
+
   it('explains when the current user is not an administrator', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(new Response(null, { status: 403 }))),
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse({
+            authenticated: true,
+            userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+            status: 'ACTIVE',
+            administrator: false,
+          }),
+        ),
+      ),
     );
 
-    renderPage();
+    renderUncachedPage();
 
     expect(
       await screen.findByRole('heading', { name: 'Administrator access required' }),
