@@ -127,11 +127,14 @@ adjacency-list tree and siblings are ordered by `position`. There are no release
 assignment, topic-grant, or content-version tables in the current model.
 
 Each user's roadmap is a directed acyclic graph over complete tracks. Exact directed edges support
-sequential work, parallel branches, and convergence. Every multi-track roadmap has exactly one
-start and one end; this also keeps every granted track in one connected preparation path. Canvas
-coordinates are persisted with the graph so an administrator can arrange the path spatially. A
-full replacement includes the version observed by its editor and claims `user_roadmap.version`, so
-concurrent or later stale replacements conflict instead of silently overwriting newer work.
+sequential work, parallel branches, and convergence. `Start` and `End` are terminal graph concepts,
+not track rows: Start may lead to several root tracks and several leaf tracks may converge into End. Every
+accessible track must be reachable from Start and must be able to reach End, so the whole roadmap
+stays inside one preparation flow. `user_roadmap_terminal_edge` persists those terminal-to-track
+relationships separately from track-to-track edges. Canvas coordinates are persisted only for
+track nodes; the UI positions terminals. A full replacement includes the version observed by its
+editor and claims `user_roadmap.version`, so concurrent or later stale replacements conflict
+instead of silently overwriting newer work.
 
 ## Topic resource bundle
 

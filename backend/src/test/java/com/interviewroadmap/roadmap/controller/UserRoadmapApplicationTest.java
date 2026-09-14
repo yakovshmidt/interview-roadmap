@@ -137,7 +137,115 @@ class UserRoadmapApplicationTest {
   }
 
   @Test
-  void createsTheDefaultGraphOnRegistrationAndRejectsMissingEndpoints() throws Exception {
+  void persistsStartAndEndAsTerminalNodesInsteadOfTrackRoles() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("terminal-nodes");
+    grant(learner.id(), "algorithms", administrator.id());
+    grant(learner.id(), "cv", administrator.id());
+
+    replace(
+            learner.id(),
+            """
+            {
+              "edges":[],
+              "startTrackKeys":["algorithms","cv"],
+              "endTrackKeys":["algorithms","cv"]
+            }
+            """,
+            administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.startTrackKeys.length()").value(2))
+        .andExpect(jsonPath("$.endTrackKeys.length()").value(2));
+
+    mockMvc
+        .perform(get("/api/v1/learn/roadmap").with(authentication(sessionAuthentication(learner))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.startTrackKeys[0]").value("algorithms"))
+        .andExpect(jsonPath("$.startTrackKeys[1]").value("cv"))
+        .andExpect(jsonPath("$.endTrackKeys[0]").value("algorithms"))
+        .andExpect(jsonPath("$.endTrackKeys[1]").value("cv"));
+
+    assertThat(terminalEdgeCount(learner.id())).isEqualTo(4);
+  }
+
+  @Test
+  void roundTripsAnEmptyRoadmapForALearnerWithoutGrantedTracks() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("empty-roadmap");
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/roadmap", learner.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.version").value(0))
+        .andExpect(jsonPath("$.edges.length()").value(0))
+        .andExpect(jsonPath("$.nodes.length()").value(0))
+        .andExpect(jsonPath("$.startTrackKeys.length()").value(0))
+        .andExpect(jsonPath("$.endTrackKeys.length()").value(0));
+
+    replace(
+            learner.id(),
+            """
+            {
+              "expectedVersion":0,
+              "edges":[],
+              "nodes":[],
+              "startTrackKeys":[],
+              "endTrackKeys":[]
+            }
+            """,
+            administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.version").value(1))
+        .andExpect(jsonPath("$.startTrackKeys.length()").value(0))
+        .andExpect(jsonPath("$.endTrackKeys.length()").value(0));
+  }
+
+  @Test
+  void rejectsTerminalConnectionsThatLeaveATrackOutsideThePath() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("disconnected-terminal");
+    grant(learner.id(), "algorithms", administrator.id());
+    grant(learner.id(), "cv", administrator.id());
+
+    replace(
+            learner.id(),
+            """
+            {
+              "edges":[],
+              "startTrackKeys":["algorithms"],
+              "endTrackKeys":["cv"]
+            }
+            """,
+            administrator)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("ROADMAP_ENDPOINTS_REQUIRED"));
+  }
+
+  @Test
+  void rejectsStartOnANonRootTrackAndEndOnANonLeafTrack() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("terminal-direction");
+    grant(learner.id(), "algorithms", administrator.id());
+    grant(learner.id(), "cv", administrator.id());
+
+    replace(
+            learner.id(),
+            """
+            {
+              "edges":[{"fromTrackKey":"algorithms","toTrackKey":"cv"}],
+              "startTrackKeys":["cv"],
+              "endTrackKeys":["algorithms"]
+            }
+            """,
+            administrator)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("ROADMAP_ENDPOINTS_REQUIRED"));
+  }
+
+  @Test
+  void createsTheDefaultGraphOnRegistrationAndRejectsDisconnectedTerminals() throws Exception {
     AuthenticatedUser administrator = administrator();
 
     mockMvc
@@ -146,7 +254,16 @@ class UserRoadmapApplicationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.edges.length()").value(5));
 
-    replace(administrator.id(), "{\"edges\":[]}", administrator)
+    replace(
+            administrator.id(),
+            """
+            {
+              "edges":[],
+              "startTrackKeys":["algorithms"],
+              "endTrackKeys":["job-search"]
+            }
+            """,
+            administrator)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("ROADMAP_ENDPOINTS_REQUIRED"));
 
@@ -520,6 +637,11 @@ class UserRoadmapApplicationTest {
   private int edgeCount(UUID userId) {
     return jdbcTemplate.queryForObject(
         "select count(*) from user_roadmap_edge where user_id = ?", Integer.class, userId);
+  }
+
+  private int terminalEdgeCount(UUID userId) {
+    return jdbcTemplate.queryForObject(
+        "select count(*) from user_roadmap_terminal_edge where user_id = ?", Integer.class, userId);
   }
 
   private AuthenticatedUser administrator() {

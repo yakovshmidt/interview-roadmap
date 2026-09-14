@@ -8,4 +8,6 @@ public record ReplaceRoadmapRequest(
     @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Long expectedVersion,
     @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<RoadmapEdgeRequest> edges,
     @Nullable @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-        List<RoadmapNodePositionRequest> nodes) {}
+        List<RoadmapNodePositionRequest> nodes,
+    @Nullable List<String> startTrackKeys,
+    @Nullable List<String> endTrackKeys) {}

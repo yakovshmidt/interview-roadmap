@@ -144,14 +144,16 @@ administrator's personal roadmap.
 An administrator can configure only their own administrator account; another administrator's
 personal track selection and graph return `403`.
 
-`GET /api/v1/admin/users/{userId}/roadmap` returns its directed edges, canvas node positions, and
-current version. `PUT /api/v1/admin/users/{userId}/roadmap` atomically replaces the edges and
-positions between accessible tracks and must include that observed version. Self edges, duplicates,
-inaccessible tracks, cycles, or a multi-track graph without exactly one start and one end return
-`400`; any stale replacement returns `409` and can be retried after GET. Omitting `nodes` preserves
-the current positions for older API clients. Learners receive only graph data for tracks they can
-access. In the administrator canvas, a connection from A to B means B follows A; branches describe
-parallel preparation and may converge again before the single end node.
+`GET /api/v1/admin/users/{userId}/roadmap` returns its directed track edges, terminal connections,
+canvas node positions, and current version. `PUT /api/v1/admin/users/{userId}/roadmap` atomically
+replaces those relationships between accessible tracks and must include that observed version.
+Self edges, duplicates, inaccessible tracks, cycles, or a graph in which a track is not reachable
+from Start or cannot reach End return `400`; any stale replacement returns `409` and can be retried
+after GET. Omitting `nodes` preserves current positions, while omitting terminal arrays infers
+source and sink tracks for older API clients. Learners receive only graph data for tracks they can
+access. Start and End are service nodes rather than curriculum tracks. Start may fan out to multiple
+root tracks and multiple leaf tracks may converge into End, while a connection from track A to
+track B means B follows A.
 
 ## Learner home and topic access
 

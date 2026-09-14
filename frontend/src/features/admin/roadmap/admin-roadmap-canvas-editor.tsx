@@ -4,14 +4,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
 
 import {
-  buildRoadmapStages,
   canConnectRoadmapTracks,
-  roadmapEndpoints,
+  hasCompleteRoadmapPath,
   sameRoadmapEdges,
   sameRoadmapNodePositions,
   sortRoadmapEdges,
@@ -25,8 +25,14 @@ import {
   useAdminRoadmap,
   useReplaceAdminRoadmap,
 } from './admin-roadmap';
+import {
+  createDefaultRoadmapPositions,
+  roadmapCanvasDimensions,
+  roadmapNodeHeight,
+  roadmapNodeWidth,
+} from './admin-roadmap-layout';
 
-/* eslint-disable react-a11y/prefer-tag-over-role -- SVG arrow paths are interactive and mirrored by native Remove buttons below the canvas. */
+/* eslint-disable react-a11y/prefer-tag-over-role -- SVG arrow paths follow the connection geometry and implement keyboard button semantics. */
 
 type EditorTrack = { readonly key: string; readonly title: string };
 type DragState = {
@@ -36,10 +42,19 @@ type DragState = {
   readonly offsetY: number;
 };
 
-const canvasWidth = 1120;
-const canvasHeight = 720;
-const nodeWidth = 230;
-const nodeHeight = 112;
+const nodeWidth = roadmapNodeWidth;
+const nodeHeight = roadmapNodeHeight;
+const terminalSize = 74;
+const startNodeKey = '__start__';
+const endNodeKey = '__end__';
+const minimumZoom = 0.5;
+const maximumZoom = 1.5;
+const zoomStep = 0.25;
+
+type VisualConnection =
+  | { readonly kind: 'track'; readonly from: string; readonly to: string }
+  | { readonly kind: 'start'; readonly from: typeof startNodeKey; readonly to: string }
+  | { readonly kind: 'end'; readonly from: string; readonly to: typeof endNodeKey };
 
 export function AdminRoadmapCanvasEditor({
   user,
@@ -68,8 +83,11 @@ export function AdminRoadmapCanvasEditor({
   const [draftNodesOverride, setDraftNodesOverride] = useState<
     readonly RoadmapNodePosition[] | null
   >(null);
+  const [draftStartOverride, setDraftStartOverride] = useState<readonly string[] | null>(null);
+  const [draftEndOverride, setDraftEndOverride] = useState<readonly string[] | null>(null);
   const [connectingFrom, setConnectingFrom] = useState<string | null>(null);
   const [dragging, setDragging] = useState<DragState | null>(null);
+  const [zoom, setZoom] = useState(1);
   const [announcement, setAnnouncement] = useState('');
   const [editorError, setEditorError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -84,7 +102,7 @@ export function AdminRoadmapCanvasEditor({
     [roadmapQuery.data, trackKeys],
   );
   const fallbackNodes = useMemo(
-    () => createDefaultPositions(tracks, serverEdges),
+    () => createDefaultRoadmapPositions(tracks, serverEdges),
     [tracks, serverEdges],
   );
   const serverNodes = useMemo(() => {
@@ -105,11 +123,60 @@ export function AdminRoadmapCanvasEditor({
   const draftNodes = (draftNodesOverride ?? serverNodes).filter(({ trackKey }) =>
     trackKeys.has(trackKey),
   );
+  const inferredTerminals = inferTerminalKeys(tracks, serverEdges);
+  const storedStartTrackKeys = (roadmapQuery.data?.startTrackKeys ?? []).filter((key) =>
+    trackKeys.has(key),
+  );
+  const storedEndTrackKeys = (roadmapQuery.data?.endTrackKeys ?? []).filter((key) =>
+    trackKeys.has(key),
+  );
+  const serverStartTrackKeys =
+    storedStartTrackKeys.length === 0 ? inferredTerminals.startTrackKeys : storedStartTrackKeys;
+  const serverEndTrackKeys =
+    storedEndTrackKeys.length === 0 ? inferredTerminals.endTrackKeys : storedEndTrackKeys;
+  const inferredDraftTerminals = inferTerminalKeys(tracks, draftEdges);
+  const draftStartTrackKeys = (
+    draftStartOverride ??
+    (storedStartTrackKeys.length === 0
+      ? inferredDraftTerminals.startTrackKeys
+      : storedStartTrackKeys)
+  ).filter((key) => trackKeys.has(key));
+  const draftEndTrackKeys = (
+    draftEndOverride ??
+    (storedEndTrackKeys.length === 0 ? inferredDraftTerminals.endTrackKeys : storedEndTrackKeys)
+  ).filter((key) => trackKeys.has(key));
   const positions = new Map(draftNodes.map((node) => [node.trackKey, node]));
-  const endpoints = roadmapEndpoints(tracks, draftEdges);
+  const { width: canvasWidth, height: canvasHeight } = roadmapCanvasDimensions(
+    tracks,
+    draftEdges,
+    draftNodes,
+  );
+  const hasCompletePath = hasCompleteRoadmapPath(tracks, draftEdges, {
+    startTrackKeys: draftStartTrackKeys,
+    endTrackKeys: draftEndTrackKeys,
+  });
+  const visualConnections: readonly VisualConnection[] = [
+    ...draftStartTrackKeys.map<VisualConnection>((to) => ({
+      kind: 'start',
+      from: startNodeKey,
+      to,
+    })),
+    ...draftEdges.map(({ fromTrackKey, toTrackKey }) => ({
+      kind: 'track' as const,
+      from: fromTrackKey,
+      to: toTrackKey,
+    })),
+    ...draftEndTrackKeys.map<VisualConnection>((from) => ({
+      kind: 'end',
+      from,
+      to: endNodeKey,
+    })),
+  ];
   const hasChanges =
     !sameRoadmapEdges(draftEdges, serverEdges) ||
-    !sameRoadmapNodePositions(draftNodes, serverNodes);
+    !sameRoadmapNodePositions(draftNodes, serverNodes) ||
+    !sameStringSet(draftStartTrackKeys, serverStartTrackKeys) ||
+    !sameStringSet(draftEndTrackKeys, serverEndTrackKeys);
 
   useEffect(() => {
     onDirtyChange(hasChanges);
@@ -132,6 +199,21 @@ export function AdminRoadmapCanvasEditor({
   };
 
   const connect = (fromTrackKey: string, toTrackKey: string) => {
+    if (fromTrackKey === startNodeKey) {
+      const to = trackByKey.get(toTrackKey);
+      if (
+        to === undefined ||
+        draftStartTrackKeys.includes(toTrackKey) ||
+        draftEdges.some(({ toTrackKey: destination }) => destination === toTrackKey)
+      )
+        return;
+      setDraftStartOverride([...draftStartTrackKeys, toTrackKey]);
+      setConnectingFrom(null);
+      setEditorError(null);
+      mutation.reset();
+      setAnnouncement(`Start now leads to ${to.title}.`);
+      return;
+    }
     const from = trackByKey.get(fromTrackKey);
     const to = trackByKey.get(toTrackKey);
     if (from === undefined || to === undefined) return;
@@ -150,24 +232,48 @@ export function AdminRoadmapCanvasEditor({
     setAnnouncement(`${from.title} now leads to ${to.title}.`);
   };
 
-  const remove = (edge: RoadmapEdge) => {
-    updateEdges(
-      draftEdges.filter(
-        (candidate) =>
-          candidate.fromTrackKey !== edge.fromTrackKey || candidate.toTrackKey !== edge.toTrackKey,
-      ),
-    );
+  const connectToEnd = (fromTrackKey: string) => {
+    const from = trackByKey.get(fromTrackKey);
+    if (
+      from === undefined ||
+      draftEndTrackKeys.includes(fromTrackKey) ||
+      draftEdges.some(({ fromTrackKey: source }) => source === fromTrackKey)
+    )
+      return;
+    setDraftEndOverride([...draftEndTrackKeys, fromTrackKey]);
+    setConnectingFrom(null);
+    setEditorError(null);
+    mutation.reset();
+    setAnnouncement(`${from.title} now leads to End.`);
+  };
+
+  const remove = (connection: VisualConnection) => {
+    if (connection.kind === 'start') {
+      setDraftStartOverride(draftStartTrackKeys.filter((key) => key !== connection.to));
+    } else if (connection.kind === 'end') {
+      setDraftEndOverride(draftEndTrackKeys.filter((key) => key !== connection.from));
+    } else {
+      updateEdges(
+        draftEdges.filter(
+          (candidate) =>
+            candidate.fromTrackKey !== connection.from || candidate.toTrackKey !== connection.to,
+        ),
+      );
+    }
+    mutation.reset();
     setEditorError(null);
     setAnnouncement('Connection removed.');
   };
 
   const saveRoadmap = (restoreFocus = false) => {
-    if (roadmapQuery.data === undefined || !endpoints.valid) return;
+    if (roadmapQuery.data === undefined || !hasCompletePath) return;
     mutation.mutate(
       {
         version: roadmapQuery.data.version,
         edges: sortRoadmapEdges(draftEdges, tracks),
         nodes: draftNodes,
+        startTrackKeys: draftStartTrackKeys,
+        endTrackKeys: draftEndTrackKeys,
       },
       {
         onError: (error) => {
@@ -179,6 +285,8 @@ export function AdminRoadmapCanvasEditor({
         onSuccess: () => {
           setDraftEdgesOverride(null);
           setDraftNodesOverride(null);
+          setDraftStartOverride(null);
+          setDraftEndOverride(null);
           setEditorError(null);
           setAnnouncement(`Roadmap saved for ${user.displayName}.`);
           if (restoreFocus) focusHeading(heading);
@@ -190,11 +298,19 @@ export function AdminRoadmapCanvasEditor({
   const resetDraft = (copy: string) => {
     setDraftEdgesOverride(null);
     setDraftNodesOverride(null);
+    setDraftStartOverride(null);
+    setDraftEndOverride(null);
     setConnectingFrom(null);
     setDragging(null);
     setEditorError(null);
     mutation.reset();
     setAnnouncement(copy);
+  };
+
+  const changeZoom = (delta: number) => {
+    setZoom((current) =>
+      clamp(Math.round((current + delta) * 100) / 100, minimumZoom, maximumZoom),
+    );
   };
 
   const reloadLatest = async () => {
@@ -266,7 +382,7 @@ export function AdminRoadmapCanvasEditor({
             className="admin-action admin-action-primary"
             type="button"
             aria-label={`Save roadmap for ${user.displayName}`}
-            disabled={!hasChanges || mutation.isPending || !endpoints.valid}
+            disabled={!hasChanges || mutation.isPending || !hasCompletePath}
             onClick={() => {
               saveRoadmap();
             }}
@@ -280,19 +396,13 @@ export function AdminRoadmapCanvasEditor({
         {announcement}
       </p>
       <div
-        className={`admin-roadmap-validity${endpoints.valid ? ' is-valid' : ''}`}
-        role={endpoints.valid ? 'status' : 'alert'}
+        className={`admin-roadmap-validity${hasCompletePath ? ' is-valid' : ''}`}
+        role={hasCompletePath ? 'status' : 'alert'}
       >
-        {endpoints.valid ? (
-          <span>
-            Start: {trackByKey.get(endpoints.starts[0] ?? '')?.title} · End:{' '}
-            {trackByKey.get(endpoints.ends[0] ?? '')?.title}
-          </span>
+        {hasCompletePath ? (
+          <span>Every track is connected between Start and End.</span>
         ) : (
-          <span>
-            Connect all tracks into one acyclic path with exactly one Start and one End. Current:{' '}
-            {String(endpoints.starts.length)} starts, {String(endpoints.ends.length)} ends.
-          </span>
+          <span>Connect Start and End so every granted track belongs to the roadmap.</span>
         )}
       </div>
       {editorError === null ? null : (
@@ -302,7 +412,7 @@ export function AdminRoadmapCanvasEditor({
       )}
       {connectingFrom === null ? null : (
         <div className="admin-roadmap-connection-guidance" role="status">
-          Connecting from <strong>{trackByKey.get(connectingFrom)?.title}</strong>. Select the input
+          Connecting from <strong>{nodeTitle(connectingFrom, trackByKey)}</strong>. Select the input
           dot on the destination card or cancel. Unavailable destinations would duplicate a
           connection or create a cycle.
           <button
@@ -316,196 +426,270 @@ export function AdminRoadmapCanvasEditor({
         </div>
       )}
 
+      <div className="admin-roadmap-view-controls" role="group" aria-label="Roadmap zoom controls">
+        <button
+          type="button"
+          aria-label="Zoom out"
+          disabled={zoom <= minimumZoom}
+          onClick={() => {
+            changeZoom(-zoomStep);
+          }}
+        >
+          −
+        </button>
+        <output aria-live="polite">{String(Math.round(zoom * 100))}%</output>
+        <button
+          type="button"
+          aria-label="Zoom in"
+          disabled={zoom >= maximumZoom}
+          onClick={() => {
+            changeZoom(zoomStep);
+          }}
+        >
+          +
+        </button>
+        <button
+          type="button"
+          disabled={zoom === 1}
+          onClick={() => {
+            setZoom(1);
+          }}
+        >
+          Reset zoom
+        </button>
+      </div>
+
       <section className="admin-roadmap-scroll" tabIndex={0} aria-label="Roadmap graph">
         <div
-          ref={canvas}
-          className={`admin-roadmap-canvas${connectingFrom === null ? '' : ' is-connecting'}`}
-          style={{ width: canvasWidth, height: canvasHeight }}
+          className="admin-roadmap-zoom-surface"
+          style={{ width: canvasWidth * zoom, height: canvasHeight * zoom }}
         >
-          <svg
-            className="admin-roadmap-lines"
-            viewBox={`0 0 ${String(canvasWidth)} ${String(canvasHeight)}`}
-            aria-label="Roadmap connections"
+          <div
+            ref={canvas}
+            className={`admin-roadmap-canvas${connectingFrom === null ? '' : ' is-connecting'}`}
+            style={
+              {
+                width: canvasWidth,
+                height: canvasHeight,
+                transform: `scale(${String(zoom)})`,
+                '--roadmap-hit-scale': String(1 / zoom),
+              } as CSSProperties
+            }
           >
-            <defs>
-              <marker
-                id={markerId}
-                markerWidth="9"
-                markerHeight="9"
-                refX="8"
-                refY="4.5"
-                orient="auto"
-                markerUnits="strokeWidth"
-              >
-                <path d="M 0 0 L 9 4.5 L 0 9 z" />
-              </marker>
-            </defs>
-            {draftEdges.map((edge) => {
-              const from = positions.get(edge.fromTrackKey);
-              const to = positions.get(edge.toTrackKey);
-              if (from === undefined || to === undefined) return null;
-              const fromX = from.x + nodeWidth;
-              const fromY = from.y + nodeHeight / 2;
-              const toX = to.x;
-              const toY = to.y + nodeHeight / 2;
-              const bend = Math.max(70, Math.abs(toX - fromX) * 0.45);
-              const path = `M ${String(fromX)} ${String(fromY)} C ${String(fromX + bend)} ${String(fromY)}, ${String(toX - bend)} ${String(toY)}, ${String(toX)} ${String(toY)}`;
-              const label = `Remove connection from ${trackByKey.get(edge.fromTrackKey)?.title ?? edge.fromTrackKey} to ${trackByKey.get(edge.toTrackKey)?.title ?? edge.toTrackKey}`;
+            <svg
+              className="admin-roadmap-lines"
+              viewBox={`0 0 ${String(canvasWidth)} ${String(canvasHeight)}`}
+              aria-label="Roadmap connections"
+            >
+              <defs>
+                <marker
+                  id={markerId}
+                  markerWidth="9"
+                  markerHeight="9"
+                  refX="8"
+                  refY="4.5"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                >
+                  <path d="M 0 0 L 9 4.5 L 0 9 z" />
+                </marker>
+              </defs>
+              {visualConnections.map((connection) => {
+                const from = visualNodePosition(
+                  connection.from,
+                  positions,
+                  canvasWidth,
+                  canvasHeight,
+                );
+                const to = visualNodePosition(connection.to, positions, canvasWidth, canvasHeight);
+                if (from === undefined || to === undefined) return null;
+                const fromX = from.x + from.width;
+                const fromY = from.y + from.height / 2;
+                const toX = to.x;
+                const toY = to.y + to.height / 2;
+                const bend = Math.max(70, Math.abs(toX - fromX) * 0.45);
+                const path = `M ${String(fromX)} ${String(fromY)} C ${String(fromX + bend)} ${String(fromY)}, ${String(toX - bend)} ${String(toY)}, ${String(toX)} ${String(toY)}`;
+                const fromTitle = nodeTitle(connection.from, trackByKey);
+                const toTitle = nodeTitle(connection.to, trackByKey);
+                const label = `Remove connection from ${fromTitle} to ${toTitle}`;
+                return (
+                  <g key={`${connection.kind}:${connection.from}->${connection.to}`}>
+                    <path className="admin-roadmap-line" d={path} markerEnd={`url(#${markerId})`} />
+                    <path
+                      className="admin-roadmap-line-hitbox"
+                      d={path}
+                      style={{ strokeWidth: 44 / zoom }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Select arrow: ${label}`}
+                      onClick={() => {
+                        remove(connection);
+                      }}
+                      onKeyDown={(event: KeyboardEvent<SVGPathElement>) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          remove(connection);
+                        }
+                      }}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            <article
+              aria-label="Start roadmap terminal"
+              className="admin-roadmap-terminal admin-roadmap-terminal-start"
+            >
+              <strong>Start</strong>
+              <button
+                type="button"
+                className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === startNodeKey ? ' is-active' : ''}`}
+                aria-label={
+                  connectingFrom === startNodeKey
+                    ? 'Cancel connection from Start'
+                    : 'Start connection from Start'
+                }
+                onClick={() => {
+                  setConnectingFrom(connectingFrom === startNodeKey ? null : startNodeKey);
+                  setEditorError(null);
+                }}
+              />
+            </article>
+
+            <article
+              aria-label="End roadmap terminal"
+              className="admin-roadmap-terminal admin-roadmap-terminal-end"
+            >
+              <button
+                type="button"
+                className="admin-roadmap-port admin-roadmap-port-input"
+                aria-label={
+                  connectingFrom === null
+                    ? 'Connect into End'
+                    : `Connect ${nodeTitle(connectingFrom, trackByKey)} to End`
+                }
+                disabled={
+                  connectingFrom === null ||
+                  connectingFrom === startNodeKey ||
+                  draftEndTrackKeys.includes(connectingFrom) ||
+                  draftEdges.some(({ fromTrackKey }) => fromTrackKey === connectingFrom)
+                }
+                onClick={() => {
+                  if (connectingFrom !== null && connectingFrom !== startNodeKey) {
+                    connectToEnd(connectingFrom);
+                  }
+                }}
+              />
+              <strong>End</strong>
+            </article>
+
+            {tracks.map((track) => {
+              const position = positions.get(track.key) ?? { trackKey: track.key, x: 0, y: 0 };
               return (
-                <g key={`${edge.fromTrackKey}->${edge.toTrackKey}`}>
-                  <path className="admin-roadmap-line" d={path} markerEnd={`url(#${markerId})`} />
-                  <path
-                    className="admin-roadmap-line-hitbox"
-                    d={path}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Select arrow: ${label}`}
+                <article
+                  key={track.key}
+                  aria-label={`${track.title} roadmap node`}
+                  className={`admin-roadmap-node${dragging?.trackKey === track.key ? ' is-dragging' : ''}`}
+                  style={{
+                    left: position.x,
+                    top: position.y,
+                    width: nodeWidth,
+                    height: nodeHeight,
+                  }}
+                  onPointerDown={(event) => {
+                    if (
+                      (event.target as Element).closest('button') !== null ||
+                      canvas.current === null
+                    )
+                      return;
+                    const bounds = canvas.current.getBoundingClientRect();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    setDragging({
+                      trackKey: track.key,
+                      pointerId: event.pointerId,
+                      offsetX: (event.clientX - bounds.left) / zoom - position.x,
+                      offsetY: (event.clientY - bounds.top) / zoom - position.y,
+                    });
+                    event.preventDefault();
+                  }}
+                  onPointerMove={(event: PointerEvent<HTMLElement>) => {
+                    if (
+                      dragging?.trackKey !== track.key ||
+                      dragging.pointerId !== event.pointerId ||
+                      canvas.current === null
+                    )
+                      return;
+                    const bounds = canvas.current.getBoundingClientRect();
+                    updatePosition(
+                      track.key,
+                      clamp(
+                        (event.clientX - bounds.left) / zoom - dragging.offsetX,
+                        0,
+                        canvasWidth - nodeWidth,
+                      ),
+                      clamp(
+                        (event.clientY - bounds.top) / zoom - dragging.offsetY,
+                        0,
+                        canvasHeight - nodeHeight,
+                      ),
+                    );
+                  }}
+                  onPointerUp={(event) => {
+                    if (dragging?.pointerId === event.pointerId) {
+                      event.currentTarget.releasePointerCapture(event.pointerId);
+                      setDragging(null);
+                      setAnnouncement(`${track.title} position changed.`);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="admin-roadmap-port admin-roadmap-port-input"
+                    aria-label={
+                      connectingFrom === null
+                        ? `Connect into ${track.title}`
+                        : `Place ${track.title} after ${nodeTitle(connectingFrom, trackByKey)}`
+                    }
+                    disabled={
+                      connectingFrom === null ||
+                      (connectingFrom === startNodeKey
+                        ? draftStartTrackKeys.includes(track.key) ||
+                          draftEdges.some(({ toTrackKey }) => toTrackKey === track.key)
+                        : !canConnectRoadmapTracks(draftEdges, connectingFrom, track.key))
+                    }
                     onClick={() => {
-                      remove(edge);
-                    }}
-                    onKeyDown={(event: KeyboardEvent<SVGPathElement>) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        remove(edge);
-                      }
+                      if (connectingFrom !== null) connect(connectingFrom, track.key);
                     }}
                   />
-                </g>
+                  <div className="admin-roadmap-node-copy">
+                    <strong>{track.title}</strong>
+                    <span className="admin-roadmap-node-role">Track</span>
+                  </div>
+                  <span className="admin-roadmap-drag-label">Drag to move</span>
+                  <button
+                    type="button"
+                    className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === track.key ? ' is-active' : ''}`}
+                    aria-label={
+                      connectingFrom === track.key
+                        ? `Cancel connection from ${track.title}`
+                        : `Start connection from ${track.title}`
+                    }
+                    onClick={() => {
+                      setConnectingFrom(connectingFrom === track.key ? null : track.key);
+                      setEditorError(null);
+                    }}
+                  />
+                </article>
               );
             })}
-          </svg>
-
-          {tracks.map((track) => {
-            const position = positions.get(track.key) ?? { trackKey: track.key, x: 0, y: 0 };
-            const isStart = endpoints.starts.includes(track.key);
-            const isEnd = endpoints.ends.includes(track.key);
-            return (
-              <article
-                key={track.key}
-                aria-label={`${track.title} roadmap node`}
-                className={`admin-roadmap-node${dragging?.trackKey === track.key ? ' is-dragging' : ''}`}
-                style={{ left: position.x, top: position.y, width: nodeWidth, height: nodeHeight }}
-                onPointerDown={(event) => {
-                  if (
-                    (event.target as Element).closest('button') !== null ||
-                    canvas.current === null
-                  )
-                    return;
-                  const bounds = canvas.current.getBoundingClientRect();
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  setDragging({
-                    trackKey: track.key,
-                    pointerId: event.pointerId,
-                    offsetX: event.clientX - bounds.left - position.x,
-                    offsetY: event.clientY - bounds.top - position.y,
-                  });
-                  event.preventDefault();
-                }}
-                onPointerMove={(event: PointerEvent<HTMLElement>) => {
-                  if (
-                    dragging?.trackKey !== track.key ||
-                    dragging.pointerId !== event.pointerId ||
-                    canvas.current === null
-                  )
-                    return;
-                  const bounds = canvas.current.getBoundingClientRect();
-                  updatePosition(
-                    track.key,
-                    clamp(
-                      event.clientX - bounds.left - dragging.offsetX,
-                      0,
-                      canvasWidth - nodeWidth,
-                    ),
-                    clamp(
-                      event.clientY - bounds.top - dragging.offsetY,
-                      0,
-                      canvasHeight - nodeHeight,
-                    ),
-                  );
-                }}
-                onPointerUp={(event) => {
-                  if (dragging?.pointerId === event.pointerId) {
-                    event.currentTarget.releasePointerCapture(event.pointerId);
-                    setDragging(null);
-                    setAnnouncement(`${track.title} position changed.`);
-                  }
-                }}
-              >
-                <button
-                  type="button"
-                  className="admin-roadmap-port admin-roadmap-port-input"
-                  aria-label={
-                    connectingFrom === null
-                      ? `Connect into ${track.title}`
-                      : `Place ${track.title} after ${trackByKey.get(connectingFrom)?.title ?? 'selected track'}`
-                  }
-                  disabled={
-                    connectingFrom === null ||
-                    !canConnectRoadmapTracks(draftEdges, connectingFrom, track.key)
-                  }
-                  onClick={() => {
-                    if (connectingFrom !== null) connect(connectingFrom, track.key);
-                  }}
-                />
-                <div className="admin-roadmap-node-copy">
-                  <strong>{track.title}</strong>
-                  <span className="admin-roadmap-node-role">
-                    {isStart ? (endpoints.valid ? 'Start' : 'Start candidate') : null}
-                    {isStart && isEnd ? ' · ' : null}
-                    {isEnd ? (endpoints.valid ? 'End' : 'End candidate') : null}
-                    {!isStart && !isEnd ? 'Track' : null}
-                  </span>
-                </div>
-                <span className="admin-roadmap-drag-label">Drag to move</span>
-                <button
-                  type="button"
-                  className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === track.key ? ' is-active' : ''}`}
-                  aria-label={
-                    connectingFrom === track.key
-                      ? `Cancel connection from ${track.title}`
-                      : `Start connection from ${track.title}`
-                  }
-                  onClick={() => {
-                    setConnectingFrom(connectingFrom === track.key ? null : track.key);
-                    setEditorError(null);
-                  }}
-                />
-              </article>
-            );
-          })}
+          </div>
         </div>
       </section>
 
-      <section className="admin-roadmap-connections" aria-label="Connections">
-        <h5>Connections</h5>
-        {draftEdges.length === 0 ? (
-          <p>No connections yet.</p>
-        ) : (
-          <ul>
-            {draftEdges.map((edge) => (
-              <li key={`${edge.fromTrackKey}->${edge.toTrackKey}`}>
-                <span>
-                  {trackByKey.get(edge.fromTrackKey)?.title ?? edge.fromTrackKey} →{' '}
-                  {trackByKey.get(edge.toTrackKey)?.title ?? edge.toTrackKey}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove connection from ${trackByKey.get(edge.fromTrackKey)?.title ?? edge.fromTrackKey} to ${trackByKey.get(edge.toTrackKey)?.title ?? edge.toTrackKey}`}
-                  onClick={() => {
-                    remove(edge);
-                  }}
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       <p className="admin-roadmap-delete-hint">
-        Select an arrow to remove it. Moving a card or changing a connection is published only after
-        Save roadmap.
+        Select an arrow on the canvas to remove it. Moving a card or changing a connection is
+        published only after Save roadmap.
       </p>
 
       {mutation.isError ? (
@@ -532,32 +716,52 @@ export function AdminRoadmapCanvasEditor({
   );
 }
 
-function createDefaultPositions(
-  tracks: readonly EditorTrack[],
-  edges: readonly RoadmapEdge[],
-): ReadonlyMap<string, RoadmapNodePosition> {
-  const stages = buildRoadmapStages(tracks, edges);
-  const positions = new Map<string, RoadmapNodePosition>();
-  stages.forEach((stage, stageIndex) => {
-    stage.tracks.forEach((track, trackIndex) => {
-      const x = 40 + stageIndex * 270;
-      const availableHeight = canvasHeight - nodeHeight - 80;
-      const y =
-        stage.tracks.length === 1
-          ? (canvasHeight - nodeHeight) / 2
-          : 40 + (trackIndex * availableHeight) / (stage.tracks.length - 1);
-      positions.set(track.key, {
-        trackKey: track.key,
-        x: Math.round(Math.min(x, canvasWidth - nodeWidth)),
-        y: Math.round(y),
-      });
-    });
-  });
-  return positions;
-}
-
 function clamp(value: number, minimum: number, maximum: number) {
   return Math.max(minimum, Math.min(maximum, value));
+}
+
+function sameStringSet(left: readonly string[], right: readonly string[]) {
+  return left.length === right.length && left.every((value) => right.includes(value));
+}
+
+function inferTerminalKeys(tracks: readonly EditorTrack[], edges: readonly RoadmapEdge[]) {
+  const incoming = new Set(edges.map(({ toTrackKey }) => toTrackKey));
+  const outgoing = new Set(edges.map(({ fromTrackKey }) => fromTrackKey));
+  return {
+    startTrackKeys: tracks.map(({ key }) => key).filter((key) => !incoming.has(key)),
+    endTrackKeys: tracks.map(({ key }) => key).filter((key) => !outgoing.has(key)),
+  };
+}
+
+function nodeTitle(nodeKey: string, trackByKey: ReadonlyMap<string, EditorTrack>) {
+  if (nodeKey === startNodeKey) return 'Start';
+  if (nodeKey === endNodeKey) return 'End';
+  return trackByKey.get(nodeKey)?.title ?? nodeKey;
+}
+
+function visualNodePosition(
+  nodeKey: string,
+  positions: ReadonlyMap<string, RoadmapNodePosition>,
+  canvasWidth: number,
+  canvasHeight: number,
+):
+  | { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+  | undefined {
+  if (nodeKey === startNodeKey) {
+    return { x: 22, y: 22, width: terminalSize, height: terminalSize };
+  }
+  if (nodeKey === endNodeKey) {
+    return {
+      x: canvasWidth - terminalSize - 22,
+      y: canvasHeight - terminalSize - 22,
+      width: terminalSize,
+      height: terminalSize,
+    };
+  }
+  const position = positions.get(nodeKey);
+  return position === undefined
+    ? undefined
+    : { x: position.x, y: position.y, width: nodeWidth, height: nodeHeight };
 }
 
 function focusHeading(heading: { readonly current: HTMLHeadingElement | null }) {
@@ -574,7 +778,7 @@ function roadmapErrorCopy(error: Error) {
   }
   if (error.code === 'ROADMAP_CYCLE') return 'A roadmap cannot contain a cycle.';
   if (error.code === 'ROADMAP_ENDPOINTS_REQUIRED') {
-    return 'The roadmap must contain exactly one Start and one End.';
+    return 'Every track must be connected between Start and End.';
   }
   if (error.code === 'INVALID_ROADMAP') return 'This roadmap is invalid.';
   if (error.status === 401 || error.status === 403) return 'Administrator access is required.';

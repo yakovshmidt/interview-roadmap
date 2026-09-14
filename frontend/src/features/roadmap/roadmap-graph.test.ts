@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildRoadmapStages,
   canConnectRoadmapTracks,
+  hasCompleteRoadmapPath,
   parseRoadmapGraph,
   parseRoadmapNodePositions,
+  parseRoadmapTerminalConnections,
   roadmapEndpoints,
   sameRoadmapEdges,
   sameRoadmapNodePositions,
@@ -124,5 +126,44 @@ describe('roadmap graph', () => {
       valid: true,
     });
     expect(roadmapEndpoints(tracks.slice(0, 2), []).valid).toBe(false);
+  });
+
+  it('parses explicit terminal connections and supports fan-out and convergence', () => {
+    expect(
+      parseRoadmapTerminalConnections({
+        startTrackKeys: ['algorithms', 'system-design'],
+        endTrackKeys: ['behavioral', 'cv'],
+      }),
+    ).toEqual({
+      startTrackKeys: ['algorithms', 'system-design'],
+      endTrackKeys: ['behavioral', 'cv'],
+    });
+    expect(() =>
+      parseRoadmapTerminalConnections({
+        startTrackKeys: ['algorithms', 'algorithms'],
+        endTrackKeys: ['cv'],
+      }),
+    ).toThrow(/duplicates/);
+  });
+
+  it('requires every track to sit on a path between the terminal nodes', () => {
+    const pathTracks = tracks.slice(0, 4);
+    const edges: readonly RoadmapEdge[] = [
+      { fromTrackKey: 'algorithms', toTrackKey: 'behavioral' },
+      { fromTrackKey: 'system-design', toTrackKey: 'cv' },
+    ];
+
+    expect(
+      hasCompleteRoadmapPath(pathTracks, edges, {
+        startTrackKeys: ['algorithms', 'system-design'],
+        endTrackKeys: ['behavioral', 'cv'],
+      }),
+    ).toBe(true);
+    expect(
+      hasCompleteRoadmapPath(pathTracks, edges, {
+        startTrackKeys: ['algorithms'],
+        endTrackKeys: ['behavioral', 'cv'],
+      }),
+    ).toBe(false);
   });
 });

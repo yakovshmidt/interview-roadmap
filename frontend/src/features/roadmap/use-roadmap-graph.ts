@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { parseRoadmapGraph, type RoadmapEdge } from './roadmap-graph';
+import {
+  parseRoadmapGraph,
+  parseRoadmapTerminalConnections,
+  type RoadmapEdge,
+  type RoadmapTerminalConnections,
+} from './roadmap-graph';
 
 export type { RoadmapEdge } from './roadmap-graph';
 
@@ -9,12 +14,17 @@ export class RoadmapGraphApiError extends Error {
   }
 }
 
-async function fetchRoadmapGraph(): Promise<readonly RoadmapEdge[]> {
+export type RoadmapGraphState = RoadmapTerminalConnections & {
+  readonly edges: readonly RoadmapEdge[];
+};
+
+async function fetchRoadmapGraph(): Promise<RoadmapGraphState> {
   const response = await fetch('/api/v1/learn/roadmap', { credentials: 'same-origin' });
   if (!response.ok) {
     throw new RoadmapGraphApiError(response.status);
   }
-  return parseRoadmapGraph(await response.json());
+  const value: unknown = await response.json();
+  return { edges: parseRoadmapGraph(value), ...parseRoadmapTerminalConnections(value) };
 }
 
 export function useRoadmapGraph(userId: string, enabled: boolean) {

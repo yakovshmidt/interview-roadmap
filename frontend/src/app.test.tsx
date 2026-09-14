@@ -222,7 +222,14 @@ function cacheProgressSummary(
 function cacheRoadmapGraph(
   edges: readonly { readonly fromTrackKey: string; readonly toTrackKey: string }[] = [],
 ) {
-  queryClient.setQueryData(['roadmap-graph', activeSession.userId], edges);
+  const incoming = new Set(edges.map(({ toTrackKey }) => toTrackKey));
+  const outgoing = new Set(edges.map(({ fromTrackKey }) => fromTrackKey));
+  const keys = new Set(edges.flatMap(({ fromTrackKey, toTrackKey }) => [fromTrackKey, toTrackKey]));
+  queryClient.setQueryData(['roadmap-graph', activeSession.userId], {
+    edges,
+    startTrackKeys: [...keys].filter((key) => !incoming.has(key)),
+    endTrackKeys: [...keys].filter((key) => !outgoing.has(key)),
+  });
 }
 
 const publicTracks = {
@@ -921,6 +928,8 @@ describe('Interview Roadmap routes', () => {
     expect(screen.getByText('No topics available yet.')).toBeVisible();
     expect(screen.queryByText('Recommended path')).not.toBeInTheDocument();
     const path = screen.getByRole('navigation', { name: 'Your preparation path' });
+    expect(within(path).getByText('Leads to Algorithms')).toBeInTheDocument();
+    expect(within(path).getByText('Reached from Job Search')).toBeInTheDocument();
     expect(
       within(path)
         .getAllByRole('link')

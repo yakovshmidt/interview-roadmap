@@ -189,8 +189,9 @@ feat(roadmap): configure per-user track graphs
 - Provide a free-position canvas where administrators drag granted-track cards and connect their
   input/output ports with directed arrows.
 - Persist both directed edges and canvas coordinates so reopening the editor restores its layout.
-- Require one start and one end for every multi-track roadmap, and reject cycles in both the editor
-  and backend validation.
+- Represent Start and End as non-track terminal nodes, allow both terminal fan-out and convergence,
+  and require every track to remain on a Start-to-End path.
+- Reject cycles in both the editor and backend validation.
 - Prevent duplicate, self-referencing, and cyclic draft connections before submission while keeping
   the backend authoritative.
 - List learners and administrators separately in the admin UI, and let administrators configure

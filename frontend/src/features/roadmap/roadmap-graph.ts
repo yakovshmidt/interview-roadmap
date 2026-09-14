@@ -9,6 +9,11 @@ export type RoadmapNodePosition = {
   readonly y: number;
 };
 
+export type RoadmapTerminalConnections = {
+  readonly startTrackKeys: readonly string[];
+  readonly endTrackKeys: readonly string[];
+};
+
 export type RoadmapTrack = {
   readonly key: string;
 };
@@ -84,6 +89,37 @@ export function parseRoadmapNodePositions(value: unknown): readonly RoadmapNodeP
     throw new Error('Roadmap graph response contains duplicate nodes');
   }
   return parsed;
+}
+
+export function parseRoadmapTerminalConnections(value: unknown): RoadmapTerminalConnections {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Roadmap graph response does not match the contract');
+  }
+  const response = value as Record<string, unknown>;
+  if (response.startTrackKeys === undefined && response.endTrackKeys === undefined) {
+    const edges = parseRoadmapGraph(value);
+    const positionedKeys = Array.isArray(response.nodes)
+      ? response.nodes.flatMap((node) => {
+          if (typeof node !== 'object' || node === null) return [];
+          const trackKey = (node as Record<string, unknown>).trackKey;
+          return typeof trackKey === 'string' && trackKey.length > 0 ? [trackKey] : [];
+        })
+      : [];
+    const keys = new Set([
+      ...positionedKeys,
+      ...edges.flatMap(({ fromTrackKey, toTrackKey }) => [fromTrackKey, toTrackKey]),
+    ]);
+    const incoming = new Set(edges.map(({ toTrackKey }) => toTrackKey));
+    const outgoing = new Set(edges.map(({ fromTrackKey }) => fromTrackKey));
+    return {
+      startTrackKeys: [...keys].filter((key) => !incoming.has(key)),
+      endTrackKeys: [...keys].filter((key) => !outgoing.has(key)),
+    };
+  }
+  return {
+    startTrackKeys: parseTerminalTrackKeys(response.startTrackKeys, 'Start'),
+    endTrackKeys: parseTerminalTrackKeys(response.endTrackKeys, 'End'),
+  };
 }
 
 export function buildRoadmapStages<Track extends RoadmapTrack>(
@@ -214,6 +250,69 @@ export function roadmapEndpoints(
     ends,
     valid: keys.length === 1 || (starts.length === 1 && ends.length === 1),
   };
+}
+
+export function hasCompleteRoadmapPath(
+  tracks: readonly RoadmapTrack[],
+  edges: readonly RoadmapEdge[],
+  terminals: RoadmapTerminalConnections,
+): boolean {
+  const trackKeys = new Set(tracks.map(({ key }) => key));
+  if (trackKeys.size === 0) return false;
+  if (
+    terminals.startTrackKeys.length === 0 ||
+    terminals.endTrackKeys.length === 0 ||
+    terminals.startTrackKeys.some((key) => !trackKeys.has(key)) ||
+    terminals.endTrackKeys.some((key) => !trackKeys.has(key))
+  ) {
+    return false;
+  }
+  const tracksWithIncoming = new Set(edges.map(({ toTrackKey }) => toTrackKey));
+  const tracksWithOutgoing = new Set(edges.map(({ fromTrackKey }) => fromTrackKey));
+  if (
+    terminals.startTrackKeys.some((key) => tracksWithIncoming.has(key)) ||
+    terminals.endTrackKeys.some((key) => tracksWithOutgoing.has(key))
+  ) {
+    return false;
+  }
+  return (
+    reachesAllTracks(edges, terminals.startTrackKeys, trackKeys, false) &&
+    reachesAllTracks(edges, terminals.endTrackKeys, trackKeys, true)
+  );
+}
+
+function parseTerminalTrackKeys(value: unknown, terminal: string): readonly string[] {
+  if (!Array.isArray(value) || value.some((key) => typeof key !== 'string' || key.length === 0)) {
+    throw new Error(`${terminal} terminal connections do not match the contract`);
+  }
+  const keys = value as string[];
+  if (new Set(keys).size !== keys.length) {
+    throw new Error(`${terminal} terminal connections contain duplicates`);
+  }
+  return keys;
+}
+
+function reachesAllTracks(
+  edges: readonly RoadmapEdge[],
+  roots: readonly string[],
+  trackKeys: ReadonlySet<string>,
+  reverse: boolean,
+): boolean {
+  const adjacency = new Map<string, string[]>();
+  edges.forEach((edge) => {
+    const from = reverse ? edge.toTrackKey : edge.fromTrackKey;
+    const to = reverse ? edge.fromTrackKey : edge.toTrackKey;
+    adjacency.set(from, [...(adjacency.get(from) ?? []), to]);
+  });
+  const reached = new Set<string>();
+  const pending = [...roots];
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (current === undefined || reached.has(current)) continue;
+    reached.add(current);
+    pending.push(...(adjacency.get(current) ?? []));
+  }
+  return [...trackKeys].every((key) => reached.has(key));
 }
 
 function edgeIdentity(edge: RoadmapEdge) {

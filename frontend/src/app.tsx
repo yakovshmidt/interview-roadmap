@@ -114,7 +114,9 @@ function LearnerRoadmap({
     return (
       <PreparationOverview
         tracks={tracksQuery.data}
-        edges={roadmapQuery.data}
+        edges={roadmapQuery.data.edges}
+        startTrackKeys={roadmapQuery.data.startTrackKeys}
+        endTrackKeys={roadmapQuery.data.endTrackKeys}
         progress={progressQuery.data}
         progressPending={progressQuery.isPending}
         progressError={progressQuery.isError}
@@ -211,6 +213,8 @@ const trackDescriptions: Readonly<Record<string, string>> = {
 function PreparationOverview({
   tracks,
   edges,
+  startTrackKeys,
+  endTrackKeys,
   progress,
   progressPending,
   progressError,
@@ -218,6 +222,8 @@ function PreparationOverview({
 }: {
   readonly tracks: readonly TrackSummary[];
   readonly edges: readonly RoadmapEdge[];
+  readonly startTrackKeys: readonly string[];
+  readonly endTrackKeys: readonly string[];
   readonly progress: { readonly completedTopics: number; readonly totalTopics: number } | undefined;
   readonly progressPending: boolean;
   readonly progressError: boolean;
@@ -275,6 +281,7 @@ function PreparationOverview({
 
         <nav className="preparation-path" aria-label="Your preparation path">
           <h2 className="visually-hidden">Your preparation path</h2>
+          <RoadmapTerminal label="Start" connectedTracks={startTrackKeys} tracks={tracks} />
           <ol className="preparation-path-stages">
             {visibleStages.map((stage, stageIndex) => (
               <Fragment key={stage.tracks.map(({ key }) => key).join('-')}>
@@ -314,10 +321,34 @@ function PreparationOverview({
               </Fragment>
             ))}
           </ol>
+          <RoadmapTerminal label="End" connectedTracks={endTrackKeys} tracks={tracks} />
         </nav>
       </main>
       <RoadmapFooter />
     </>
+  );
+}
+
+function RoadmapTerminal({
+  label,
+  connectedTracks,
+  tracks,
+}: {
+  readonly label: 'Start' | 'End';
+  readonly connectedTracks: readonly string[];
+  readonly tracks: readonly TrackSummary[];
+}) {
+  const trackTitles = connectedTracks.flatMap((key) => {
+    const track = tracks.find((candidate) => candidate.key === key);
+    return track === undefined ? [] : [track.title];
+  });
+  return (
+    <div className={`preparation-terminal preparation-terminal-${label.toLowerCase()}`}>
+      <span>{label}</span>
+      <span className="visually-hidden">
+        {label === 'Start' ? 'Leads to' : 'Reached from'} {trackTitles.join(', ')}
+      </span>
+    </div>
   );
 }
 
