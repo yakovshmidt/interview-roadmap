@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { RoadmapEdge } from '../../generated/api';
 import {
   buildRoadmapStages,
   canConnectRoadmapTracks,
   parseRoadmapGraph,
   sameRoadmapEdges,
   sortRoadmapEdges,
+  type RoadmapEdge,
 } from './roadmap-graph';
 
 const tracks = [

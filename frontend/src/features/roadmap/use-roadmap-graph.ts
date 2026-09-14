@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { parseRoadmapGraph } from './roadmap-graph';
+import { parseRoadmapGraph, type RoadmapEdge } from './roadmap-graph';
 
 export type { RoadmapEdge } from './roadmap-graph';
 
