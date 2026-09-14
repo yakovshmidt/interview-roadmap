@@ -119,7 +119,10 @@ An `ACTIVE` material must reference a reviewed resource bundle. A `COMING_SOON` 
 both resource fields and is exposed only as disabled roadmap metadata. `ARCHIVED` topics are not
 returned to learners.
 
-A grant exposes every active topic plus disabled coming-soon metadata in the track. Topics form an
+A grant exposes every active topic plus disabled coming-soon metadata in the track. For a learner,
+`ACTIVE` and `REVOKED` directly represent curriculum access. An administrator has system-wide
+content access independently: a missing or `ACTIVE` grant includes a track in their personal
+roadmap, while an explicit `REVOKED` row removes only that personal-roadmap node. Topics form an
 adjacency-list tree and siblings are ordered by `position`. There are no release,
 assignment, topic-grant, or content-version tables in the current model.
 
@@ -169,6 +172,9 @@ AND topic.availability = ACTIVE
 ```
 
 Frontend route guards are never the authorization source of truth.
+
+Local registration sends password confirmation for validation but never stores it. The database
+contains only the salted password hash in `local_credential`.
 
 ## Deferred data
 

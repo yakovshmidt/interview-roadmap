@@ -158,6 +158,22 @@ class UserRoadmapApplicationTest {
   }
 
   @Test
+  void preventsAnAdministratorFromManagingAnotherAdministratorsRoadmap() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser otherAdministrator = learner("protected-roadmap-admin");
+    jdbcTemplate.update(
+        "insert into user_role (user_id, role) values (?, 'ADMIN')", otherAdministrator.id());
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users/{userId}/roadmap", otherAdministrator.id())
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isForbidden());
+    replace(otherAdministrator.id(), "{\"edges\":[]}", administrator)
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
   void persistsCanvasPositionsWithTheRoadmapGraph() throws Exception {
     AuthenticatedUser administrator = administrator();
     AuthenticatedUser learner = learner("positioned");
@@ -254,6 +270,24 @@ class UserRoadmapApplicationTest {
     replace(administrator.id(), defaultGraph(), administrator)
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.edges.length()").value(5));
+  }
+
+  @Test
+  void excludesAnAdministratorsExplicitlyRemovedPersonalTrack() throws Exception {
+    AuthenticatedUser administrator = learner("personal-admin");
+    jdbcTemplate.update(
+        "insert into user_role (user_id, role) values (?, 'ADMIN')", administrator.id());
+    revoke(administrator.id(), "system-design", administrator.id());
+
+    mockMvc
+        .perform(
+            get("/api/v1/learn/roadmap").with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.nodes.length()").value(4))
+        .andExpect(jsonPath("$.nodes[?(@.trackKey == 'system-design')]").isEmpty())
+        .andExpect(jsonPath("$.edges.length()").value(2))
+        .andExpect(jsonPath("$.edges[?(@.fromTrackKey == 'system-design')]").isEmpty())
+        .andExpect(jsonPath("$.edges[?(@.toTrackKey == 'system-design')]").isEmpty());
   }
 
   @Test
@@ -462,6 +496,24 @@ class UserRoadmapApplicationTest {
         userId,
         administratorId,
         Timestamp.from(Instant.parse("2026-09-10T08:00:00Z")),
+        trackKey);
+  }
+
+  private void revoke(UUID userId, String trackKey, UUID administratorId) {
+    Instant changedAt = Instant.parse("2026-09-10T08:00:00Z");
+    jdbcTemplate.update(
+        """
+        insert into track_grant (
+          user_id, track_id, status, granted_by, granted_at, revoked_at
+        )
+        select ?, track.id, 'REVOKED', ?, ?, ?
+        from track
+        where track.key = ?
+        """,
+        userId,
+        administratorId,
+        Timestamp.from(changedAt),
+        Timestamp.from(changedAt),
         trackKey);
   }
 

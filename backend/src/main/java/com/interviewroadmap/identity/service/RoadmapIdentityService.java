@@ -34,12 +34,21 @@ public class RoadmapIdentityService {
     requireActiveUser(userId);
     return new RoadmapUserAccess(
         roleRepository.existsByUserIdAndRole(userId, UserRole.ADMIN),
-        new HashSet<>(grantRepository.findAccessibleTrackIds(userId)));
+        new HashSet<>(grantRepository.findAccessibleTrackIds(userId)),
+        new HashSet<>(grantRepository.findPersonalRoadmapExcludedTrackIds(userId)));
   }
 
   public void requireActiveAdministrator(UUID administratorId) {
     AppUserEntity administrator = requireActiveUser(administratorId);
     if (!roleRepository.existsByUserIdAndRole(administratorId, UserRole.ADMIN)) {
+      throw new AdministratorAccessDeniedException();
+    }
+  }
+
+  public void requireRoadmapManagementAccess(UUID userId, UUID administratorId) {
+    requireActiveAdministrator(administratorId);
+    RoadmapUserAccess target = requireActiveUserAccess(userId);
+    if (target.administrator() && !userId.equals(administratorId)) {
       throw new AdministratorAccessDeniedException();
     }
   }

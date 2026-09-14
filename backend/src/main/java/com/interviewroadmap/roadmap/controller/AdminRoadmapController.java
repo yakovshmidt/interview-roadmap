@@ -38,13 +38,17 @@ public class AdminRoadmapController {
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Current roadmap edges"),
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
-    @ApiResponse(responseCode = "403", description = "Active administrator session required"),
+    @ApiResponse(
+        responseCode = "403",
+        description =
+            "Active administrator session required; administrators may edit only their own roadmap"),
     @ApiResponse(responseCode = "404", description = "User not found"),
     @ApiResponse(responseCode = "409", description = "User is not active")
   })
   public RoadmapResponse get(
       @PathVariable UUID userId, @AuthenticationPrincipal RoadmapUserPrincipal administrator) {
-    return responseMapper.toResponse(roadmapService.get(userId));
+    return responseMapper.toResponse(
+        roadmapService.getForAdministration(userId, administrator.authenticatedUser().id()));
   }
 
   @PutMapping
@@ -54,7 +58,10 @@ public class AdminRoadmapController {
     @ApiResponse(responseCode = "200", description = "Roadmap replaced"),
     @ApiResponse(responseCode = "400", description = "Invalid graph"),
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
-    @ApiResponse(responseCode = "403", description = "Administrator access or CSRF token missing"),
+    @ApiResponse(
+        responseCode = "403",
+        description =
+            "Administrator access or CSRF token missing, or another administrator was targeted"),
     @ApiResponse(responseCode = "404", description = "User not found"),
     @ApiResponse(
         responseCode = "409",

@@ -42,10 +42,10 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function renderPage() {
+function renderPage(administratorId = '4d5ec96c-5c8e-4e2c-a985-646f40337921') {
   queryClient.setQueryData(['session'], {
     authenticated: true,
-    userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+    userId: administratorId,
     status: 'ACTIVE',
     administrator: true,
   });
@@ -141,20 +141,110 @@ describe('admin users page', () => {
     expect(await screen.findByText('Unverified email')).toBeInTheDocument();
   });
 
-  it('shows administrators with implicit access instead of grant controls', async () => {
-    const fetchMock = vi.fn((input: string) => {
+  it('lets an administrator configure their personal roadmap tracks', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    let granted = true;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
       if (input === '/api/v1/admin/users') {
         return Promise.resolve(jsonResponse({ users: [administrator] }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${administrator.userId}/track-grants/algorithms`) {
+        expect(init?.method).toBe('DELETE');
+        granted = false;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input === `/api/v1/admin/users/${administrator.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted }],
+          }),
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const learnerKeys = [
+      ['tracks', 'mine', administrator.userId],
+      ['roadmap-graph', administrator.userId],
+      ['progress-summary', administrator.userId],
+    ] as const;
+    learnerKeys.forEach((key) => queryClient.setQueryData(key, { stale: true }));
+
+    renderPage(administrator.userId);
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrators' }));
+
+    expect(await screen.findByRole('heading', { name: administrator.displayName })).toBeVisible();
+    expect(await screen.findByText('Personal roadmap tracks')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: `Remove Algorithms from ${administrator.displayName}'s personal roadmap`,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Configure roadmap for Administrator Example/ }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `Remove Algorithms from ${administrator.displayName}'s personal roadmap`,
+      }),
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: `Add Algorithms to ${administrator.displayName}'s personal roadmap`,
+      }),
+    ).toBeEnabled();
+    learnerKeys.forEach((key) => {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    });
+  });
+
+  it('only lets an administrator edit their own roadmap', async () => {
+    const otherAdministrator = {
+      ...administrator,
+      userId: 'd288333d-92e8-4879-9a84-9777cbe6a4fa',
+      email: 'other-admin@example.com',
+      displayName: 'Other Administrator',
+    };
+    const fetchMock = vi.fn((input: string) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [administrator, otherAdministrator] }));
+      }
+      if (input === `/api/v1/admin/users/${administrator.userId}/track-grants`) {
+        return Promise.resolve(jsonResponse({ tracks: [] }));
       }
       return Promise.reject(new Error(`Unexpected request: ${input}`));
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderPage();
+    renderPage(administrator.userId);
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrators' }));
 
-    expect(await screen.findByText('Administrator · All active tracks')).toBeVisible();
-    expect(screen.queryByRole('button', { name: /Algorithms/ })).not.toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Managed by this administrator')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /Configure roadmap for Other Administrator/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(
+        ([input]) => input === `/api/v1/admin/users/${otherAdministrator.userId}/track-grants`,
+      ),
+    ).toBe(false);
+    expect(queryClient.getQueryData(['session'])).toMatchObject({
+      authenticated: true,
+      userId: administrator.userId,
+      administrator: true,
+    });
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search administrators' }), {
+      target: { value: 'missing@example.com' },
+    });
+    expect(
+      screen.getByRole('heading', { name: 'No administrators match your search' }),
+    ).toBeVisible();
   });
 
   it('shows suspended accounts without loading grant controls', async () => {
@@ -168,9 +258,9 @@ describe('admin users page', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrators' }));
 
     expect(await screen.findByText('Account suspended')).toBeVisible();
-    expect(screen.queryByText('Administrator · All active tracks')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -351,7 +441,7 @@ describe('admin users page', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Grant Algorithms to Learner/ }));
 
     expect(await screen.findByText('Account suspended')).toBeVisible();
-    const usersHeading = screen.getByRole('heading', { name: 'Registered users' });
+    const usersHeading = screen.getByRole('heading', { name: 'Accounts' });
     await waitFor(() => {
       expect(usersHeading).toHaveFocus();
     });
@@ -382,6 +472,32 @@ describe('admin users page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
     const heading = await screen.findByRole('heading', { name: learner.displayName });
+    await waitFor(() => {
+      expect(heading).toHaveFocus();
+    });
+  });
+
+  it('restores focus after retrying into an empty account tab', async () => {
+    let attempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          attempts += 1;
+          return Promise.resolve(
+            attempts === 1
+              ? new Response(null, { status: 503 })
+              : jsonResponse({ users: [administrator] }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage(administrator.userId);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    const heading = await screen.findByRole('heading', { name: 'No users yet' });
     await waitFor(() => {
       expect(heading).toHaveFocus();
     });
@@ -981,7 +1097,7 @@ describe('admin users page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
 
     expect(await screen.findByText('Account suspended')).toBeVisible();
-    const usersHeading = screen.getByRole('heading', { name: 'Registered users' });
+    const usersHeading = screen.getByRole('heading', { name: 'Accounts' });
     await waitFor(() => {
       expect(usersHeading).toHaveFocus();
     });

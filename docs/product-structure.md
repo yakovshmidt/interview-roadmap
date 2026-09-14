@@ -70,8 +70,11 @@ unavailable until their first reviewed topic or approved outline exists.
 - Sees every active track, its readable topics, and its coming-soon outline without requiring grants
   for their own account.
 - Opens `Preparation Track` to preview the learner experience.
-- Reviews registered users.
+- Reviews learners and administrators in separate account tabs.
 - Grants or revokes complete tracks.
+- Includes or removes tracks from their own personal roadmap without losing administrative access
+  to the underlying materials.
+- Cannot change another administrator's personal roadmap.
 - Connects a learner's granted tracks into an acyclic preparation path; tracks without a connecting
   edge begin in parallel.
 - Does not assemble weekly releases or learner-specific topic sequences.
@@ -231,7 +234,8 @@ graph can be replaced independently. Edges do not create prerequisites or automa
    have exactly one start and one end.
 6. Direct URLs enforce the same backend grant check as the learner home.
 7. Administrators may access every active track, its readable topics, and its coming-soon outline
-   without grants.
+   without grants. Explicitly removed tracks are hidden only from that administrator's personal
+   roadmap and may be added again without changing their administrative content access.
 
 ## Current routes
 
@@ -241,7 +245,7 @@ graph can be replaced independently. Edges do not create prerequisites or automa
 /roadmap                       Overview of granted tracks, or every track for an administrator
 /roadmap/:trackKey             Hierarchical roadmap for one granted track
 /learn/:trackKey/topics/:topicKey   Protected topic reader
-/admin/users                   Registered users, track grants, and personal roadmap graphs
+/admin/users                   Learners and administrators, track controls, and roadmap graphs
 ```
 
 Section topics organize the roadmap and are not directly readable. Material topics open through

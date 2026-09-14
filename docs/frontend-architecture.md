@@ -29,7 +29,7 @@ remote state, and component state handles only transient interface behavior.
 /roadmap                              Granted-track preparation-path overview
 /roadmap/:trackKey                    Granted track roadmap
 /learn/:trackKey/topics/:topicKey    Protected topic reader
-/admin/users                           Registered users, track grants, and roadmap editor
+/admin/users                           Account tabs, track controls, and roadmap editor
 /*                                     Not found
 ```
 
@@ -56,8 +56,9 @@ Do not add a new abstraction or state store until a concrete second consumer req
 
 The login page keeps local sign-in and registration in one focused card. Google is the only active
 social provider; GitHub, Apple, and LinkedIn remain disabled and explicitly labeled `Coming soon`.
-Passwords are submitted only to the same-origin backend and are never stored in browser state after
-navigation.
+Registration shows neutral, matching, or mismatching password-confirmation states and submits both
+fields for independent backend validation. Passwords are submitted only to the same-origin backend
+and are never stored in browser state after navigation.
 
 ## Query keys
 
