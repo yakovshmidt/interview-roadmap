@@ -46,6 +46,14 @@ export function AdminUsersPage() {
           <div className="admin-state" aria-busy="true">
             Checking administrator access…
           </div>
+        ) : sessionQuery.isError ? (
+          <div className="admin-state" role="alert">
+            <h2>Could not check administrator access</h2>
+            <p>Your account state could not be loaded.</p>
+            <button type="button" onClick={() => void sessionQuery.refetch()}>
+              Try again
+            </button>
+          </div>
         ) : (
           <div className="admin-state" role="alert">
             <h2>Administrator access required</h2>

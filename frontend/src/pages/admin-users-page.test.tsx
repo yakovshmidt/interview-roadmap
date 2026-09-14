@@ -24,7 +24,11 @@ const administrator = {
 };
 
 function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
+  const responseBody =
+    typeof body === 'object' && body !== null && 'edges' in body && !('version' in body)
+      ? { version: 0, ...body }
+      : body;
+  return new Response(JSON.stringify(responseBody), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
@@ -37,6 +41,11 @@ function renderPage() {
     status: 'ACTIVE',
     administrator: true,
   });
+  const router = createMemoryRouter(appRoutes, { initialEntries: ['/admin/users'] });
+  return render(<RouterProvider router={router} />);
+}
+
+function renderUncachedPage() {
   const router = createMemoryRouter(appRoutes, { initialEntries: ['/admin/users'] });
   return render(<RouterProvider router={router} />);
 }
@@ -434,6 +443,7 @@ describe('admin users page', () => {
 
     await waitFor(() => {
       expect(savedEdges).toEqual({
+        expectedVersion: 0,
         edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }],
       });
     });
@@ -1060,13 +1070,58 @@ describe('admin users page', () => {
     expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeInTheDocument();
   });
 
+  it('distinguishes a session lookup failure and retries it', async () => {
+    let sessionReads = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/auth/session') {
+          sessionReads += 1;
+          return Promise.resolve(
+            sessionReads === 1
+              ? new Response(null, { status: 503 })
+              : jsonResponse({
+                  authenticated: true,
+                  userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+                  status: 'ACTIVE',
+                  administrator: true,
+                }),
+          );
+        }
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderUncachedPage();
+    const alert = await screen.findByRole('alert');
+    expect(
+      within(alert).getByRole('heading', { name: 'Could not check administrator access' }),
+    ).toBeVisible();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('heading', { name: 'No users yet' })).toBeVisible();
+    expect(sessionReads).toBe(2);
+  });
+
   it('explains when the current user is not an administrator', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.resolve(new Response(null, { status: 403 }))),
+      vi.fn(() =>
+        Promise.resolve(
+          jsonResponse({
+            authenticated: true,
+            userId: '4d5ec96c-5c8e-4e2c-a985-646f40337921',
+            status: 'ACTIVE',
+            administrator: false,
+          }),
+        ),
+      ),
     );
 
-    renderPage();
+    renderUncachedPage();
 
     expect(
       await screen.findByRole('heading', { name: 'Administrator access required' }),

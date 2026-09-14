@@ -67,6 +67,7 @@ public class AdminRoadmapController {
     return responseMapper.toResponse(
         roadmapService.replace(
             userId,
+            request == null ? null : request.expectedVersion(),
             request == null ? null : request.edges(),
             administrator.authenticatedUser().id()));
   }

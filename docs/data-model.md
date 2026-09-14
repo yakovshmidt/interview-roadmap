@@ -109,8 +109,9 @@ adjacency-list tree and siblings are ordered by `position`. There are no release
 assignment, topic-grant, or content-version tables in the current model.
 
 Each user's roadmap is a directed acyclic graph over complete tracks. Exact prerequisite edges
-support sequential work, parallel branches, and convergence. A full replacement first claims the
-`user_roadmap.version`, so concurrent replacements conflict instead of merging.
+support sequential work, parallel branches, and convergence. A full replacement includes the
+version observed by its editor and claims `user_roadmap.version`, so concurrent or later stale
+replacements conflict instead of silently overwriting newer work.
 
 ## Topic resource bundle
 

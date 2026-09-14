@@ -479,8 +479,12 @@ components:
           type: boolean
     ReplaceRoadmapRequest:
       type: object
-      required: [edges]
+      required: [expectedVersion, edges]
       properties:
+        expectedVersion:
+          type: integer
+          format: int64
+          minimum: 0
         edges:
           type: array
           uniqueItems: true
@@ -488,8 +492,12 @@ components:
             $ref: '#/components/schemas/RoadmapEdge'
     RoadmapResponse:
       type: object
-      required: [edges]
+      required: [version, edges]
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
         edges:
           type: array
           uniqueItems: true

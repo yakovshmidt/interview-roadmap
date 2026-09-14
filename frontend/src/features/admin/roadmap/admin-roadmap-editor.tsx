@@ -54,7 +54,7 @@ export function AdminRoadmapEditor({
 
   const serverEdges = useMemo(
     () =>
-      (roadmapQuery.data ?? []).filter(
+      (roadmapQuery.data?.edges ?? []).filter(
         (edge) => trackKeys.has(edge.fromTrackKey) && trackKeys.has(edge.toTrackKey),
       ),
     [roadmapQuery.data, trackKeys],
@@ -143,23 +143,30 @@ export function AdminRoadmapEditor({
   };
 
   const saveRoadmap = (restoreFocus = false) => {
+    if (roadmapQuery.data === undefined) return;
     setAnnouncement('');
-    mutation.mutate(sortRoadmapEdges(draftEdges, tracks), {
-      onError: (error) => {
-        if (error instanceof AdminRoadmapApiError) {
-          onRecoveryFocus(error.code);
-          if (restoreFocus && !requiresExternalRecovery(error)) focusHeading();
-        } else if (restoreFocus) {
-          focusHeading();
-        }
+    mutation.mutate(
+      {
+        version: roadmapQuery.data.version,
+        edges: sortRoadmapEdges(draftEdges, tracks),
       },
-      onSuccess: () => {
-        setDraftOverride(null);
-        onDirtyChange(false);
-        setAnnouncement(`Roadmap saved for ${user.displayName}.`);
-        if (restoreFocus) focusHeading();
+      {
+        onError: (error) => {
+          if (error instanceof AdminRoadmapApiError) {
+            onRecoveryFocus(error.code);
+            if (restoreFocus && !requiresExternalRecovery(error)) focusHeading();
+          } else if (restoreFocus) {
+            focusHeading();
+          }
+        },
+        onSuccess: () => {
+          setDraftOverride(null);
+          onDirtyChange(false);
+          setAnnouncement(`Roadmap saved for ${user.displayName}.`);
+          if (restoreFocus) focusHeading();
+        },
       },
-    });
+    );
   };
 
   const reloadLatest = async () => {

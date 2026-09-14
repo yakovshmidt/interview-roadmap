@@ -83,6 +83,7 @@ class UserRoadmapApplicationTest {
 
     replace(learner.id(), defaultGraph(), administrator)
         .andExpect(status().isOk())
+        .andExpect(jsonPath("$.version").value(1))
         .andExpect(jsonPath("$.edges.length()").value(5))
         .andExpect(jsonPath("$.edges[0].fromTrackKey").value("algorithms"))
         .andExpect(jsonPath("$.edges[0].toTrackKey").value("system-design"))
@@ -326,6 +327,30 @@ class UserRoadmapApplicationTest {
     }
   }
 
+  @Test
+  void rejectsASequentialWriteBasedOnAnOlderVersion() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    UUID userId = learner("stale-editor").id();
+    grant(userId, "algorithms", administrator.id());
+    grant(userId, "system-design", administrator.id());
+
+    replaceWithVersion(
+            userId,
+            0,
+            """
+            {"edges":[{"fromTrackKey":"algorithms","toTrackKey":"system-design"}]}
+            """,
+            administrator)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.version").value(1));
+
+    replaceWithVersion(userId, 0, "{\"edges\":[]}", administrator)
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("ROADMAP_CONCURRENT_UPDATE"));
+
+    assertThat(edgeCount(userId)).isOne();
+  }
+
   private CompletableFuture<Integer> replaceAsync(
       ExecutorService executor, UUID userId, String request, AuthenticatedUser administrator) {
     return CompletableFuture.supplyAsync(
@@ -362,12 +387,23 @@ class UserRoadmapApplicationTest {
 
   private ResultActions replace(UUID userId, String request, AuthenticatedUser administrator)
       throws Exception {
+    long expectedVersion =
+        jdbcTemplate.queryForObject(
+            "select version from user_roadmap where user_id = ?", Long.class, userId);
+    return replaceWithVersion(userId, expectedVersion, request, administrator);
+  }
+
+  private ResultActions replaceWithVersion(
+      UUID userId, long expectedVersion, String request, AuthenticatedUser administrator)
+      throws Exception {
+    String versionedRequest =
+        request.replaceFirst("\\{", "{\"expectedVersion\":" + expectedVersion + ",");
     return mockMvc.perform(
         put("/api/v1/admin/users/{userId}/roadmap", userId)
             .with(authentication(sessionAuthentication(administrator)))
             .with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(request));
+            .content(versionedRequest));
   }
 
   private void grantAllTracks(UUID userId, UUID administratorId) {

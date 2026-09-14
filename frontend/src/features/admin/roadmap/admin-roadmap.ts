@@ -38,25 +38,49 @@ export const adminRoadmapQueryKey = (userId: string) =>
   ['admin', 'users', userId, 'roadmap'] as const;
 
 type ReplaceRoadmapRequest = {
+  readonly expectedVersion: number;
   readonly edges: readonly RoadmapEdge[];
 };
 
-async function fetchAdminRoadmap(userId: string): Promise<readonly RoadmapEdge[]> {
+export type AdminRoadmapState = {
+  readonly version: number;
+  readonly edges: readonly RoadmapEdge[];
+};
+
+function parseAdminRoadmap(value: unknown): AdminRoadmapState {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Admin roadmap response does not match the API contract');
+  }
+  const response = value as Record<string, unknown>;
+  if (
+    typeof response.version !== 'number' ||
+    !Number.isSafeInteger(response.version) ||
+    response.version < 0
+  ) {
+    throw new Error('Admin roadmap response does not match the API contract');
+  }
+  return { version: response.version, edges: parseRoadmapGraph(value) };
+}
+
+async function fetchAdminRoadmap(userId: string): Promise<AdminRoadmapState> {
   const response = await fetch(`/api/v1/admin/users/${userId}/roadmap`, {
     credentials: 'same-origin',
   });
   if (!response.ok) {
     throw await createAdminRoadmapError(response);
   }
-  return parseRoadmapGraph(await response.json());
+  return parseAdminRoadmap(await response.json());
 }
 
 async function replaceAdminRoadmap(
   userId: string,
-  edges: readonly RoadmapEdge[],
-): Promise<readonly RoadmapEdge[]> {
+  roadmap: AdminRoadmapState,
+): Promise<AdminRoadmapState> {
   const csrfToken = await fetchCsrfToken();
-  const request: ReplaceRoadmapRequest = { edges: [...edges] };
+  const request: ReplaceRoadmapRequest = {
+    expectedVersion: roadmap.version,
+    edges: [...roadmap.edges],
+  };
   const response = await fetch(`/api/v1/admin/users/${userId}/roadmap`, {
     method: 'PUT',
     credentials: 'same-origin',
@@ -69,7 +93,7 @@ async function replaceAdminRoadmap(
   if (!response.ok) {
     throw await createAdminRoadmapError(response);
   }
-  return parseRoadmapGraph(await response.json());
+  return parseAdminRoadmap(await response.json());
 }
 
 export function useAdminRoadmap(userId: string) {
@@ -90,12 +114,12 @@ export function useAdminRoadmap(userId: string) {
 export function useReplaceAdminRoadmap(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (edges: readonly RoadmapEdge[]) => replaceAdminRoadmap(userId, edges),
+    mutationFn: (roadmap: AdminRoadmapState) => replaceAdminRoadmap(userId, roadmap),
     onError: (error) => {
       handleAdminRoadmapError(queryClient, userId, error);
     },
-    onSuccess: (edges) => {
-      queryClient.setQueryData(adminRoadmapQueryKey(userId), edges);
+    onSuccess: (roadmap) => {
+      queryClient.setQueryData(adminRoadmapQueryKey(userId), roadmap);
     },
   });
 }
