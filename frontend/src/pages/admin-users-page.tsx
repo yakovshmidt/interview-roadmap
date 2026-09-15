@@ -70,10 +70,21 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
   const usersQuery = useUsers();
   const [search, setSearch] = useState('');
   const [accountType, setAccountType] = useState<'users' | 'administrators'>('users');
+  const [requestedOpenRoadmapUserId, setRequestedOpenRoadmapUserId] = useState<string | null>(null);
   const focusAfterRetry = useRef(false);
   const firstUserHeading = useRef<HTMLHeadingElement>(null);
   const emptyUsersHeading = useRef<HTMLHeadingElement>(null);
   const accessDenied = usersQuery.isError && isAccessDenied(usersQuery.error);
+  const openRoadmapUserId =
+    requestedOpenRoadmapUserId !== null &&
+    usersQuery.data?.some(
+      (user) =>
+        user.userId === requestedOpenRoadmapUserId &&
+        user.status === 'ACTIVE' &&
+        (accountType === 'administrators' ? user.administrator : !user.administrator),
+    ) === true
+      ? requestedOpenRoadmapUserId
+      : null;
   const normalizedSearch = search.trim().toLocaleLowerCase();
   const accountsInTab =
     usersQuery.data?.filter((user) =>
@@ -92,6 +103,27 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
       focusAfterRetry.current = false;
     }
   }, [usersQuery.data, usersQuery.isSuccess]);
+  useEffect(() => {
+    if (
+      requestedOpenRoadmapUserId === null ||
+      !usersQuery.isSuccess ||
+      usersQuery.data.some(
+        (user) =>
+          user.userId === requestedOpenRoadmapUserId &&
+          user.status === 'ACTIVE' &&
+          (accountType === 'administrators' ? user.administrator : !user.administrator),
+      )
+    ) {
+      return;
+    }
+    let active = true;
+    window.queueMicrotask(() => {
+      if (active) setRequestedOpenRoadmapUserId(null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [accountType, requestedOpenRoadmapUserId, usersQuery.data, usersQuery.isSuccess]);
 
   return (
     <section className="admin-users-section" aria-labelledby="users-heading">
@@ -108,6 +140,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
             <button
               type="button"
               aria-pressed={accountType === 'users'}
+              disabled={openRoadmapUserId !== null}
               onClick={() => {
                 setAccountType('users');
                 setSearch('');
@@ -118,6 +151,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
             <button
               type="button"
               aria-pressed={accountType === 'administrators'}
+              disabled={openRoadmapUserId !== null}
               onClick={() => {
                 setAccountType('administrators');
                 setSearch('');
@@ -132,6 +166,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
               id="admin-user-search"
               aria-label={`Search ${accountType}`}
               type="search"
+              disabled={openRoadmapUserId !== null}
               value={search}
               placeholder="Name or email"
               onChange={(event) => {
@@ -217,7 +252,16 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
               ) : user.administrator && user.userId !== administratorId ? (
                 <p className="admin-track-state">Managed by this administrator</p>
               ) : (
-                <TrackGrantControls user={user} />
+                <TrackGrantControls
+                  user={user}
+                  roadmapOpen={openRoadmapUserId === user.userId}
+                  anotherRoadmapOpen={
+                    openRoadmapUserId !== null && openRoadmapUserId !== user.userId
+                  }
+                  onRoadmapOpenChange={(open) => {
+                    setRequestedOpenRoadmapUserId(open ? user.userId : null);
+                  }}
+                />
               )}
             </article>
           ))}
@@ -227,11 +271,20 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
   );
 }
 
-function TrackGrantControls({ user }: { readonly user: AdminUser }) {
+function TrackGrantControls({
+  user,
+  roadmapOpen,
+  anotherRoadmapOpen,
+  onRoadmapOpenChange,
+}: {
+  readonly user: AdminUser;
+  readonly roadmapOpen: boolean;
+  readonly anotherRoadmapOpen: boolean;
+  readonly onRoadmapOpenChange: (open: boolean) => void;
+}) {
   const optionsQuery = useTrackGrantOptions(user.userId);
   const mutation = useTrackGrantMutation(user.userId);
   const [announcement, setAnnouncement] = useState('');
-  const [roadmapOpen, setRoadmapOpen] = useState(false);
   const [roadmapDirty, setRoadmapDirty] = useState(false);
   const [roadmapSaving, setRoadmapSaving] = useState(false);
   const focusAfterTrackRefresh = useRef(false);
@@ -288,6 +341,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
   const recoverRoadmapFocus = (code: AdminRoadmapProblemCode | null) => {
     if (code === 'ROADMAP_TRACK_NOT_ACCESSIBLE' || code === 'TRACK_NOT_FOUND') {
       focusAfterTrackRefresh.current = true;
+      onRoadmapOpenChange(false);
     } else if (code === 'USER_NOT_ACTIVE' || code === 'USER_NOT_FOUND') {
       window.requestAnimationFrame(() => {
         document.querySelector<HTMLElement>('#users-heading')?.focus();
@@ -380,7 +434,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
                       <button
                         className={`admin-action ${option.granted ? 'admin-action-secondary' : 'admin-action-primary'}`}
                         type="button"
-                        disabled={mutation.isPending || roadmapSaving}
+                        disabled={mutation.isPending || roadmapSaving || roadmapOpen}
                         aria-label={
                           user.administrator
                             ? `${option.granted ? 'Remove' : 'Add'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}'s personal roadmap`
@@ -409,14 +463,15 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
             </tbody>
           </table>
         </div>
-        {grantedTracks.length > 0 ? (
+        {grantedTracks.length > 0 || roadmapOpen ? (
           <button
             className="admin-roadmap-toggle"
             type="button"
             aria-controls={roadmapEditorId}
             aria-expanded={roadmapOpen}
             aria-label={`${roadmapOpen ? 'Close roadmap editor for' : 'Configure roadmap for'} ${user.displayName}, ${user.email}`}
-            disabled={roadmapSaving}
+            disabled={roadmapSaving || anotherRoadmapOpen}
+            title={anotherRoadmapOpen ? 'Close the open roadmap editor first.' : undefined}
             onClick={() => {
               if (
                 roadmapOpen &&
@@ -425,7 +480,7 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
               ) {
                 return;
               }
-              setRoadmapOpen(!roadmapOpen);
+              onRoadmapOpenChange(!roadmapOpen);
               if (roadmapOpen) setRoadmapDirty(false);
             }}
           >

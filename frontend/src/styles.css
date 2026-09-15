@@ -2546,7 +2546,8 @@ body.dialog-open {
 }
 
 .admin-roadmap-scroll {
-  overflow-x: auto;
+  height: clamp(360px, 62vh, 720px);
+  overflow: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
   background:
@@ -2678,8 +2679,15 @@ body.dialog-open {
 .admin-roadmap-view-controls {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+.admin-roadmap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 8px;
 }
 
