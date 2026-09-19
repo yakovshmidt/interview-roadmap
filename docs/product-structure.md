@@ -97,6 +97,8 @@ The overview shows overall progress across published material topics in every ac
 Each separate track page shows the same calculation for that track. Every published material topic
 has equal weight; sections, `Coming soon` topics, archived topics, and ungranted tracks are excluded.
 Progress is derived from PostgreSQL checkpoint completion rather than stored as a percentage.
+The page keeps long curricula compact by expanding the first unfinished top-level section and
+collapsing the remaining sections into progress-labelled rows that learners can open on demand.
 
 ## Topic reader
 

@@ -92,11 +92,13 @@ prerequisites or change access. A granted node without edges remains independent
 
 The administrator page separates entitlement from guidance. Grant and revoke actions decide which
 tracks a learner can open. The roadmap editor then displays only those granted tracks and replaces
-their directed edges through the administrator API. Dragging a source card onto a destination, or
-using the equivalent connection buttons, means that the destination follows the source. The client
-lays cards out by topological depth rather than persisting presentation coordinates. It prevents
-obvious invalid edges for immediate feedback, while the backend remains authoritative for access,
-duplicate, self-edge, and cycle validation.
+their directed edges through the administrator API. Selecting a source output and a destination
+input means that the destination follows the source. Administrators can freely position cards,
+apply a topological auto-layout, fit the canvas to its viewport, and undo or redo up to 50 draft
+changes before saving. Canvas coordinates are persisted with the graph. Closing the editor or
+leaving the page warns before discarding unsaved work. The client prevents obvious invalid edges
+for immediate feedback, while the backend remains authoritative for access, duplicate, self-edge,
+and cycle validation.
 
 The overview renders an accessible overall progress bar from the protected progress-summary API.
 It counts completed published material topics across accessible tracks and excludes sections and
@@ -155,6 +157,10 @@ metadata are not inferred from the public catalogue.
 The track page answers one question: "What should I study in this track?"
 It also shows the selected track's completed and total published-topic counts from the same summary
 response. The frontend derives the rounded display percentage from those server-owned counts.
+Curriculum sections at every depth are native disclosure controls: the first unfinished top-level
+section opens automatically, nested sections inside an open ancestor start expanded, and the other
+section summaries remain visible with active, completed, and coming-soon counts. Learners can
+expand any section without losing the curriculum order.
 
 ```text
 Algorithms

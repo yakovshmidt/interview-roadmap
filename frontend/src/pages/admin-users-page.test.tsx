@@ -1,5 +1,5 @@
 import axe from 'axe-core';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +37,13 @@ const administrator = {
   emailVerified: true,
   displayName: 'Administrator Example',
   administrator: true,
+};
+
+const secondLearner = {
+  ...learner,
+  userId: '7e9d43a8-e49c-4e23-9bb5-a6a5fd77c2f1',
+  email: 'second.learner@example.com',
+  displayName: 'Second Learner',
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -580,6 +587,10 @@ describe('admin users page', () => {
             edges: [],
             startTrackKeys: ['algorithms'],
             endTrackKeys: ['cv'],
+            nodes: [
+              { trackKey: 'algorithms', x: 700, y: 500 },
+              { trackKey: 'cv', x: 700, y: 200 },
+            ],
           }),
         );
       }
@@ -599,17 +610,35 @@ describe('admin users page', () => {
       await screen.findByRole('heading', { name: `Roadmap for ${learner.displayName}` }),
     ).toBeVisible();
     const trackGraph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    const historyControls = screen.getByRole('group', { name: 'Roadmap edit history' });
+    const undo = within(historyControls).getByRole('button', { name: 'Undo' });
+    const redo = within(historyControls).getByRole('button', { name: 'Redo' });
+    const algorithmsNode = within(trackGraph).getByLabelText('Algorithms roadmap node');
+    expect(algorithmsNode).toHaveStyle({ left: '700px', top: '500px' });
+    fireEvent.click(within(historyControls).getByRole('button', { name: 'Auto layout' }));
+    expect(algorithmsNode).not.toHaveStyle({ left: '700px', top: '500px' });
+    fireEvent.click(undo);
+    expect(algorithmsNode).toHaveStyle({ left: '700px', top: '500px' });
+    expect(redo).toBeEnabled();
     const zoomControls = screen.getByRole('group', { name: 'Roadmap zoom controls' });
     const zoomOut = within(zoomControls).getByRole('button', { name: 'Zoom out' });
     const zoomIn = within(zoomControls).getByRole('button', { name: 'Zoom in' });
     const resetZoom = within(zoomControls).getByRole('button', { name: 'Reset zoom' });
+    const fitScreen = within(zoomControls).getByRole('button', { name: 'Fit screen' });
+    Object.defineProperties(trackGraph, {
+      clientWidth: { configurable: true, value: 700 },
+      clientHeight: { configurable: true, value: 500 },
+    });
     expect(within(zoomControls).getByText('100%')).toBeVisible();
     expect(connectionArrow(trackGraph, 'Start', 'Algorithms')).toHaveStyle({ strokeWidth: '44' });
     fireEvent.click(zoomOut);
     fireEvent.click(zoomOut);
     expect(within(zoomControls).getByText('50%')).toBeVisible();
-    expect(zoomOut).toBeDisabled();
     expect(connectionArrow(trackGraph, 'Start', 'Algorithms')).toHaveStyle({ strokeWidth: '88' });
+    fireEvent.click(zoomOut);
+    expect(within(zoomControls).getByText('25%')).toBeVisible();
+    expect(zoomOut).toBeDisabled();
+    expect(connectionArrow(trackGraph, 'Start', 'Algorithms')).toHaveStyle({ strokeWidth: '176' });
     fireEvent.click(resetZoom);
     fireEvent.click(zoomIn);
     expect(within(zoomControls).getByText('125%')).toBeVisible();
@@ -624,6 +653,9 @@ describe('admin users page', () => {
     ).toBeDisabled();
     fireEvent.click(resetZoom);
     expect(within(zoomControls).getByText('100%')).toBeVisible();
+    fireEvent.click(fitScreen);
+    expect(within(zoomControls).getByText('60%')).toBeVisible();
+    fireEvent.click(resetZoom);
     expect(within(trackGraph).getByLabelText('Start roadmap terminal')).toBeVisible();
     expect(within(trackGraph).getByLabelText('End roadmap terminal')).toBeVisible();
     fireEvent.keyDown(
@@ -638,6 +670,28 @@ describe('admin users page', () => {
     expect(
       screen.getByRole('button', { name: `Save roadmap for ${learner.displayName}` }),
     ).toBeDisabled();
+    expect(undo).toBeEnabled();
+    expect(redo).toBeDisabled();
+    fireEvent.click(undo);
+    expect(connectionArrow(trackGraph, 'Start', 'Algorithms')).toBeVisible();
+    expect(redo).toBeEnabled();
+    Object.defineProperty(algorithmsNode, 'setPointerCapture', {
+      configurable: true,
+      value: vi.fn(),
+    });
+    Object.defineProperty(algorithmsNode, 'releasePointerCapture', {
+      configurable: true,
+      value: vi.fn(),
+    });
+    firePointerEvent(algorithmsNode, 'pointerdown', 700, 500);
+    firePointerEvent(algorithmsNode, 'pointerup', 700, 500);
+    expect(redo).toBeEnabled();
+    fireEvent.click(redo);
+    expect(
+      within(trackGraph).queryByRole('button', {
+        name: connectionArrowName('Start', 'Algorithms'),
+      }),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       within(trackGraph).getByRole('button', { name: 'Start connection from Start' }),
     );
@@ -719,13 +773,120 @@ describe('admin users page', () => {
     await waitFor(() => {
       expect(close).toBeDisabled();
       expect(revoke).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Auto layout' })).toBeDisabled();
+      expect(
+        within(graph).getByRole('button', { name: 'Start connection from Start' }),
+      ).toBeDisabled();
+      expect(connectionArrow(graph, 'Algorithms', 'CV')).toHaveAttribute('aria-disabled', 'true');
     });
+    const confirmNavigation = vi.spyOn(window, 'confirm');
+    fireEvent.click(screen.getByRole('link', { name: 'Blueprint home' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Roadmap administration' })).toBeVisible();
+    });
+    expect(confirmNavigation).not.toHaveBeenCalled();
 
     completeSave?.(jsonResponse({ edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }] }));
     await waitFor(() => {
       expect(close).toBeEnabled();
-      expect(revoke).toBeEnabled();
+      expect(revoke).toBeDisabled();
     });
+    fireEvent.click(close);
+    expect(revoke).toBeEnabled();
+  });
+
+  it('allows only one roadmap editor to be open at a time', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner, secondLearner] }));
+        }
+        if (
+          input === `/api/v1/admin/users/${learner.userId}/track-grants` ||
+          input === `/api/v1/admin/users/${secondLearner.userId}/track-grants`
+        ) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (
+          input === `/api/v1/admin/users/${learner.userId}/roadmap` ||
+          input === `/api/v1/admin/users/${secondLearner.userId}/roadmap`
+        ) {
+          return Promise.resolve(
+            jsonResponse({ edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }] }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    const firstConfigure = await screen.findByRole('button', {
+      name: /Configure roadmap for Learner Example/,
+    });
+    const secondConfigure = await screen.findByRole('button', {
+      name: /Configure roadmap for Second Learner/,
+    });
+    fireEvent.click(firstConfigure);
+    expect(
+      await screen.findByRole('heading', { name: 'Roadmap for Learner Example' }),
+    ).toBeVisible();
+    expect(secondConfigure).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Users' })).toBeDisabled();
+    expect(screen.getByLabelText('Search users')).toBeDisabled();
+
+    const graph = screen.getByRole('region', { name: 'Roadmap graph' });
+    fireEvent.click(connectionArrow(graph, 'Algorithms', 'CV'));
+    expect(secondConfigure).toBeDisabled();
+
+    act(() => {
+      queryClient.setQueryData(
+        ['admin', 'users', learner.userId, 'track-grants'],
+        [
+          { trackKey: 'algorithms', title: 'Algorithms', granted: false },
+          { trackKey: 'cv', title: 'CV', granted: false },
+        ],
+      );
+    });
+    const closeEmptyEditor = await screen.findByRole('button', {
+      name: /Close roadmap editor for Learner Example/,
+    });
+    expect(secondConfigure).toBeDisabled();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(closeEmptyEditor);
+    expect(secondConfigure).toBeEnabled();
+    fireEvent.click(secondConfigure);
+    expect(
+      await screen.findByRole('heading', { name: 'Roadmap for Second Learner' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: 'Roadmap for Learner Example' }),
+    ).not.toBeInTheDocument();
+    act(() => {
+      queryClient.setQueryData(
+        ['admin', 'users'],
+        [learner, { ...secondLearner, administrator: true }],
+      );
+    });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Roadmap for Second Learner' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Administrators' })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Administrators' }));
+    expect(screen.getByLabelText('Search administrators')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Users' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Close roadmap editor/ })).not.toBeInTheDocument();
   });
 
   it('prevents a connection that would create a roadmap cycle', async () => {
@@ -863,8 +1024,26 @@ describe('admin users page', () => {
         name: connectionArrowName('Algorithms', 'CV'),
       }),
     ).not.toBeInTheDocument();
+    const dirtyUnload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirtyUnload);
+    expect(dirtyUnload.defaultPrevented).toBe(true);
+    const confirmNavigation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('link', { name: 'Blueprint home' }));
+    await waitFor(() => {
+      expect(confirmNavigation).toHaveBeenCalledWith(
+        'Leave this page and discard unsaved roadmap changes?',
+      );
+    });
+    expect(
+      screen.getByRole('heading', { name: `Roadmap for ${learner.displayName}` }),
+    ).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(connectionArrow(trackGraph, 'Algorithms', 'CV')).toBeVisible();
+    await waitFor(() => {
+      const cleanUnload = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(cleanUnload);
+      expect(cleanUnload.defaultPrevented).toBe(false);
+    });
 
     fireEvent.click(close);
     expect(
@@ -1328,6 +1507,91 @@ describe('admin users page', () => {
         trackKey: 'algorithms',
         x: 200,
         y: 160,
+      });
+    });
+  });
+
+  it('clamps moved cards to the backend coordinate limit at minimum zoom', async () => {
+    let savedRoadmap: { nodes?: Array<{ trackKey: string; x: number; y: number }> } = {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [
+                { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+                { trackKey: 'cv', title: 'CV', granted: true },
+              ],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          if (init?.method === 'PUT') {
+            if (typeof init.body !== 'string') throw new Error('Expected a JSON request body');
+            savedRoadmap = JSON.parse(init.body) as typeof savedRoadmap;
+            return Promise.resolve(jsonResponse(savedRoadmap));
+          }
+          return Promise.resolve(
+            jsonResponse({
+              edges: [{ fromTrackKey: 'algorithms', toTrackKey: 'cv' }],
+              nodes: [
+                { trackKey: 'algorithms', x: 4990, y: 4990 },
+                { trackKey: 'cv', x: 500, y: 300 },
+              ],
+            }),
+          );
+        }
+        if (input === '/api/v1/auth/csrf') {
+          return Promise.resolve(
+            jsonResponse({
+              token: 'csrf-value',
+              headerName: 'X-CSRF-TOKEN',
+              parameterName: '_csrf',
+            }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const graph = await screen.findByRole('region', { name: 'Roadmap graph' });
+    const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
+    fireEvent.click(zoomOut);
+    fireEvent.click(zoomOut);
+    fireEvent.click(zoomOut);
+    expect(screen.getByText('25%')).toBeVisible();
+    const canvas = graph.querySelector<HTMLElement>('.admin-roadmap-canvas');
+    if (canvas === null) throw new Error('Expected the roadmap canvas to exist');
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 1338,
+      bottom: 1338,
+      width: 1338,
+      height: 1338,
+      toJSON: () => ({}),
+    });
+    const node = within(graph).getByRole('article', { name: 'Algorithms roadmap node' });
+    Object.defineProperty(node, 'setPointerCapture', { value: vi.fn() });
+    Object.defineProperty(node, 'releasePointerCapture', { value: vi.fn() });
+    firePointerEvent(node, 'pointerdown', 1250, 1250);
+    firePointerEvent(node, 'pointermove', 100_000, 100_000);
+    firePointerEvent(node, 'pointerup', 100_000, 100_000);
+    fireEvent.click(screen.getByRole('button', { name: /Save roadmap for Learner/ }));
+
+    await waitFor(() => {
+      expect(savedRoadmap.nodes?.find(({ trackKey }) => trackKey === 'algorithms')).toEqual({
+        trackKey: 'algorithms',
+        x: 5000,
+        y: 5000,
       });
     });
   });

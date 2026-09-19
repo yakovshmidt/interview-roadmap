@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { useBlocker } from 'react-router';
 
 import {
   canConnectRoadmapTracks,
@@ -41,15 +42,23 @@ type DragState = {
   readonly offsetX: number;
   readonly offsetY: number;
 };
+type RoadmapDraft = {
+  readonly edges: readonly RoadmapEdge[];
+  readonly nodes: readonly RoadmapNodePosition[];
+  readonly startTrackKeys: readonly string[];
+  readonly endTrackKeys: readonly string[];
+};
 
 const nodeWidth = roadmapNodeWidth;
 const nodeHeight = roadmapNodeHeight;
 const terminalSize = 74;
 const startNodeKey = '__start__';
 const endNodeKey = '__end__';
-const minimumZoom = 0.5;
+const minimumZoom = 0.25;
 const maximumZoom = 1.5;
 const zoomStep = 0.25;
+const historyLimit = 50;
+const maximumNodeCoordinate = 5000;
 
 type VisualConnection =
   | { readonly kind: 'track'; readonly from: string; readonly to: string }
@@ -88,10 +97,14 @@ export function AdminRoadmapCanvasEditor({
   const [connectingFrom, setConnectingFrom] = useState<string | null>(null);
   const [dragging, setDragging] = useState<DragState | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [pastDrafts, setPastDrafts] = useState<readonly RoadmapDraft[]>([]);
+  const [futureDrafts, setFutureDrafts] = useState<readonly RoadmapDraft[]>([]);
   const [announcement, setAnnouncement] = useState('');
   const [editorError, setEditorError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
+  const canvasViewport = useRef<HTMLElement>(null);
+  const dragStartDraft = useRef<RoadmapDraft | null>(null);
   const markerId = `roadmap-arrow-${useId().replaceAll(':', '')}`;
 
   const serverEdges = useMemo(
@@ -155,6 +168,7 @@ export function AdminRoadmapCanvasEditor({
     startTrackKeys: draftStartTrackKeys,
     endTrackKeys: draftEndTrackKeys,
   });
+  const autoLayoutNodes = [...createDefaultRoadmapPositions(tracks, draftEdges).values()];
   const visualConnections: readonly VisualConnection[] = [
     ...draftStartTrackKeys.map<VisualConnection>((to) => ({
       kind: 'start',
@@ -177,6 +191,13 @@ export function AdminRoadmapCanvasEditor({
     !sameRoadmapNodePositions(draftNodes, serverNodes) ||
     !sameStringSet(draftStartTrackKeys, serverStartTrackKeys) ||
     !sameStringSet(draftEndTrackKeys, serverEndTrackKeys);
+  const currentDraft: RoadmapDraft = {
+    edges: draftEdges,
+    nodes: draftNodes,
+    startTrackKeys: draftStartTrackKeys,
+    endTrackKeys: draftEndTrackKeys,
+  };
+  const navigationBlocker = useBlocker(hasChanges || mutation.isPending);
 
   useEffect(() => {
     onDirtyChange(hasChanges);
@@ -184,6 +205,63 @@ export function AdminRoadmapCanvasEditor({
   useEffect(() => {
     onPendingChange(mutation.isPending);
   }, [mutation.isPending, onPendingChange]);
+  useEffect(() => {
+    if (!hasChanges) return;
+    const warnAboutUnsavedChanges = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warnAboutUnsavedChanges);
+    return () => {
+      window.removeEventListener('beforeunload', warnAboutUnsavedChanges);
+    };
+  }, [hasChanges]);
+  useEffect(() => {
+    if (navigationBlocker.state !== 'blocked') return;
+    if (mutation.isPending) {
+      navigationBlocker.reset();
+      return;
+    }
+    if (window.confirm('Leave this page and discard unsaved roadmap changes?')) {
+      navigationBlocker.proceed();
+    } else {
+      navigationBlocker.reset();
+    }
+  }, [mutation.isPending, navigationBlocker]);
+
+  const applyDraft = (draft: RoadmapDraft) => {
+    setDraftEdgesOverride(draft.edges);
+    setDraftNodesOverride(draft.nodes);
+    setDraftStartOverride(draft.startTrackKeys);
+    setDraftEndOverride(draft.endTrackKeys);
+    setConnectingFrom(null);
+    setDragging(null);
+    dragStartDraft.current = null;
+    setEditorError(null);
+    mutation.reset();
+  };
+  const rememberDraft = (draft: RoadmapDraft) => {
+    setPastDrafts((past) => [...past.slice(-(historyLimit - 1)), draft]);
+    setFutureDrafts([]);
+  };
+  const rememberCurrentDraft = () => {
+    rememberDraft(currentDraft);
+  };
+  const undo = () => {
+    const previous = pastDrafts.at(-1);
+    if (previous === undefined) return;
+    setPastDrafts(pastDrafts.slice(0, -1));
+    setFutureDrafts((future) => [currentDraft, ...future].slice(0, historyLimit));
+    applyDraft(previous);
+    setAnnouncement('Last roadmap change undone.');
+  };
+  const redo = () => {
+    const next = futureDrafts[0];
+    if (next === undefined) return;
+    setFutureDrafts(futureDrafts.slice(1));
+    setPastDrafts((past) => [...past.slice(-(historyLimit - 1)), currentDraft]);
+    applyDraft(next);
+    setAnnouncement('Roadmap change restored.');
+  };
 
   const updateEdges = (edges: readonly RoadmapEdge[]) => {
     setDraftEdgesOverride(sortRoadmapEdges(edges, tracks));
@@ -208,6 +286,7 @@ export function AdminRoadmapCanvasEditor({
       )
         return;
       setDraftStartOverride([...draftStartTrackKeys, toTrackKey]);
+      rememberCurrentDraft();
       setConnectingFrom(null);
       setEditorError(null);
       mutation.reset();
@@ -226,6 +305,7 @@ export function AdminRoadmapCanvasEditor({
       setAnnouncement(message);
       return;
     }
+    rememberCurrentDraft();
     updateEdges([...draftEdges, { fromTrackKey, toTrackKey }]);
     setConnectingFrom(null);
     setEditorError(null);
@@ -240,6 +320,7 @@ export function AdminRoadmapCanvasEditor({
       draftEdges.some(({ fromTrackKey: source }) => source === fromTrackKey)
     )
       return;
+    rememberCurrentDraft();
     setDraftEndOverride([...draftEndTrackKeys, fromTrackKey]);
     setConnectingFrom(null);
     setEditorError(null);
@@ -248,6 +329,7 @@ export function AdminRoadmapCanvasEditor({
   };
 
   const remove = (connection: VisualConnection) => {
+    rememberCurrentDraft();
     if (connection.kind === 'start') {
       setDraftStartOverride(draftStartTrackKeys.filter((key) => key !== connection.to));
     } else if (connection.kind === 'end') {
@@ -287,6 +369,8 @@ export function AdminRoadmapCanvasEditor({
           setDraftNodesOverride(null);
           setDraftStartOverride(null);
           setDraftEndOverride(null);
+          setPastDrafts([]);
+          setFutureDrafts([]);
           setEditorError(null);
           setAnnouncement(`Roadmap saved for ${user.displayName}.`);
           if (restoreFocus) focusHeading(heading);
@@ -302,7 +386,10 @@ export function AdminRoadmapCanvasEditor({
     setDraftEndOverride(null);
     setConnectingFrom(null);
     setDragging(null);
+    dragStartDraft.current = null;
     setEditorError(null);
+    setPastDrafts([]);
+    setFutureDrafts([]);
     mutation.reset();
     setAnnouncement(copy);
   };
@@ -311,6 +398,35 @@ export function AdminRoadmapCanvasEditor({
     setZoom((current) =>
       clamp(Math.round((current + delta) * 100) / 100, minimumZoom, maximumZoom),
     );
+  };
+
+  const autoLayout = () => {
+    if (sameRoadmapNodePositions(draftNodes, autoLayoutNodes)) return;
+    rememberCurrentDraft();
+    setDraftNodesOverride(autoLayoutNodes);
+    setConnectingFrom(null);
+    setDragging(null);
+    dragStartDraft.current = null;
+    setEditorError(null);
+    mutation.reset();
+    setAnnouncement('Tracks arranged automatically.');
+  };
+
+  const fitRoadmap = () => {
+    const viewport = canvasViewport.current;
+    if (viewport === null) return;
+    const fittedZoom = clamp(
+      Math.min(
+        (viewport.clientWidth - 24) / canvasWidth,
+        (viewport.clientHeight - 24) / canvasHeight,
+      ),
+      minimumZoom,
+      maximumZoom,
+    );
+    setZoom(Math.round(fittedZoom * 100) / 100);
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+    setAnnouncement('Roadmap fitted to the canvas viewport.');
   };
 
   const reloadLatest = async () => {
@@ -426,40 +542,77 @@ export function AdminRoadmapCanvasEditor({
         </div>
       )}
 
-      <div className="admin-roadmap-view-controls" role="group" aria-label="Roadmap zoom controls">
-        <button
-          type="button"
-          aria-label="Zoom out"
-          disabled={zoom <= minimumZoom}
-          onClick={() => {
-            changeZoom(-zoomStep);
-          }}
+      <div className="admin-roadmap-toolbar">
+        <div className="admin-roadmap-view-controls" role="group" aria-label="Roadmap edit history">
+          <button
+            type="button"
+            disabled={pastDrafts.length === 0 || mutation.isPending}
+            onClick={undo}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            disabled={futureDrafts.length === 0 || mutation.isPending}
+            onClick={redo}
+          >
+            Redo
+          </button>
+          <button
+            type="button"
+            disabled={mutation.isPending || sameRoadmapNodePositions(draftNodes, autoLayoutNodes)}
+            onClick={autoLayout}
+          >
+            Auto layout
+          </button>
+        </div>
+        <div
+          className="admin-roadmap-view-controls"
+          role="group"
+          aria-label="Roadmap zoom controls"
         >
-          −
-        </button>
-        <output aria-live="polite">{String(Math.round(zoom * 100))}%</output>
-        <button
-          type="button"
-          aria-label="Zoom in"
-          disabled={zoom >= maximumZoom}
-          onClick={() => {
-            changeZoom(zoomStep);
-          }}
-        >
-          +
-        </button>
-        <button
-          type="button"
-          disabled={zoom === 1}
-          onClick={() => {
-            setZoom(1);
-          }}
-        >
-          Reset zoom
-        </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            disabled={zoom <= minimumZoom}
+            onClick={() => {
+              changeZoom(-zoomStep);
+            }}
+          >
+            −
+          </button>
+          <output aria-live="polite">{String(Math.round(zoom * 100))}%</output>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            disabled={zoom >= maximumZoom}
+            onClick={() => {
+              changeZoom(zoomStep);
+            }}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            disabled={zoom === 1}
+            onClick={() => {
+              setZoom(1);
+            }}
+          >
+            Reset zoom
+          </button>
+          <button type="button" onClick={fitRoadmap}>
+            Fit screen
+          </button>
+        </div>
       </div>
 
-      <section className="admin-roadmap-scroll" tabIndex={0} aria-label="Roadmap graph">
+      <section
+        ref={canvasViewport}
+        className="admin-roadmap-scroll"
+        tabIndex={0}
+        aria-label="Roadmap graph"
+      >
         <div
           className="admin-roadmap-zoom-surface"
           style={{ width: canvasWidth * zoom, height: canvasHeight * zoom }}
@@ -522,11 +675,12 @@ export function AdminRoadmapCanvasEditor({
                       role="button"
                       tabIndex={0}
                       aria-label={`Select arrow: ${label}`}
+                      aria-disabled={mutation.isPending}
                       onClick={() => {
-                        remove(connection);
+                        if (!mutation.isPending) remove(connection);
                       }}
                       onKeyDown={(event: KeyboardEvent<SVGPathElement>) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
+                        if (!mutation.isPending && (event.key === 'Enter' || event.key === ' ')) {
                           event.preventDefault();
                           remove(connection);
                         }
@@ -545,6 +699,7 @@ export function AdminRoadmapCanvasEditor({
               <button
                 type="button"
                 className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === startNodeKey ? ' is-active' : ''}`}
+                disabled={mutation.isPending}
                 aria-label={
                   connectingFrom === startNodeKey
                     ? 'Cancel connection from Start'
@@ -570,6 +725,7 @@ export function AdminRoadmapCanvasEditor({
                     : `Connect ${nodeTitle(connectingFrom, trackByKey)} to End`
                 }
                 disabled={
+                  mutation.isPending ||
                   connectingFrom === null ||
                   connectingFrom === startNodeKey ||
                   draftEndTrackKeys.includes(connectingFrom) ||
@@ -599,12 +755,14 @@ export function AdminRoadmapCanvasEditor({
                   }}
                   onPointerDown={(event) => {
                     if (
+                      mutation.isPending ||
                       (event.target as Element).closest('button') !== null ||
                       canvas.current === null
                     )
                       return;
                     const bounds = canvas.current.getBoundingClientRect();
                     event.currentTarget.setPointerCapture(event.pointerId);
+                    dragStartDraft.current = currentDraft;
                     setDragging({
                       trackKey: track.key,
                       pointerId: event.pointerId,
@@ -621,25 +779,36 @@ export function AdminRoadmapCanvasEditor({
                     )
                       return;
                     const bounds = canvas.current.getBoundingClientRect();
-                    updatePosition(
-                      track.key,
-                      clamp(
-                        (event.clientX - bounds.left) / zoom - dragging.offsetX,
-                        0,
-                        canvasWidth - nodeWidth,
-                      ),
-                      clamp(
-                        (event.clientY - bounds.top) / zoom - dragging.offsetY,
-                        0,
-                        canvasHeight - nodeHeight,
-                      ),
+                    const nextX = clamp(
+                      (event.clientX - bounds.left) / zoom - dragging.offsetX,
+                      0,
+                      Math.min(canvasWidth - nodeWidth, maximumNodeCoordinate),
                     );
+                    const nextY = clamp(
+                      (event.clientY - bounds.top) / zoom - dragging.offsetY,
+                      0,
+                      Math.min(canvasHeight - nodeHeight, maximumNodeCoordinate),
+                    );
+                    if (Math.round(nextX) === position.x && Math.round(nextY) === position.y)
+                      return;
+                    if (dragStartDraft.current !== null) {
+                      rememberDraft(dragStartDraft.current);
+                      dragStartDraft.current = null;
+                    }
+                    updatePosition(track.key, nextX, nextY);
                   }}
                   onPointerUp={(event) => {
                     if (dragging?.pointerId === event.pointerId) {
                       event.currentTarget.releasePointerCapture(event.pointerId);
                       setDragging(null);
+                      dragStartDraft.current = null;
                       setAnnouncement(`${track.title} position changed.`);
+                    }
+                  }}
+                  onPointerCancel={(event) => {
+                    if (dragging?.pointerId === event.pointerId) {
+                      setDragging(null);
+                      dragStartDraft.current = null;
                     }
                   }}
                 >
@@ -652,6 +821,7 @@ export function AdminRoadmapCanvasEditor({
                         : `Place ${track.title} after ${nodeTitle(connectingFrom, trackByKey)}`
                     }
                     disabled={
+                      mutation.isPending ||
                       connectingFrom === null ||
                       (connectingFrom === startNodeKey
                         ? draftStartTrackKeys.includes(track.key) ||
@@ -670,6 +840,7 @@ export function AdminRoadmapCanvasEditor({
                   <button
                     type="button"
                     className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === track.key ? ' is-active' : ''}`}
+                    disabled={mutation.isPending}
                     aria-label={
                       connectingFrom === track.key
                         ? `Cancel connection from ${track.title}`
