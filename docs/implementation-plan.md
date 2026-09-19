@@ -197,6 +197,19 @@ feat(roadmap): configure per-user track graphs
 - List learners and administrators separately in the admin UI, and let administrators configure
   their own included tracks and graph without weakening their system-wide material access.
 
+### Add reusable roadmap templates
+
+```text
+feat(roadmap): add database-backed roadmap templates
+```
+
+- Store templates, included tracks, node positions, directed edges, and terminal connections in
+  PostgreSQL.
+- Seed one `FAANG preparation` template.
+- Expose administrator-only versioned CRUD contracts for future template management screens.
+- Let an administrator apply a template from a user's graph editor.
+- Reconcile track selection and the graph atomically; reject stale user or template versions.
+
 ## Later, only when needed
 
 - Quiz-attempt history and scoring

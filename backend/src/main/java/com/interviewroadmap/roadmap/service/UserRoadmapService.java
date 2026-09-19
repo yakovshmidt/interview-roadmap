@@ -237,7 +237,7 @@ public class UserRoadmapService {
         .toList();
   }
 
-  private static ValidatedRoadmap validate(
+  static ValidatedRoadmap validate(
       @Nullable List<RoadmapEdgeRequest> requestedEdges,
       @Nullable List<String> requestedStartTrackKeys,
       @Nullable List<String> requestedEndTrackKeys,
@@ -281,7 +281,7 @@ public class UserRoadmapService {
     return new ValidatedRoadmap(List.copyOf(edges), startTrackKeys, endTrackKeys);
   }
 
-  private static List<RoadmapNodePosition> validateNodes(
+  static List<RoadmapNodePosition> validateNodes(
       @Nullable List<RoadmapNodePositionRequest> requestedNodes, Set<String> accessibleTrackKeys) {
     if (requestedNodes == null || requestedNodes.size() != accessibleTrackKeys.size()) {
       throw InvalidRoadmapException.invalidRequest();
@@ -513,7 +513,7 @@ public class UserRoadmapService {
 
   private record RoadmapTerminals(List<String> startTrackKeys, List<String> endTrackKeys) {}
 
-  private record ValidatedRoadmap(
+  record ValidatedRoadmap(
       List<RoadmapEdge> edges, List<String> startTrackKeys, List<String> endTrackKeys) {}
 
   private static int[] defaultPosition(String trackKey, int position) {

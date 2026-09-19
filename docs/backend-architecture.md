@@ -49,6 +49,7 @@ such as classpath curriculum resources.
 - Mutating services own `@Transactional` boundaries.
 - `app_user.version` provides optimistic locking for concurrent account-state changes.
 - `user_roadmap.version` serializes full DAG replacements with optimistic compare-and-swap.
+- `roadmap_template.version` protects administrator template replacement and deletion.
 - H2 is not used in tests.
 
 The current catalogue is intentionally small:
@@ -60,6 +61,8 @@ track ──< topic
 
 app_user ──< topic_checkpoint_completion >── topic
 app_user ─── user_roadmap ──< user_roadmap_edge >── track
+roadmap_template ──< roadmap_template_track >── track
+                 └─< roadmap_template_edge >──── track
 ```
 
 Material topics reference one current classpath manifest through `topic.resource_path`. Section

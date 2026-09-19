@@ -46,6 +46,14 @@ const secondLearner = {
   displayName: 'Second Learner',
 };
 
+const faangTemplate = {
+  id: '77f328cc-6f95-4e35-8827-96a156c50867',
+  name: 'FAANG preparation',
+  description: 'Standard preparation path.',
+  version: 0,
+  trackCount: 5,
+};
+
 function jsonResponse(body: unknown, status = 200) {
   const responseBody =
     typeof body === 'object' && body !== null && 'edges' in body && !('version' in body)
@@ -76,6 +84,7 @@ function renderUncachedPage() {
 describe('admin users page', () => {
   beforeEach(() => {
     queryClient.clear();
+    queryClient.setQueryData(['admin', 'roadmap-templates'], [faangTemplate]);
   });
 
   afterEach(() => {
@@ -725,6 +734,158 @@ describe('admin users page', () => {
       'X-CSRF-TOKEN': 'csrf-value',
       'Content-Type': 'application/json',
     });
+  });
+
+  it('applies a saved roadmap template after explicit confirmation', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    let appliedRequest: unknown;
+    const tracks = [
+      { trackKey: 'algorithms', title: 'Algorithms', granted: true },
+      { trackKey: 'system-design', title: 'System Design', granted: true },
+      { trackKey: 'behavioral', title: 'Behavioral', granted: true },
+      { trackKey: 'cv', title: 'CV', granted: true },
+      { trackKey: 'job-search', title: 'Job Search', granted: true },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(jsonResponse({ tracks }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          return Promise.resolve(
+            jsonResponse({
+              version: 4,
+              edges: [],
+              nodes: tracks.map(({ trackKey }, index) => ({ trackKey, x: 100, y: index * 200 })),
+              startTrackKeys: tracks.map(({ trackKey }) => trackKey),
+              endTrackKeys: tracks.map(({ trackKey }) => trackKey),
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap-template`) {
+          if (typeof init?.body !== 'string') throw new Error('Expected template request body');
+          appliedRequest = JSON.parse(init.body);
+          return Promise.resolve(
+            jsonResponse({
+              version: 5,
+              edges: [],
+              nodes: tracks.map(({ trackKey }, index) => ({ trackKey, x: 100, y: index * 200 })),
+              startTrackKeys: tracks.map(({ trackKey }) => trackKey),
+              endTrackKeys: tracks.map(({ trackKey }) => trackKey),
+            }),
+          );
+        }
+        if (input === '/api/v1/auth/csrf') {
+          return Promise.resolve(
+            jsonResponse({
+              token: 'csrf-value',
+              headerName: 'X-CSRF-TOKEN',
+              parameterName: '_csrf',
+            }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    fireEvent.change(await screen.findByLabelText('Roadmap template'), {
+      target: { value: faangTemplate.id },
+    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `Apply selected roadmap template to ${learner.displayName}`,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(appliedRequest).toEqual({
+        templateId: faangTemplate.id,
+        expectedTemplateVersion: faangTemplate.version,
+        expectedRoadmapVersion: 4,
+      });
+    });
+    expect(confirm).toHaveBeenCalledWith(
+      `Apply this template to ${learner.displayName}? It will replace track access and the current roadmap.`,
+    );
+  });
+
+  it('offers to reload when applying a template detects a newer roadmap', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    let roadmapReads = 0;
+    const tracks = [{ trackKey: 'algorithms', title: 'Algorithms', granted: true }];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(jsonResponse({ tracks }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          roadmapReads += 1;
+          return Promise.resolve(
+            jsonResponse({
+              version: roadmapReads === 1 ? 4 : 5,
+              edges: [],
+              nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+              startTrackKeys: ['algorithms'],
+              endTrackKeys: ['algorithms'],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap-template`) {
+          return Promise.resolve(
+            jsonResponse(
+              {
+                type: 'about:blank',
+                title: 'Roadmap changed concurrently',
+                status: 409,
+                code: 'ROADMAP_CONCURRENT_UPDATE',
+              },
+              409,
+            ),
+          );
+        }
+        if (input === '/api/v1/auth/csrf') {
+          return Promise.resolve(
+            jsonResponse({
+              token: 'csrf-value',
+              headerName: 'X-CSRF-TOKEN',
+              parameterName: '_csrf',
+            }),
+          );
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input} ${init?.method ?? 'GET'}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    fireEvent.change(await screen.findByLabelText('Roadmap template'), {
+      target: { value: faangTemplate.id },
+    });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `Apply selected roadmap template to ${learner.displayName}`,
+      }),
+    );
+
+    const reload = await screen.findByRole('button', { name: 'Reload latest' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The roadmap changed elsewhere. Reload it before applying the template.',
+    );
+    fireEvent.click(reload);
+    await waitFor(() => {
+      expect(roadmapReads).toBe(2);
+    });
+    expect(screen.queryByText(/Reload it before applying the template/)).not.toBeInTheDocument();
   });
 
   it('prevents closing the editor or changing access while a roadmap is saving', async () => {

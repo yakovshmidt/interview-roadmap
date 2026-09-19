@@ -34,6 +34,14 @@ public class AdminAuditLogEntity {
   @Column(name = "track_id")
   private UUID trackId;
 
+  @Nullable
+  @Column(name = "roadmap_template_id")
+  private UUID roadmapTemplateId;
+
+  @Nullable
+  @Column(name = "roadmap_template_version")
+  private Long roadmapTemplateVersion;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
@@ -65,6 +73,42 @@ public class AdminAuditLogEntity {
   public static AdminAuditLogEntity roadmapUpdated(
       AppUserEntity administrator, AppUserEntity user) {
     return administratorAction("ROADMAP_UPDATED", administrator, user);
+  }
+
+  public static AdminAuditLogEntity roadmapTemplateCreated(
+      AppUserEntity administrator, UUID templateId, long templateVersion) {
+    return templateAction(
+        "ROADMAP_TEMPLATE_CREATED", administrator, administrator, templateId, templateVersion);
+  }
+
+  public static AdminAuditLogEntity roadmapTemplateUpdated(
+      AppUserEntity administrator, UUID templateId, long templateVersion) {
+    return templateAction(
+        "ROADMAP_TEMPLATE_UPDATED", administrator, administrator, templateId, templateVersion);
+  }
+
+  public static AdminAuditLogEntity roadmapTemplateDeleted(
+      AppUserEntity administrator, UUID templateId, long templateVersion) {
+    return templateAction(
+        "ROADMAP_TEMPLATE_DELETED", administrator, administrator, templateId, templateVersion);
+  }
+
+  public static AdminAuditLogEntity roadmapTemplateApplied(
+      AppUserEntity administrator, AppUserEntity user, UUID templateId, long templateVersion) {
+    return templateAction(
+        "ROADMAP_TEMPLATE_APPLIED", administrator, user, templateId, templateVersion);
+  }
+
+  private static AdminAuditLogEntity templateAction(
+      String action,
+      AppUserEntity administrator,
+      AppUserEntity target,
+      UUID templateId,
+      long templateVersion) {
+    AdminAuditLogEntity auditLog = administratorAction(action, administrator, target);
+    auditLog.roadmapTemplateId = templateId;
+    auditLog.roadmapTemplateVersion = templateVersion;
+    return auditLog;
   }
 
   private static AdminAuditLogEntity bootstrap(String action, AppUserEntity administrator) {

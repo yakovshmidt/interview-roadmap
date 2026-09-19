@@ -6,7 +6,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -73,6 +75,267 @@ class UserRoadmapApplicationTest {
     this.dataSource = dataSource;
     this.mockMvc =
         MockMvcBuilders.webAppContextSetup(applicationContext).apply(springSecurity()).build();
+  }
+
+  @Test
+  void listsAndAppliesTheSeededFaangTemplateAtomically() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("template-apply");
+
+    String templateId =
+        mockMvc
+            .perform(
+                get("/api/v1/admin/roadmap-templates")
+                    .with(authentication(sessionAuthentication(administrator))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.templates[0].name").value("FAANG preparation"))
+            .andExpect(jsonPath("$.templates[0].trackCount").value(5))
+            .andReturn()
+            .getResponse()
+            .getContentAsString()
+            .replaceFirst(".*\\\"id\\\":\\\"([^\\\"]+).*", "$1");
+
+    mockMvc
+        .perform(
+            post("/api/v1/admin/users/{userId}/roadmap-template", learner.id())
+                .with(authentication(sessionAuthentication(administrator)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"templateId":"%s","expectedTemplateVersion":0,"expectedRoadmapVersion":0}
+                    """
+                        .formatted(templateId)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.version").value(1))
+        .andExpect(jsonPath("$.edges.length()").value(5))
+        .andExpect(jsonPath("$.startTrackKeys[0]").value("algorithms"))
+        .andExpect(jsonPath("$.endTrackKeys[0]").value("job-search"));
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ? and status = 'ACTIVE'",
+                Integer.class,
+                learner.id()))
+        .isEqualTo(5);
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*) from admin_audit_log
+                where action = 'ROADMAP_TEMPLATE_APPLIED'
+                  and target_user_id = ?
+                  and roadmap_template_id = cast(? as uuid)
+                  and roadmap_template_version = 0
+                """,
+                Integer.class,
+                learner.id(),
+                templateId))
+        .isOne();
+  }
+
+  @Test
+  void rejectsAStaleTemplateVersionWithoutChangingLearnerAccess() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    AuthenticatedUser learner = learner("stale-template-apply");
+
+    mockMvc
+        .perform(
+            post("/api/v1/admin/users/{userId}/roadmap-template", learner.id())
+                .with(authentication(sessionAuthentication(administrator)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "templateId":"77f328cc-6f95-4e35-8827-96a156c50867",
+                      "expectedTemplateVersion":99,
+                      "expectedRoadmapVersion":0
+                    }
+                    """))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("ROADMAP_TEMPLATE_CONCURRENT_UPDATE"));
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from track_grant where user_id = ? and status = 'ACTIVE'",
+                Integer.class,
+                learner.id()))
+        .isZero();
+  }
+
+  @Test
+  void createsUpdatesAndDeletesARoadmapTemplateWithVersionChecks() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    String request =
+        """
+        {
+          "name":"Focused algorithms",
+          "description":"A compact algorithms-only template.",
+          "trackKeys":["algorithms"],
+          "edges":[],
+          "nodes":[{"trackKey":"algorithms","x":100,"y":120}],
+          "startTrackKeys":["algorithms"],
+          "endTrackKeys":["algorithms"]
+        }
+        """;
+    String body =
+        mockMvc
+            .perform(
+                post("/api/v1/admin/roadmap-templates")
+                    .with(authentication(sessionAuthentication(administrator)))
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(request))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.version").value(0))
+            .andExpect(jsonPath("$.trackKeys[0]").value("algorithms"))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String templateId = body.replaceFirst(".*\\\"id\\\":\\\"([^\\\"]+).*", "$1");
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/roadmap-templates/{templateId}", templateId)
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("Focused algorithms"))
+        .andExpect(jsonPath("$.nodes[0].trackKey").value("algorithms"));
+
+    mockMvc
+        .perform(
+            put("/api/v1/admin/roadmap-templates/{templateId}", templateId)
+                .with(authentication(sessionAuthentication(administrator)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request.replaceFirst("\\{", "{\\\"expectedVersion\\\":0,")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.version").value(1));
+
+    mockMvc
+        .perform(
+            delete("/api/v1/admin/roadmap-templates/{templateId}", templateId)
+                .param("expectedVersion", "0")
+                .with(authentication(sessionAuthentication(administrator)))
+                .with(csrf()))
+        .andExpect(status().isConflict());
+
+    mockMvc
+        .perform(
+            delete("/api/v1/admin/roadmap-templates/{templateId}", templateId)
+                .param("expectedVersion", "1")
+                .with(authentication(sessionAuthentication(administrator)))
+                .with(csrf()))
+        .andExpect(status().isNoContent());
+
+    assertThat(
+            jdbcTemplate.queryForObject(
+                """
+                select count(*) from admin_audit_log
+                where roadmap_template_id = cast(? as uuid)
+                  and action in (
+                    'ROADMAP_TEMPLATE_CREATED',
+                    'ROADMAP_TEMPLATE_UPDATED',
+                    'ROADMAP_TEMPLATE_DELETED'
+                  )
+                """,
+                Integer.class,
+                templateId))
+        .isEqualTo(3);
+  }
+
+  @Test
+  void concurrentTemplateUpdateAndDeleteCannotBothCommitAtTheSameVersion() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    String createRequest =
+        """
+        {
+          "name":"Concurrent template",
+          "description":"Exercises template compare and swap.",
+          "trackKeys":["algorithms"],
+          "edges":[],
+          "nodes":[{"trackKey":"algorithms","x":100,"y":120}],
+          "startTrackKeys":["algorithms"],
+          "endTrackKeys":["algorithms"]
+        }
+        """;
+    String body =
+        mockMvc
+            .perform(
+                post("/api/v1/admin/roadmap-templates")
+                    .with(authentication(sessionAuthentication(administrator)))
+                    .with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(createRequest))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    UUID templateId = UUID.fromString(body.replaceFirst(".*\\\"id\\\":\\\"([^\\\"]+).*", "$1"));
+    String updateRequest = createRequest.replaceFirst("\\{", "{\\\"expectedVersion\\\":0,");
+
+    try (ExecutorService executor = Executors.newFixedThreadPool(2);
+        var lockConnection = dataSource.getConnection();
+        var lock =
+            lockConnection.prepareStatement(
+                "select version from roadmap_template where id = ? for update")) {
+      lockConnection.setAutoCommit(false);
+      lock.setObject(1, templateId);
+      try (var result = lock.executeQuery()) {
+        assertThat(result.next()).isTrue();
+      }
+
+      CompletableFuture<Integer> update =
+          CompletableFuture.supplyAsync(
+              () ->
+                  templateMutationStatus(
+                      put("/api/v1/admin/roadmap-templates/{templateId}", templateId)
+                          .content(updateRequest),
+                      administrator),
+              executor);
+      CompletableFuture<Integer> delete =
+          CompletableFuture.supplyAsync(
+              () ->
+                  templateMutationStatus(
+                      delete("/api/v1/admin/roadmap-templates/{templateId}", templateId)
+                          .param("expectedVersion", "0"),
+                      administrator),
+              executor);
+
+      awaitBlockedTemplateVersionClaims(2);
+      lockConnection.commit();
+
+      List<Integer> statuses =
+          List.of(update.get(5, TimeUnit.SECONDS), delete.get(5, TimeUnit.SECONDS));
+      assertThat(statuses.stream().filter(value -> value >= 200 && value < 300).count()).isOne();
+      assertThat(statuses.stream().filter(value -> value == 404 || value == 409).count()).isOne();
+    }
+  }
+
+  @Test
+  void protectsRoadmapTemplateReadsAndMutations() throws Exception {
+    AuthenticatedUser learner = learner("template-security");
+    AuthenticatedUser administrator = administrator();
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/roadmap-templates")
+                .with(authentication(sessionAuthentication(learner))))
+        .andExpect(status().isForbidden());
+
+    mockMvc
+        .perform(
+            post("/api/v1/admin/users/{userId}/roadmap-template", learner.id())
+                .with(authentication(sessionAuthentication(administrator)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "templateId":"77f328cc-6f95-4e35-8827-96a156c50867",
+                      "expectedRoadmapVersion":0
+                    }
+                    """))
+        .andExpect(status().isForbidden());
   }
 
   @Test
@@ -445,6 +708,46 @@ class UserRoadmapApplicationTest {
             jsonPath("$.paths['/api/v1/admin/users/{userId}/roadmap'].put.operationId")
                 .value("replaceUserRoadmap"))
         .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates'].get.operationId")
+                .value("listRoadmapTemplates"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates'].post.operationId")
+                .value("createRoadmapTemplate"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates/{templateId}'].get.operationId")
+                .value("getRoadmapTemplate"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates/{templateId}'].put.operationId")
+                .value("updateRoadmapTemplate"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates/{templateId}'].delete.operationId")
+                .value("deleteRoadmapTemplate"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/users/{userId}/roadmap-template'].post.operationId")
+                .value("applyRoadmapTemplate"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/roadmap-template'].post.security[0].sessionCookie")
+                .isArray())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/roadmap-template'].post.security[0].csrfToken")
+                .isArray())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates'].post.security[0].sessionCookie")
+                .isArray())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/admin/roadmap-templates'].post.security[0].csrfToken")
+                .isArray())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/roadmap-template'].post.responses['404'].description")
+                .value("User, template, or active track not found"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/admin/users/{userId}/roadmap-template'].post.responses['409'].description")
+                .value("User is inactive, or the roadmap or template changed concurrently"))
+        .andExpect(
             jsonPath("$.paths['/api/v1/admin/users/{userId}/roadmap'].put.security.length()")
                 .value(1))
         .andExpect(
@@ -452,7 +755,10 @@ class UserRoadmapApplicationTest {
                     "$.paths['/api/v1/admin/users/{userId}/roadmap'].put.responses['409'].description")
                 .value("User is not active or the roadmap changed concurrently"))
         .andExpect(jsonPath("$.components.schemas.ReplaceRoadmapRequest").exists())
-        .andExpect(jsonPath("$.components.schemas.RoadmapResponse").exists());
+        .andExpect(jsonPath("$.components.schemas.RoadmapResponse").exists())
+        .andExpect(jsonPath("$.components.schemas.ApplyRoadmapTemplateRequest").exists())
+        .andExpect(jsonPath("$.components.schemas.SaveRoadmapTemplateRequest").exists())
+        .andExpect(jsonPath("$.components.schemas.RoadmapTemplateResponse").exists());
   }
 
   @Test
@@ -549,6 +855,45 @@ class UserRoadmapApplicationTest {
           }
         },
         executor);
+  }
+
+  private int templateMutationStatus(
+      org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
+      AuthenticatedUser administrator) {
+    try {
+      return mockMvc
+          .perform(
+              request
+                  .with(authentication(sessionAuthentication(administrator)))
+                  .with(csrf())
+                  .contentType(MediaType.APPLICATION_JSON))
+          .andReturn()
+          .getResponse()
+          .getStatus();
+    } catch (Exception exception) {
+      throw new CompletionException(exception);
+    }
+  }
+
+  private void awaitBlockedTemplateVersionClaims(int expected) throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (System.nanoTime() < deadline) {
+      Integer blocked =
+          jdbcTemplate.queryForObject(
+              """
+              select count(*)
+              from pg_stat_activity
+              where datname = current_database()
+                and (query like 'update roadmap_template%' or query like 'delete from roadmap_template%')
+                and wait_event_type = 'Lock'
+              """,
+              Integer.class);
+      if (blocked != null && blocked >= expected) {
+        return;
+      }
+      Thread.sleep(25);
+    }
+    throw new IllegalStateException("Concurrent template mutations did not reach version claim");
   }
 
   private void awaitBlockedVersionClaims(int expected) throws InterruptedException {

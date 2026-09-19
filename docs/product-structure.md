@@ -77,6 +77,9 @@ unavailable until their first reviewed topic or approved outline exists.
 - Cannot change another administrator's personal roadmap.
 - Connects a learner's granted tracks into an acyclic preparation path; tracks without a connecting
   edge begin in parallel.
+- Applies administrator-managed roadmap templates that replace a user's included tracks and graph
+  in one atomic operation. The initial `FAANG preparation` template remains editable through the
+  template API rather than being hardcoded in the browser.
 - Does not assemble weekly releases or learner-specific topic sequences.
 
 ## Public landing and learner roadmap
@@ -239,6 +242,8 @@ graph can be replaced independently. Edges do not create prerequisites or automa
 7. Administrators may access every active track, its readable topics, and its coming-soon outline
    without grants. Explicitly removed tracks are hidden only from that administrator's personal
    roadmap and may be added again without changing their administrative content access.
+8. Roadmap templates are administrator-only database records. Applying one replaces both the
+   personal track selection and graph, and never weakens normal track authorization.
 
 ## Current routes
 

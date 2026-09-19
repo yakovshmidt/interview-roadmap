@@ -156,6 +156,15 @@ access. Start and End are service nodes rather than curriculum tracks. Start may
 root tracks and multiple leaf tracks may converge into End, while a connection from track A to
 track B means B follows A.
 
+`GET /api/v1/admin/roadmap-templates` lists administrator-visible templates; `GET
+/api/v1/admin/roadmap-templates/{templateId}` returns its graph. `POST` creates one, `PUT
+/api/v1/admin/roadmap-templates/{templateId}` replaces it using its observed version, and
+`DELETE` removes it using `expectedVersion`. All mutations require CSRF. `POST
+/api/v1/admin/users/{userId}/roadmap-template` applies the selected template version together with
+the user's observed roadmap version. The backend locks that template revision while loading its
+graph and atomically reconciles the user's personal track selection and graph; a stale template or
+roadmap returns `409` without changing either.
+
 ## Learner home and topic access
 
 ```mermaid

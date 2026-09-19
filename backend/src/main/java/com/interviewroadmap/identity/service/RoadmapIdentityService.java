@@ -59,6 +59,36 @@ public class RoadmapIdentityService {
     auditLogRepository.save(AdminAuditLogEntity.roadmapUpdated(administrator, user));
   }
 
+  public void recordRoadmapTemplateCreated(
+      UUID administratorId, UUID templateId, long templateVersion) {
+    AppUserEntity administrator = requireActiveUser(administratorId);
+    auditLogRepository.save(
+        AdminAuditLogEntity.roadmapTemplateCreated(administrator, templateId, templateVersion));
+  }
+
+  public void recordRoadmapTemplateUpdated(
+      UUID administratorId, UUID templateId, long templateVersion) {
+    AppUserEntity administrator = requireActiveUser(administratorId);
+    auditLogRepository.save(
+        AdminAuditLogEntity.roadmapTemplateUpdated(administrator, templateId, templateVersion));
+  }
+
+  public void recordRoadmapTemplateDeleted(
+      UUID administratorId, UUID templateId, long templateVersion) {
+    AppUserEntity administrator = requireActiveUser(administratorId);
+    auditLogRepository.save(
+        AdminAuditLogEntity.roadmapTemplateDeleted(administrator, templateId, templateVersion));
+  }
+
+  public void recordRoadmapTemplateApplied(
+      UUID administratorId, UUID userId, UUID templateId, long templateVersion) {
+    AppUserEntity administrator = requireActiveUser(administratorId);
+    AppUserEntity user = requireActiveUser(userId);
+    auditLogRepository.save(
+        AdminAuditLogEntity.roadmapTemplateApplied(
+            administrator, user, templateId, templateVersion));
+  }
+
   private AppUserEntity requireActiveUser(UUID userId) {
     AppUserEntity user =
         userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));

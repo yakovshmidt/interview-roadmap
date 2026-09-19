@@ -44,8 +44,15 @@ admin_audit_log
   target_user_id              → app_user
   action
   track_id                    → track, optional action context
+  roadmap_template_id         → roadmap_template identifier, optional action context
+  roadmap_template_version    template revision used by the action, optional
   created_at
 ```
+
+Template creation, update, deletion, and application are attributed with
+`ROADMAP_TEMPLATE_CREATED`, `ROADMAP_TEMPLATE_UPDATED`, `ROADMAP_TEMPLATE_DELETED`, and
+`ROADMAP_TEMPLATE_APPLIED`. Application targets the learner; template administration targets the
+administrator who performed it.
 
 New Google and local accounts are immediately `ACTIVE`. `SUSPENDED` is reserved for an explicit
 future account-blocking action. Curriculum access is represented only by track grants. Local
@@ -135,6 +142,12 @@ relationships separately from track-to-track edges. Canvas coordinates are persi
 track nodes; the UI positions terminals. A full replacement includes the version observed by its
 editor and claims `user_roadmap.version`, so concurrent or later stale replacements conflict
 instead of silently overwriting newer work.
+
+Reusable administrator-managed roadmaps use `roadmap_template` plus normalized track, edge, and
+terminal-edge child tables. A template stores the complete set of included tracks, canvas
+positions, directed edges, and Start/End connections. Its own version protects template updates.
+Applying a template runs in one transaction: personal track selection is reconciled first, then
+the user's versioned graph is replaced. A stale user-roadmap version rolls back both changes.
 
 ## Topic resource bundle
 

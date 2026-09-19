@@ -2,13 +2,21 @@ package com.interviewroadmap.roadmap.config;
 
 import com.interviewroadmap.catalog.service.TrackLookupService;
 import com.interviewroadmap.identity.service.RoadmapIdentityService;
+import com.interviewroadmap.identity.service.TrackGrantService;
 import com.interviewroadmap.roadmap.mapper.RoadmapResponseMapper;
+import com.interviewroadmap.roadmap.mapper.RoadmapTemplateResponseMapper;
+import com.interviewroadmap.roadmap.repository.RoadmapTemplateEdgeRepository;
+import com.interviewroadmap.roadmap.repository.RoadmapTemplateRepository;
+import com.interviewroadmap.roadmap.repository.RoadmapTemplateTerminalEdgeRepository;
+import com.interviewroadmap.roadmap.repository.RoadmapTemplateTrackRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapEdgeRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapNodePositionRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapTerminalEdgeRepository;
+import com.interviewroadmap.roadmap.service.RoadmapTemplateService;
 import com.interviewroadmap.roadmap.service.UserRoadmapService;
 import com.interviewroadmap.shared.event.UserRegisteredEvent;
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.event.TransactionPhase;
@@ -29,6 +37,11 @@ class RoadmapConfiguration {
   }
 
   @Bean
+  RoadmapTemplateResponseMapper roadmapTemplateResponseMapper() {
+    return new RoadmapTemplateResponseMapper();
+  }
+
+  @Bean
   UserRoadmapService userRoadmapService(
       RoadmapIdentityService identityService,
       TrackLookupService trackLookupService,
@@ -43,6 +56,29 @@ class RoadmapConfiguration {
         positionRepository,
         terminalEdgeRepository,
         roadmapRepository);
+  }
+
+  @Bean
+  RoadmapTemplateService roadmapTemplateService(
+      RoadmapIdentityService identityService,
+      TrackGrantService trackGrantService,
+      TrackLookupService trackLookupService,
+      UserRoadmapService userRoadmapService,
+      RoadmapTemplateRepository templateRepository,
+      RoadmapTemplateTrackRepository templateTrackRepository,
+      RoadmapTemplateEdgeRepository templateEdgeRepository,
+      RoadmapTemplateTerminalEdgeRepository templateTerminalRepository,
+      Clock clock) {
+    return new RoadmapTemplateService(
+        identityService,
+        trackGrantService,
+        trackLookupService,
+        userRoadmapService,
+        templateRepository,
+        templateTrackRepository,
+        templateEdgeRepository,
+        templateTerminalRepository,
+        clock);
   }
 }
 

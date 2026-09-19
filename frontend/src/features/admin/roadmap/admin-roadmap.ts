@@ -61,7 +61,7 @@ export type AdminRoadmapState = {
   readonly endTrackKeys: readonly string[];
 };
 
-function parseAdminRoadmap(value: unknown): AdminRoadmapState {
+export function parseAdminRoadmap(value: unknown): AdminRoadmapState {
   if (typeof value !== 'object' || value === null) {
     throw new Error('Admin roadmap response does not match the API contract');
   }
