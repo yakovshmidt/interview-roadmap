@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { AuthApiError, fetchCsrfToken, retirePrivilegedSession } from '../../auth/auth-session';
+import type { RoadmapEdge, RoadmapNodePosition } from '../../roadmap/roadmap-graph';
 import {
   adminRoadmapQueryKey,
   parseAdminRoadmap,
@@ -49,6 +50,18 @@ export class RoadmapTemplateApiError extends Error {
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const roadmapTemplatesQueryKey = ['admin', 'roadmap-templates'] as const;
+
+export type SaveRoadmapTemplateInput = {
+  readonly templateId?: string;
+  readonly expectedVersion?: number;
+  readonly name: string;
+  readonly description: string;
+  readonly trackKeys: readonly string[];
+  readonly edges: readonly RoadmapEdge[];
+  readonly nodes: readonly RoadmapNodePosition[];
+  readonly startTrackKeys: readonly string[];
+  readonly endTrackKeys: readonly string[];
+};
 
 function isTemplate(value: unknown): value is RoadmapTemplateSummary {
   if (typeof value !== 'object' || value === null) return false;
@@ -105,6 +118,45 @@ async function applyTemplate(input: {
   return parseAdminRoadmap(await response.json());
 }
 
+async function saveTemplate(input: SaveRoadmapTemplateInput): Promise<void> {
+  const csrf = await fetchCsrfToken();
+  const updating = input.templateId !== undefined;
+  const response = await fetch(
+    updating
+      ? `/api/v1/admin/roadmap-templates/${input.templateId}`
+      : '/api/v1/admin/roadmap-templates',
+    {
+      method: updating ? 'PUT' : 'POST',
+      credentials: 'same-origin',
+      headers: { [csrf.headerName]: csrf.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        expectedVersion: input.expectedVersion,
+        name: input.name,
+        description: input.description,
+        trackKeys: input.trackKeys,
+        edges: input.edges,
+        nodes: input.nodes,
+        startTrackKeys: input.startTrackKeys,
+        endTrackKeys: input.endTrackKeys,
+      }),
+    },
+  );
+  if (!response.ok) throw await createRoadmapTemplateError(response);
+}
+
+async function deleteTemplate(input: {
+  readonly templateId: string;
+  readonly expectedVersion: number;
+}): Promise<void> {
+  const csrf = await fetchCsrfToken();
+  const parameters = new URLSearchParams({ expectedVersion: String(input.expectedVersion) });
+  const response = await fetch(
+    `/api/v1/admin/roadmap-templates/${input.templateId}?${parameters.toString()}`,
+    { method: 'DELETE', credentials: 'same-origin', headers: { [csrf.headerName]: csrf.token } },
+  );
+  if (!response.ok) throw await createRoadmapTemplateError(response);
+}
+
 export function useRoadmapTemplates() {
   const queryClient = useQueryClient();
   return useQuery({
@@ -136,6 +188,38 @@ export function useApplyRoadmapTemplate(userId: string) {
         queryClient.invalidateQueries({ queryKey: ['roadmap-graph', userId] }),
         queryClient.invalidateQueries({ queryKey: ['progress-summary', userId] }),
       ]);
+    },
+  });
+}
+
+export function useSaveRoadmapTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: saveTemplate,
+    onError: (error) => {
+      handleAuthorizationError(queryClient, error);
+      if (error instanceof RoadmapTemplateApiError) {
+        void queryClient.invalidateQueries({ queryKey: roadmapTemplatesQueryKey });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: roadmapTemplatesQueryKey });
+    },
+  });
+}
+
+export function useDeleteRoadmapTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteTemplate,
+    onError: (error) => {
+      handleAuthorizationError(queryClient, error);
+      if (error instanceof RoadmapTemplateApiError) {
+        void queryClient.invalidateQueries({ queryKey: roadmapTemplatesQueryKey });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: roadmapTemplatesQueryKey });
     },
   });
 }

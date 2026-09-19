@@ -2567,6 +2567,7 @@ body.dialog-open {
 
 .admin-roadmap-template-action {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -2589,6 +2590,40 @@ body.dialog-open {
 .admin-roadmap-template-controls .admin-roadmap-template-note,
 .admin-roadmap-template-controls .admin-inline-error {
   grid-column: 1 / -1;
+}
+
+.admin-roadmap-template-form {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(260px, 1.3fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-roadmap-template-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.admin-roadmap-template-form input,
+.admin-roadmap-template-form textarea {
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.admin-roadmap-template-form textarea {
+  min-height: 70px;
+  resize: vertical;
 }
 
 .admin-roadmap-connection-guidance {
@@ -3191,6 +3226,10 @@ body.dialog-open {
   .admin-roadmap-template-action select {
     min-width: 0;
     width: 100%;
+  }
+
+  .admin-roadmap-template-form {
+    grid-template-columns: 1fr;
   }
 
   .hero {
