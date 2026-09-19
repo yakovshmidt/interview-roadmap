@@ -1,5 +1,6 @@
 package com.interviewroadmap.identity.controller;
 
+import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.request.GrantTrackRequest;
 import com.interviewroadmap.identity.model.response.TrackGrantOptionsResponse;
 import com.interviewroadmap.identity.model.response.UsersResponse;
@@ -13,6 +14,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -126,7 +130,19 @@ public class AdminUserController {
     @ApiResponse(responseCode = "401", description = "No authenticated session"),
     @ApiResponse(responseCode = "403", description = "Active administrator session required")
   })
-  public UsersResponse list(@AuthenticationPrincipal RoadmapUserPrincipal administrator) {
-    return responseMapper.toResponse(administrationService.list());
+  public UsersResponse list(
+      @RequestParam(defaultValue = "") String search,
+      @RequestParam(required = false) @Nullable Boolean administrator,
+      @RequestParam(required = false) @Nullable AppUserStatus status,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size,
+      @RequestParam(defaultValue = "createdAt") String sort,
+      @RequestParam(defaultValue = "DESC") Sort.Direction direction,
+      @AuthenticationPrincipal RoadmapUserPrincipal principal) {
+    if (page < 0 || size < 1 || size > 100 || search.length() > 200) {
+      throw new IllegalArgumentException("Invalid user search parameters");
+    }
+    return responseMapper.toResponse(
+        administrationService.search(search, administrator, status, page, size, sort, direction));
   }
 }

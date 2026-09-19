@@ -44,6 +44,11 @@ public class AdminUserControllerAdvice {
     return problem(HttpStatus.FORBIDDEN, "ADMINISTRATOR_ACCESS_REQUIRED", exception.getMessage());
   }
 
+  @ExceptionHandler(IllegalArgumentException.class)
+  ProblemDetail invalidSearch(IllegalArgumentException exception) {
+    return problem(HttpStatus.BAD_REQUEST, "INVALID_USER_SEARCH", exception.getMessage());
+  }
+
   private static ProblemDetail problem(HttpStatus status, String code, String detail) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setTitle(status.getReasonPhrase());

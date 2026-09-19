@@ -1,14 +1,19 @@
 package com.interviewroadmap.identity.service.mapper;
 
+import com.interviewroadmap.identity.model.entity.UserPage;
 import com.interviewroadmap.identity.model.entity.UserSummary;
 import com.interviewroadmap.identity.model.response.UserResponse;
 import com.interviewroadmap.identity.model.response.UsersResponse;
-import java.util.List;
 
 public final class UserResponseMapper {
 
-  public UsersResponse toResponse(List<UserSummary> users) {
-    return new UsersResponse(users.stream().map(this::toResponse).toList());
+  public UsersResponse toResponse(UserPage page) {
+    return new UsersResponse(
+        page.users().stream().map(this::toResponse).toList(),
+        page.page(),
+        page.size(),
+        page.totalElements(),
+        page.totalPages());
   }
 
   private UserResponse toResponse(UserSummary user) {

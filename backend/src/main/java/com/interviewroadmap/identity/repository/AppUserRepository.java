@@ -5,9 +5,11 @@ import com.interviewroadmap.identity.model.entity.AppUserEntity;
 import com.interviewroadmap.identity.model.entity.AppUserStatus;
 import com.interviewroadmap.identity.model.entity.UserRole;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -51,7 +53,28 @@ public interface AppUserRepository
       """)
   int recordLogin(@Param("id") UUID id, @Param("authenticatedAt") Instant authenticatedAt);
 
-  List<AppUserEntity> findAllByOrderByCreatedAtAscIdAsc();
+  @Query(
+      """
+      select user
+      from AppUserEntity user
+      where (:search = ''
+          or lower(user.displayName) like concat('%', :search, '%') escape '!'
+          or lower(user.email) like concat('%', :search, '%') escape '!')
+        and (:status is null or user.status = :status)
+        and (:administrator is null
+          or (:administrator = true and exists (
+              select role.userId from UserRoleEntity role
+              where role.userId = user.id and role.role = :adminRole))
+          or (:administrator = false and not exists (
+              select role.userId from UserRoleEntity role
+              where role.userId = user.id and role.role = :adminRole)))
+      """)
+  Page<AppUserEntity> searchForAdministration(
+      @Param("search") String search,
+      @Param("administrator") @Nullable Boolean administrator,
+      @Param("status") @Nullable AppUserStatus status,
+      @Param("adminRole") UserRole adminRole,
+      Pageable pageable);
 
   AppUserEntity save(AppUserEntity user);
 }
