@@ -818,7 +818,7 @@ components:
             $ref: '#/components/schemas/TrackProgressResponse'
     TrackProgressResponse:
       type: object
-      required: [trackKey, completedTopics, totalTopics]
+      required: [trackKey, completedTopics, totalTopics, topics]
       properties:
         trackKey:
           type: string
@@ -828,6 +828,19 @@ components:
         totalTopics:
           type: integer
           minimum: 0
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopicProgressSummaryResponse'
+    TopicProgressSummaryResponse:
+      type: object
+      required: [topicKey, state]
+      properties:
+        topicKey:
+          type: string
+        state:
+          type: string
+          enum: [NOT_STARTED, IN_PROGRESS, COMPLETED]
     TopicProblemPreview:
       type: object
       required: [id, position, requirement, sourceGroup, provider, title, url]

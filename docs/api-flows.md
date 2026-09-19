@@ -49,8 +49,9 @@ response contains active topics and disabled `COMING_SOON` topic metadata in sib
 order; archived topics remain hidden.
 
 `GET /api/v1/learn/progress` returns completed and total published-material counts overall and per
-accessible track. Each published material topic has equal weight. Sections, coming-soon and
-archived topics, and ungranted tracks are excluded. Percentages are not persisted.
+accessible track, plus each published topic's `NOT_STARTED`, `IN_PROGRESS`, or `COMPLETED` state.
+Each published material topic has equal weight. Sections, coming-soon and archived topics, and
+ungranted tracks are excluded. Percentages and aggregate states are not persisted.
 
 ### Administrator
 

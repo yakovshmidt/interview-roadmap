@@ -4,6 +4,8 @@ import com.interviewroadmap.catalog.model.entity.AccessibleTopicContent;
 import com.interviewroadmap.catalog.model.entity.AccessibleTrackContent;
 import com.interviewroadmap.catalog.service.LearnerProgressCatalogService;
 import com.interviewroadmap.progress.model.ProgressSummary;
+import com.interviewroadmap.progress.model.TopicProgressState;
+import com.interviewroadmap.progress.model.TopicProgressSummary;
 import com.interviewroadmap.progress.model.TrackProgress;
 import com.interviewroadmap.progress.model.entity.TopicCheckpointCompletionEntity;
 import com.interviewroadmap.progress.repository.TopicCheckpointCompletionRepository;
@@ -63,18 +65,31 @@ public class LearnerProgressSummaryService {
 
   private TrackProgress summarizeTrack(
       AccessibleTrackContent track, Map<UUID, Set<String>> completedKeysByTopicId) {
+    List<TopicProgressSummary> topics =
+        track.topics().stream()
+            .map(
+                topic ->
+                    new TopicProgressSummary(
+                        topic.topicKey(), progressState(topic, completedKeysByTopicId)))
+            .toList();
     int completedTopics =
         (int)
-            track.topics().stream()
-                .filter(topic -> isCompleted(topic, completedKeysByTopicId))
-                .count();
-    return new TrackProgress(track.trackKey(), completedTopics, track.topics().size());
+            topics.stream().filter(topic -> topic.state() == TopicProgressState.COMPLETED).count();
+    return new TrackProgress(track.trackKey(), completedTopics, topics.size(), topics);
   }
 
-  private boolean isCompleted(
+  private TopicProgressState progressState(
       AccessibleTopicContent topic, Map<UUID, Set<String>> completedKeysByTopicId) {
     Set<String> requiredKeys = checkpointCatalog.requiredKeys(topic.content());
-    return !requiredKeys.isEmpty()
-        && completedKeysByTopicId.getOrDefault(topic.topicId(), Set.of()).containsAll(requiredKeys);
+    Set<String> completedKeys =
+        completedKeysByTopicId.getOrDefault(topic.topicId(), Set.of()).stream()
+            .filter(checkpointKey -> checkpointCatalog.contains(topic.content(), checkpointKey))
+            .collect(Collectors.toUnmodifiableSet());
+    if (!requiredKeys.isEmpty() && completedKeys.containsAll(requiredKeys)) {
+      return TopicProgressState.COMPLETED;
+    }
+    return completedKeys.isEmpty()
+        ? TopicProgressState.NOT_STARTED
+        : TopicProgressState.IN_PROGRESS;
   }
 }

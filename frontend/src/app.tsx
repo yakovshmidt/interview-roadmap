@@ -11,6 +11,7 @@ import { type TopicSummary, type TrackSummary } from './features/catalog/public-
 import { useDocumentTitle } from './features/navigation/use-document-title';
 import { useTopicProgress } from './features/progress/use-topic-progress';
 import {
+  type LearnerProgressSummary,
   ProgressSummaryApiError,
   type TrackProgressSummary,
   useProgressSummary,
@@ -224,7 +225,7 @@ function PreparationOverview({
   readonly edges: readonly RoadmapEdge[];
   readonly startTrackKeys: readonly string[];
   readonly endTrackKeys: readonly string[];
-  readonly progress: { readonly completedTopics: number; readonly totalTopics: number } | undefined;
+  readonly progress: LearnerProgressSummary | undefined;
   readonly progressPending: boolean;
   readonly progressError: boolean;
   readonly retryProgress: () => void;
@@ -232,6 +233,11 @@ function PreparationOverview({
   useDocumentTitle('Preparation Track | Blueprint');
 
   const visibleStages = buildRoadmapStages(tracks, edges);
+  const progressByTrack = new Map(
+    progress?.tracks.map((trackProgress) => [trackProgress.trackKey, trackProgress]) ?? [],
+  );
+  const nextTopic =
+    progress === undefined ? undefined : findNextTopic(visibleStages, progressByTrack);
   const stageByTrack = new Map(
     visibleStages.flatMap((stage, stageIndex) =>
       stage.tracks.map((track) => [track.key, stageIndex] as const),
@@ -277,6 +283,21 @@ function PreparationOverview({
             error={progressError}
             retry={retryProgress}
           />
+          {nextTopic !== undefined ? (
+            <Link
+              className="continue-learning"
+              to={`/learn/${nextTopic.track.key}/topics/${nextTopic.topic.key}`}
+            >
+              <span className="continue-learning-kicker">Continue learning</span>
+              <strong>{nextTopic.topic.title}</strong>
+              <span className="continue-learning-track">{nextTopic.track.title}</span>
+              <span className="continue-learning-action" aria-hidden="true">
+                Open topic →
+              </span>
+            </Link>
+          ) : progress !== undefined && progress.totalTopics > 0 ? (
+            <p className="roadmap-complete-message">All available topics are complete.</p>
+          ) : null}
         </section>
 
         <nav className="preparation-path" aria-label="Your preparation path">
@@ -303,6 +324,7 @@ function PreparationOverview({
                             <TrackCard
                               track={track}
                               predecessors={predecessors.get(track.key) ?? []}
+                              progress={progressByTrack.get(track.key)}
                             />
                           </li>
                         ))}
@@ -314,6 +336,7 @@ function PreparationOverview({
                         key={track.key}
                         track={track}
                         predecessors={predecessors.get(track.key) ?? []}
+                        progress={progressByTrack.get(track.key)}
                       />
                     ))
                   )}
@@ -402,9 +425,11 @@ function PathTransition({
 function TrackCard({
   track,
   predecessors,
+  progress,
 }: {
   readonly track: TrackSummary;
   readonly predecessors: readonly string[];
+  readonly progress: TrackProgressSummary | undefined;
 }) {
   const counts = countMaterials(track.topics);
   const status = [
@@ -425,12 +450,66 @@ function TrackCard({
       {predecessors.length > 0 ? (
         <span className="track-card-dependencies">After {predecessors.join(' and ')}</span>
       ) : null}
+      {progress !== undefined && progress.totalTopics > 0 ? (
+        <span className="track-card-progress">
+          <span>
+            <span>{trackProgressLabel(progress)}</span>
+            <span>{calculateProgressPercent(progress.completedTopics, progress.totalTopics)}%</span>
+          </span>
+          <progress
+            aria-label={`${track.title} progress`}
+            value={progress.completedTopics}
+            max={progress.totalTopics}
+          />
+        </span>
+      ) : null}
       <span className="track-card-status">{status || 'No topics yet'}</span>
       <span className="track-card-action" aria-hidden="true">
         Open track →
       </span>
     </Link>
   );
+}
+
+function trackProgressLabel(progress: TrackProgressSummary): string {
+  if (progress.completedTopics === progress.totalTopics) return 'Completed';
+  if (
+    progress.completedTopics > 0 ||
+    progress.topics.some(({ state }) => state === 'IN_PROGRESS')
+  ) {
+    return 'In progress';
+  }
+  return 'Not started';
+}
+
+function findNextTopic(
+  stages: readonly { readonly tracks: readonly TrackSummary[] }[],
+  progressByTrack: ReadonlyMap<string, TrackProgressSummary>,
+): { readonly track: TrackSummary; readonly topic: TopicSummary } | undefined {
+  const candidates = stages.flatMap(({ tracks }) =>
+    tracks.flatMap((track) => {
+      const states = new Map(
+        progressByTrack.get(track.key)?.topics.map((topic) => [topic.topicKey, topic.state]) ?? [],
+      );
+      return activeMaterialTopics(track.topics).flatMap((topic) => {
+        const state = states.get(topic.key) ?? 'NOT_STARTED';
+        return state === 'COMPLETED' ? [] : [{ track, topic, state }];
+      });
+    }),
+  );
+  const next =
+    candidates.find(({ state }) => state === 'IN_PROGRESS') ??
+    candidates.find(({ state }) => state === 'NOT_STARTED');
+  return next === undefined ? undefined : { track: next.track, topic: next.topic };
+}
+
+function activeMaterialTopics(topics: readonly TopicSummary[]): TopicSummary[] {
+  return topics.flatMap((topic) => {
+    if (topic.kind === 'MATERIAL') {
+      return topic.availability === 'ACTIVE' ? [topic] : [];
+    }
+    return activeMaterialTopics(topic.children);
+  });
 }
 
 function countMaterials(topics: readonly TopicSummary[]): { active: number; comingSoon: number } {

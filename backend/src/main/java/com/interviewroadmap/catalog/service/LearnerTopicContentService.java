@@ -60,6 +60,8 @@ public class LearnerTopicContentService {
         .map(
             topic ->
                 new AccessibleTopicContent(
-                    topic.id(), topicContentService.getContent(topic.contentReference())));
+                    topic.id(),
+                    topic.key(),
+                    topicContentService.getContent(topic.contentReference())));
   }
 }
