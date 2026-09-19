@@ -1142,6 +1142,141 @@ describe('Interview Roadmap routes', () => {
     expect(screen.queryByText('Continue learning')).not.toBeInTheDocument();
   });
 
+  it('opens the first unfinished track section after progress loads', async () => {
+    const arraysTopic = publicTracks.tracks[0]?.topics.find(
+      (topic) => topic.key === 'arrays-and-lists',
+    );
+    const mapTopic = publicTracks.tracks[0]?.topics.find((topic) => topic.key === 'map');
+    if (arraysTopic === undefined || mapTopic === undefined) {
+      throw new Error('Expected algorithm topic fixtures');
+    }
+    queryClient.clear();
+    queryClient.setQueryData(['session'], activeSession);
+    queryClient.setQueryData(
+      ['tracks', 'mine', activeSession.userId],
+      [
+        {
+          key: 'algorithms',
+          title: 'Algorithms',
+          topics: [
+            {
+              key: 'completed-section',
+              title: 'Completed section',
+              summary: 'Already reviewed material.',
+              position: 1,
+              kind: 'SECTION',
+              availability: 'ACTIVE',
+              children: [arraysTopic],
+            },
+            {
+              key: 'next-section',
+              title: 'Next section',
+              summary: 'The next material to study.',
+              position: 2,
+              kind: 'SECTION',
+              availability: 'ACTIVE',
+              children: [
+                mapTopic,
+                {
+                  key: 'future-topic',
+                  title: 'Future topic',
+                  summary: 'Planned material.',
+                  position: 2,
+                  kind: 'MATERIAL',
+                  availability: 'COMING_SOON',
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    );
+    cacheTopicProgress('arrays-and-lists', arraysRequiredCheckpointKeys);
+    cacheTopicProgress('map', [], ['material-map']);
+    cacheRoadmapGraph();
+    let resolveProgress: ((response: Response) => void) | undefined;
+    const progressResponse = new Promise<Response>((resolve) => {
+      resolveProgress = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input === '/api/v1/learn/progress') return progressResponse;
+        if (input === '/api/v1/learn/tracks') {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: queryClient.getQueryData(['tracks', 'mine', activeSession.userId]),
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({}));
+      }),
+    );
+
+    renderRoute('/roadmap/algorithms');
+
+    const completedDetails = screen
+      .getByRole('heading', { name: 'Completed section' })
+      .closest('details');
+    const nextDetails = screen.getByRole('heading', { name: 'Next section' }).closest('details');
+    expect(completedDetails).toHaveAttribute('open');
+    expect(nextDetails).not.toHaveAttribute('open');
+    expect(screen.queryByText('0/1 topic complete')).not.toBeInTheDocument();
+    expect(completedDetails?.querySelector('summary')).toHaveTextContent('1 topic');
+    expect(nextDetails?.querySelector('summary')).toHaveTextContent('1 topic · 1 coming soon');
+    const initiallyFocusedTopic = screen.getByRole('link', {
+      name: /Arrays & Lists from API/,
+    });
+    initiallyFocusedTopic.focus();
+    expect(initiallyFocusedTopic).toHaveFocus();
+
+    if (resolveProgress === undefined) throw new Error('Expected a deferred progress request');
+    resolveProgress(
+      jsonResponse(
+        progressSummary([
+          {
+            trackKey: 'algorithms',
+            completedTopics: 1,
+            totalTopics: 2,
+            topics: [
+              { topicKey: 'arrays-and-lists', state: 'COMPLETED' },
+              { topicKey: 'map', state: 'NOT_STARTED' },
+            ],
+          },
+        ]),
+      ),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: 'Completed section' }).closest('details'),
+      ).toHaveAttribute('open');
+      expect(
+        screen.getByRole('heading', { name: 'Next section' }).closest('details'),
+      ).toHaveAttribute('open');
+    });
+    expect(initiallyFocusedTopic).toHaveFocus();
+    expect(
+      screen.getByRole('heading', { name: 'Completed section' }).closest('summary'),
+    ).toHaveTextContent('1/1 topic complete');
+    expect(
+      screen.getByRole('heading', { name: 'Next section' }).closest('summary'),
+    ).toHaveTextContent('0/1 topic complete · 1 coming soon');
+    expect(
+      screen.getByRole('heading', { name: 'Next section' }).closest('summary'),
+    ).toHaveAccessibleName(/Next section.*0\/1 topic complete.*1 coming soon/);
+
+    const completedSummary = screen
+      .getByRole('heading', { name: 'Completed section' })
+      .closest('summary');
+    if (completedSummary === null) throw new Error('Expected a section summary');
+    fireEvent.click(completedSummary);
+    expect(
+      screen.getByRole('heading', { name: 'Completed section' }).closest('details'),
+    ).not.toHaveAttribute('open');
+  });
+
   it('shows granted tracks in the overview and opens one track at a time', async () => {
     queryClient.clear();
     queryClient.setQueryData(['session'], activeSession);
