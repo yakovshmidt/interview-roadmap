@@ -99,11 +99,77 @@ class AdminUserApplicationTest {
         .andExpect(jsonPath("$.users[?(@.email == 'list@example.com')].emailVerified").value(true))
         .andExpect(
             jsonPath("$.users[?(@.email == 'local-list@example.com')].emailVerified").value(false))
+        .andExpect(jsonPath("$.users[?(@.email == 'list@example.com')].administrator").value(false))
         .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')].administrator").value(true))
         .andExpect(
             jsonPath("$.users[?(@.email == 'other-admin@example.com')].administrator").value(true))
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(20))
+        .andExpect(jsonPath("$.totalElements").isNumber())
+        .andExpect(jsonPath("$.totalPages").isNumber());
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users")
+                .param("administrator", "true")
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.users[?(@.email == 'admin@example.com')].administrator").value(true))
         .andExpect(
-            jsonPath("$.users[?(@.email == 'list@example.com')].administrator").value(false));
+            jsonPath("$.users[?(@.email == 'other-admin@example.com')].administrator").value(true))
+        .andExpect(jsonPath("$.users[?(@.email == 'list@example.com')]").isEmpty());
+  }
+
+  @Test
+  void searchesFiltersSortsAndPaginatesUsersOnTheServer() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    activeLearner("zulu-search");
+    activeLearner("alpha-search");
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users")
+                .param("search", "search@example.com")
+                .param("status", "ACTIVE")
+                .param("page", "0")
+                .param("size", "1")
+                .param("sort", "name")
+                .param("direction", "ASC")
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.users.length()").value(1))
+        .andExpect(jsonPath("$.users[0].displayName").value("Learner alpha-search"))
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(1))
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.totalPages").value(2));
+
+    mockMvc
+        .perform(
+            get("/api/v1/admin/users")
+                .param("size", "101")
+                .with(authentication(sessionAuthentication(administrator))))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("INVALID_USER_SEARCH"));
+  }
+
+  @Test
+  void treatsSearchMetacharactersAsLiteralText() throws Exception {
+    AuthenticatedUser administrator = administrator();
+    authenticate(
+        "literal-search-subject", "literal-search@example.com", "Literal %_! search account");
+
+    for (String search : List.of("%", "_", "!", "%_!")) {
+      mockMvc
+          .perform(
+              get("/api/v1/admin/users")
+                  .param("search", search)
+                  .param("administrator", "false")
+                  .with(authentication(sessionAuthentication(administrator))))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.totalElements").value(1))
+          .andExpect(jsonPath("$.users[0].email").value("literal-search@example.com"));
+    }
   }
 
   @Test

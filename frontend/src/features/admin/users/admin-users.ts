@@ -23,8 +23,22 @@ export type TrackGrantOption = {
   readonly granted: boolean;
 };
 
-type UsersResponse = {
+export type UsersPage = {
   readonly users: readonly AdminUser[];
+  readonly page: number;
+  readonly size: number;
+  readonly totalElements: number;
+  readonly totalPages: number;
+};
+
+export type UsersQuery = {
+  readonly search: string;
+  readonly administrator: boolean;
+  readonly status: '' | AccountStatus;
+  readonly page: number;
+  readonly size: number;
+  readonly sort: 'createdAt' | 'name' | 'email';
+  readonly direction: 'ASC' | 'DESC';
 };
 
 export type TrackGrantInput = {
@@ -68,13 +82,29 @@ function isAdminUser(value: unknown): value is AdminUser {
   );
 }
 
-function isUsersResponse(value: unknown): value is UsersResponse {
+function isUsersResponse(value: unknown): value is UsersPage {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
 
-  const users = (value as Record<string, unknown>).users;
-  return Array.isArray(users) && users.every(isAdminUser);
+  const response = value as Record<string, unknown>;
+  const users = response.users;
+  return (
+    Array.isArray(users) &&
+    users.every(isAdminUser) &&
+    typeof response.page === 'number' &&
+    Number.isSafeInteger(response.page) &&
+    response.page >= 0 &&
+    typeof response.size === 'number' &&
+    Number.isSafeInteger(response.size) &&
+    response.size > 0 &&
+    typeof response.totalElements === 'number' &&
+    Number.isSafeInteger(response.totalElements) &&
+    response.totalElements >= 0 &&
+    typeof response.totalPages === 'number' &&
+    Number.isSafeInteger(response.totalPages) &&
+    response.totalPages >= 0
+  );
 }
 
 function isTrackGrantOption(value: unknown): value is TrackGrantOption {
@@ -99,8 +129,17 @@ function isTrackGrantOptionsResponse(
   return Array.isArray(tracks) && tracks.every(isTrackGrantOption);
 }
 
-async function fetchUsers(): Promise<readonly AdminUser[]> {
-  const response = await fetch('/api/v1/admin/users', {
+async function fetchUsers(query: UsersQuery): Promise<UsersPage> {
+  const parameters = new URLSearchParams({
+    search: query.search,
+    administrator: String(query.administrator),
+    page: String(query.page),
+    size: String(query.size),
+    sort: query.sort,
+    direction: query.direction,
+  });
+  if (query.status !== '') parameters.set('status', query.status);
+  const response = await fetch(`/api/v1/admin/users?${parameters.toString()}`, {
     credentials: 'same-origin',
   });
   if (!response.ok) {
@@ -111,7 +150,7 @@ async function fetchUsers(): Promise<readonly AdminUser[]> {
   if (!isUsersResponse(body)) {
     throw new Error('Admin users response does not match the API contract');
   }
-  return body.users;
+  return body;
 }
 
 async function fetchTrackGrantOptions(userId: string): Promise<readonly TrackGrantOption[]> {
@@ -128,18 +167,19 @@ async function fetchTrackGrantOptions(userId: string): Promise<readonly TrackGra
   return body.tracks;
 }
 
-export function useUsers() {
+export function useUsers(query: UsersQuery) {
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: usersQueryKey,
+    queryKey: [...usersQueryKey, query],
     queryFn: async () => {
       try {
-        return await fetchUsers();
+        return await fetchUsers(query);
       } catch (error) {
         handleAdminAuthorizationError(queryClient, error);
         throw error;
       }
     },
+    placeholderData: (previous) => previous,
   });
 }
 

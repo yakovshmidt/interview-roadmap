@@ -55,10 +55,25 @@ const faangTemplate = {
 };
 
 function jsonResponse(body: unknown, status = 200) {
-  const responseBody =
+  let responseBody =
     typeof body === 'object' && body !== null && 'edges' in body && !('version' in body)
       ? { version: 0, ...body }
       : body;
+  if (
+    typeof responseBody === 'object' &&
+    responseBody !== null &&
+    'users' in responseBody &&
+    !('page' in responseBody)
+  ) {
+    const users = (responseBody as { users: readonly unknown[] }).users;
+    responseBody = {
+      ...responseBody,
+      page: 0,
+      size: 20,
+      totalElements: users.length,
+      totalPages: users.length === 0 ? 0 : 1,
+    };
+  }
   return new Response(JSON.stringify(responseBody), {
     status,
     headers: { 'Content-Type': 'application/json' },
@@ -96,7 +111,7 @@ describe('admin users page', () => {
   it('lists registered users and grants a complete track', async () => {
     let granted = false;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -150,7 +165,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [unverifiedLearner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -165,11 +180,72 @@ describe('admin users page', () => {
     expect(await screen.findByText('Unverified email')).toBeInTheDocument();
   });
 
+  it('sends search, filter, sort, and pagination to the server', async () => {
+    const requests: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        if (input.startsWith('/api/v1/admin/users?')) {
+          requests.push(input);
+          const parameters = new URL(input, 'http://localhost').searchParams;
+          const currentPage = Number(parameters.get('page'));
+          return Promise.resolve(
+            jsonResponse({
+              users: [currentPage === 0 ? learner : secondLearner],
+              page: currentPage,
+              size: 20,
+              totalElements: 21,
+              totalPages: 2,
+            }),
+          );
+        }
+        if (input.endsWith('/track-grants')) {
+          return Promise.resolve(jsonResponse({ tracks: [] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input}`));
+      }),
+    );
+
+    renderPage();
+    expect(await screen.findByRole('heading', { name: learner.displayName })).toBeVisible();
+    expect(screen.getByRole('searchbox', { name: 'Search users' })).toHaveAttribute(
+      'maxlength',
+      '200',
+    );
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search users' }), {
+      target: { value: 'second' },
+    });
+    fireEvent.change(screen.getByLabelText('Filter by account status'), {
+      target: { value: 'ACTIVE' },
+    });
+    fireEvent.change(screen.getByLabelText('Sort accounts'), {
+      target: { value: 'name:ASC' },
+    });
+    await waitFor(() => {
+      expect(requests.some((request) => request.includes('search=second'))).toBe(true);
+    });
+    const filteredRequest = requests.at(-1);
+    expect(filteredRequest).toContain('status=ACTIVE');
+    expect(filteredRequest).toContain('sort=name');
+    expect(filteredRequest).toContain('direction=ASC');
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search users' }), {
+      target: { value: '' },
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => {
+      expect(requests.at(-1)).toContain('page=1');
+    });
+  });
+
   it('lets an administrator configure their personal roadmap tracks', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     let granted = true;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [administrator] }));
       }
       if (input === '/api/v1/auth/csrf') {
@@ -244,7 +320,7 @@ describe('admin users page', () => {
       displayName: 'Other Administrator',
     };
     const fetchMock = vi.fn((input: string) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [administrator, otherAdministrator] }));
       }
       if (input === `/api/v1/admin/users/${administrator.userId}/track-grants`) {
@@ -283,7 +359,7 @@ describe('admin users page', () => {
   it('shows suspended accounts without loading grant controls', async () => {
     const suspendedLearner = { ...administrator, status: 'SUSPENDED' };
     const fetchMock = vi.fn((input: string) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [suspendedLearner] }));
       }
       return Promise.reject(new Error(`Unexpected request: ${input}`));
@@ -294,13 +370,13 @@ describe('admin users page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Administrators' }));
 
     expect(await screen.findByText('Account suspended')).toBeVisible();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('keeps a grant when revoke confirmation is cancelled', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -328,7 +404,7 @@ describe('admin users page', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     let granted = true;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === '/api/v1/auth/csrf') {
@@ -362,7 +438,7 @@ describe('admin users page', () => {
     let granted = false;
     let grantAttempts = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === '/api/v1/auth/csrf') {
@@ -402,7 +478,7 @@ describe('admin users page', () => {
   it('refreshes stale track options after a not-found mutation', async () => {
     let optionsReads = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === '/api/v1/auth/csrf') {
@@ -443,7 +519,7 @@ describe('admin users page', () => {
   it('refreshes stale users after a conflict mutation', async () => {
     let usersReads = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         usersReads += 1;
         return Promise.resolve(
           jsonResponse({
@@ -486,7 +562,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           attempts += 1;
           return Promise.resolve(
             attempts === 1
@@ -515,7 +591,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           attempts += 1;
           return Promise.resolve(
             attempts === 1
@@ -541,7 +617,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -571,7 +647,7 @@ describe('admin users page', () => {
   it('builds and saves an ordered roadmap from granted tracks', async () => {
     let savedEdges: unknown;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -749,7 +825,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string, init?: RequestInit) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -820,7 +896,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string, init?: RequestInit) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -912,7 +988,7 @@ describe('admin users page', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     let updatedTemplate: unknown;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -997,7 +1073,7 @@ describe('admin users page', () => {
       .mockReturnValueOnce(true);
     let deleteCount = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1064,7 +1140,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string, init?: RequestInit) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1136,7 +1212,7 @@ describe('admin users page', () => {
       completeSave = resolve;
     });
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1204,7 +1280,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner, secondLearner] }));
         }
         if (
@@ -1275,10 +1351,14 @@ describe('admin users page', () => {
       screen.queryByRole('heading', { name: 'Roadmap for Learner Example' }),
     ).not.toBeInTheDocument();
     act(() => {
-      queryClient.setQueryData(
-        ['admin', 'users'],
-        [learner, { ...secondLearner, administrator: true }],
-      );
+      queryClient.setQueriesData({ queryKey: ['admin', 'users'] }, (current) => {
+        if (typeof current !== 'object' || current === null || !('users' in current))
+          return current;
+        return {
+          ...current,
+          users: [learner, { ...secondLearner, administrator: true }],
+        };
+      });
     });
     await waitFor(() => {
       expect(
@@ -1296,7 +1376,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1336,7 +1416,7 @@ describe('admin users page', () => {
 
   it('restores focus after a roadmap save retry fails again', async () => {
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1388,7 +1468,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1460,7 +1540,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1498,7 +1578,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1539,7 +1619,7 @@ describe('admin users page', () => {
   it('reloads a roadmap changed by another administrator and restores focus', async () => {
     let roadmapReads = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1603,7 +1683,7 @@ describe('admin users page', () => {
   it('refreshes track access instead of retrying a stale roadmap save', async () => {
     let grantReads = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1661,7 +1741,7 @@ describe('admin users page', () => {
   it('keeps the draft when reloading a concurrent update fails', async () => {
     let roadmapReads = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1713,7 +1793,7 @@ describe('admin users page', () => {
   it('moves focus to registered users when the roadmap account becomes inactive', async () => {
     let usersReads = 0;
     const fetchMock = vi.fn((input: string, init?: RequestInit) => {
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         usersReads += 1;
         return Promise.resolve(
           jsonResponse({
@@ -1779,7 +1859,7 @@ describe('admin users page', () => {
           }),
         );
       }
-      if (input === '/api/v1/admin/users') {
+      if (input.startsWith('/api/v1/admin/users?')) {
         return Promise.resolve(jsonResponse({ users: [learner] }));
       }
       if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1838,7 +1918,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string, init?: RequestInit) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -1919,7 +1999,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string, init?: RequestInit) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -2003,7 +2083,7 @@ describe('admin users page', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((input: string) => {
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [learner] }));
         }
         if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
@@ -2065,7 +2145,7 @@ describe('admin users page', () => {
                 }),
           );
         }
-        if (input === '/api/v1/admin/users') {
+        if (input.startsWith('/api/v1/admin/users?')) {
           return Promise.resolve(jsonResponse({ users: [] }));
         }
         return Promise.reject(new Error(`Unexpected request: ${input}`));

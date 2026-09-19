@@ -101,6 +101,28 @@ paths:
       summary: List registered users and administrators
       security:
         - sessionCookie: []
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 200, default: '' }
+        - name: administrator
+          in: query
+          schema: { type: boolean }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/AppUserStatus' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [createdAt, name, email], default: createdAt }
+        - name: direction
+          in: query
+          schema: { type: string, enum: [ASC, DESC], default: DESC }
       responses:
         '200':
           description: Registered users and administrators, ordered by registration time
@@ -981,12 +1003,25 @@ components:
           maximum: 5000
     UsersResponse:
       type: object
-      required: [users]
+      required: [users, page, size, totalElements, totalPages]
       properties:
         users:
           type: array
           items:
             $ref: '#/components/schemas/UserResponse'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
     UserResponse:
       type: object
       required: [userId, email, emailVerified, displayName, status, createdAt, administrator]

@@ -67,9 +67,22 @@ export function AdminUsersPage() {
 }
 
 function UsersSection({ administratorId }: { readonly administratorId: string }) {
-  const usersQuery = useUsers();
   const [search, setSearch] = useState('');
   const [accountType, setAccountType] = useState<'users' | 'administrators'>('users');
+  const [status, setStatus] = useState<'' | 'ACTIVE' | 'SUSPENDED'>('');
+  const [sort, setSort] = useState<'createdAt' | 'name' | 'email'>('createdAt');
+  const [direction, setDirection] = useState<'ASC' | 'DESC'>('DESC');
+  const [page, setPage] = useState(0);
+  const deferredSearch = useDebouncedValue(search, 300);
+  const usersQuery = useUsers({
+    search: deferredSearch.trim(),
+    administrator: accountType === 'administrators',
+    status,
+    page,
+    size: 20,
+    sort,
+    direction,
+  });
   const [requestedOpenRoadmapUserId, setRequestedOpenRoadmapUserId] = useState<string | null>(null);
   const focusAfterRetry = useRef(false);
   const firstUserHeading = useRef<HTMLHeadingElement>(null);
@@ -77,7 +90,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
   const accessDenied = usersQuery.isError && isAccessDenied(usersQuery.error);
   const openRoadmapUserId =
     requestedOpenRoadmapUserId !== null &&
-    usersQuery.data?.some(
+    usersQuery.data?.users.some(
       (user) =>
         user.userId === requestedOpenRoadmapUserId &&
         user.status === 'ACTIVE' &&
@@ -86,16 +99,15 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
       ? requestedOpenRoadmapUserId
       : null;
   const normalizedSearch = search.trim().toLocaleLowerCase();
-  const accountsInTab =
-    usersQuery.data?.filter((user) =>
-      accountType === 'administrators' ? user.administrator : !user.administrator,
+  const visibleUsers =
+    usersQuery.data?.users.filter(
+      (user) =>
+        (accountType === 'administrators' ? user.administrator : !user.administrator) &&
+        (status === '' || user.status === status) &&
+        (normalizedSearch === '' ||
+          user.displayName.toLocaleLowerCase().includes(normalizedSearch) ||
+          user.email.toLocaleLowerCase().includes(normalizedSearch)),
     ) ?? [];
-  const visibleUsers = accountsInTab.filter(
-    (user) =>
-      normalizedSearch === '' ||
-      user.displayName.toLocaleLowerCase().includes(normalizedSearch) ||
-      user.email.toLocaleLowerCase().includes(normalizedSearch),
-  );
 
   useEffect(() => {
     if (focusAfterRetry.current && usersQuery.isSuccess) {
@@ -107,7 +119,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
     if (
       requestedOpenRoadmapUserId === null ||
       !usersQuery.isSuccess ||
-      usersQuery.data.some(
+      usersQuery.data.users.some(
         (user) =>
           user.userId === requestedOpenRoadmapUserId &&
           user.status === 'ACTIVE' &&
@@ -133,7 +145,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
         </h2>
       </header>
 
-      {usersQuery.isSuccess && usersQuery.data.length > 0 ? (
+      {usersQuery.isSuccess ? (
         <>
           <fieldset className="admin-account-tabs">
             <legend className="visually-hidden">Account type</legend>
@@ -144,6 +156,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
               onClick={() => {
                 setAccountType('users');
                 setSearch('');
+                setPage(0);
               }}
             >
               Users
@@ -155,6 +168,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
               onClick={() => {
                 setAccountType('administrators');
                 setSearch('');
+                setPage(0);
               }}
             >
               Administrators
@@ -166,21 +180,65 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
               id="admin-user-search"
               aria-label={`Search ${accountType}`}
               type="search"
+              maxLength={200}
               disabled={openRoadmapUserId !== null}
               value={search}
               placeholder="Name or email"
               onChange={(event) => {
                 setSearch(event.target.value);
+                setPage(0);
               }}
             />
           </label>
+          <div className="admin-user-filters">
+            <label>
+              <span>Status</span>
+              <select
+                aria-label="Filter by account status"
+                disabled={openRoadmapUserId !== null}
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value as '' | 'ACTIVE' | 'SUSPENDED');
+                  setPage(0);
+                }}
+              >
+                <option value="">All statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+            </label>
+            <label>
+              <span>Sort by</span>
+              <select
+                aria-label="Sort accounts"
+                disabled={openRoadmapUserId !== null}
+                value={`${sort}:${direction}`}
+                onChange={(event) => {
+                  const [nextSort, nextDirection] = event.target.value.split(':') as [
+                    'createdAt' | 'name' | 'email',
+                    'ASC' | 'DESC',
+                  ];
+                  setSort(nextSort);
+                  setDirection(nextDirection);
+                  setPage(0);
+                }}
+              >
+                <option value="createdAt:DESC">Newest first</option>
+                <option value="createdAt:ASC">Oldest first</option>
+                <option value="name:ASC">Name A–Z</option>
+                <option value="name:DESC">Name Z–A</option>
+                <option value="email:ASC">Email A–Z</option>
+                <option value="email:DESC">Email Z–A</option>
+              </select>
+            </label>
+          </div>
           <p className="admin-search-status" role="status" aria-live="polite">
-            {visibleUsers.length} of {accountsInTab.length}{' '}
+            {visibleUsers.length} of {usersQuery.data.totalElements}{' '}
             {accountType === 'administrators'
-              ? accountsInTab.length === 1
+              ? usersQuery.data.totalElements === 1
                 ? 'administrator'
                 : 'administrators'
-              : accountsInTab.length === 1
+              : usersQuery.data.totalElements === 1
                 ? 'user'
                 : 'users'}{' '}
             shown
@@ -208,14 +266,7 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
             </button>
           )}
         </div>
-      ) : usersQuery.data.length === 0 ? (
-        <div className="admin-state">
-          <h3 ref={emptyUsersHeading} tabIndex={-1}>
-            No users yet
-          </h3>
-          <p>Users appear here after their first sign-in.</p>
-        </div>
-      ) : accountsInTab.length === 0 ? (
+      ) : visibleUsers.length === 0 && search === '' && status === '' ? (
         <div className="admin-state">
           <h3 ref={emptyUsersHeading} tabIndex={-1}>
             No {accountType} yet
@@ -234,41 +285,81 @@ function UsersSection({ administratorId }: { readonly administratorId: string })
           <p>Try a different name or email.</p>
         </div>
       ) : (
-        <div className="admin-user-list">
-          {visibleUsers.map((user, index) => (
-            <article className="admin-user admin-active-user" key={user.userId}>
-              <div className="admin-user-identity">
-                <h3 ref={index === 0 ? firstUserHeading : undefined} tabIndex={-1}>
-                  {user.displayName}
-                </h3>
-                <a href={`mailto:${user.email}`}>{user.email}</a>
-                {!user.emailVerified ? (
-                  <span className="email-status">Unverified email</span>
-                ) : null}
-                <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
-              </div>
-              {user.status === 'SUSPENDED' ? (
-                <p className="admin-track-state">Account suspended</p>
-              ) : user.administrator && user.userId !== administratorId ? (
-                <p className="admin-track-state">Managed by this administrator</p>
-              ) : (
-                <TrackGrantControls
-                  user={user}
-                  roadmapOpen={openRoadmapUserId === user.userId}
-                  anotherRoadmapOpen={
-                    openRoadmapUserId !== null && openRoadmapUserId !== user.userId
-                  }
-                  onRoadmapOpenChange={(open) => {
-                    setRequestedOpenRoadmapUserId(open ? user.userId : null);
-                  }}
-                />
-              )}
-            </article>
-          ))}
-        </div>
+        <>
+          <div className="admin-user-list">
+            {visibleUsers.map((user, index) => (
+              <article className="admin-user admin-active-user" key={user.userId}>
+                <div className="admin-user-identity">
+                  <h3 ref={index === 0 ? firstUserHeading : undefined} tabIndex={-1}>
+                    {user.displayName}
+                  </h3>
+                  <a href={`mailto:${user.email}`}>{user.email}</a>
+                  {!user.emailVerified ? (
+                    <span className="email-status">Unverified email</span>
+                  ) : null}
+                  <p>Registered {registrationDate.format(new Date(user.createdAt))}</p>
+                </div>
+                {user.status === 'SUSPENDED' ? (
+                  <p className="admin-track-state">Account suspended</p>
+                ) : user.administrator && user.userId !== administratorId ? (
+                  <p className="admin-track-state">Managed by this administrator</p>
+                ) : (
+                  <TrackGrantControls
+                    user={user}
+                    roadmapOpen={openRoadmapUserId === user.userId}
+                    anotherRoadmapOpen={
+                      openRoadmapUserId !== null && openRoadmapUserId !== user.userId
+                    }
+                    onRoadmapOpenChange={(open) => {
+                      setRequestedOpenRoadmapUserId(open ? user.userId : null);
+                    }}
+                  />
+                )}
+              </article>
+            ))}
+          </div>
+          {usersQuery.data.totalPages > 1 ? (
+            <nav className="admin-user-pagination" aria-label="Account pages">
+              <button
+                type="button"
+                disabled={page === 0 || openRoadmapUserId !== null}
+                onClick={() => {
+                  setPage((current) => Math.max(0, current - 1));
+                }}
+              >
+                Previous
+              </button>
+              <span>
+                Page {usersQuery.data.page + 1} of {usersQuery.data.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page + 1 >= usersQuery.data.totalPages || openRoadmapUserId !== null}
+                onClick={() => {
+                  setPage((current) => current + 1);
+                }}
+              >
+                Next
+              </button>
+            </nav>
+          ) : null}
+        </>
       )}
     </section>
   );
+}
+
+function useDebouncedValue<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebounced(value);
+    }, delay);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [delay, value]);
+  return debounced;
 }
 
 function TrackGrantControls({
