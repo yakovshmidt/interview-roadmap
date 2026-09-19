@@ -32,6 +32,11 @@ import {
   roadmapNodeHeight,
   roadmapNodeWidth,
 } from './admin-roadmap-layout';
+import {
+  RoadmapTemplateApiError,
+  useApplyRoadmapTemplate,
+  useRoadmapTemplates,
+} from './roadmap-templates';
 
 /* eslint-disable react-a11y/prefer-tag-over-role -- SVG arrow paths follow the connection geometry and implement keyboard button semantics. */
 
@@ -88,6 +93,9 @@ export function AdminRoadmapCanvasEditor({
   const trackByKey = useMemo(() => new Map(tracks.map((track) => [track.key, track])), [tracks]);
   const roadmapQuery = useAdminRoadmap(user.userId);
   const mutation = useReplaceAdminRoadmap(user.userId);
+  const templatesQuery = useRoadmapTemplates();
+  const templateMutation = useApplyRoadmapTemplate(user.userId);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [draftEdgesOverride, setDraftEdgesOverride] = useState<readonly RoadmapEdge[] | null>(null);
   const [draftNodesOverride, setDraftNodesOverride] = useState<
     readonly RoadmapNodePosition[] | null
@@ -102,6 +110,7 @@ export function AdminRoadmapCanvasEditor({
   const [announcement, setAnnouncement] = useState('');
   const [editorError, setEditorError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const templateSelect = useRef<HTMLSelectElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const canvasViewport = useRef<HTMLElement>(null);
   const dragStartDraft = useRef<RoadmapDraft | null>(null);
@@ -197,14 +206,15 @@ export function AdminRoadmapCanvasEditor({
     startTrackKeys: draftStartTrackKeys,
     endTrackKeys: draftEndTrackKeys,
   };
-  const navigationBlocker = useBlocker(hasChanges || mutation.isPending);
+  const mutationPending = mutation.isPending || templateMutation.isPending;
+  const navigationBlocker = useBlocker(hasChanges || mutationPending);
 
   useEffect(() => {
     onDirtyChange(hasChanges);
   }, [hasChanges, onDirtyChange]);
   useEffect(() => {
-    onPendingChange(mutation.isPending);
-  }, [mutation.isPending, onPendingChange]);
+    onPendingChange(mutationPending);
+  }, [mutationPending, onPendingChange]);
   useEffect(() => {
     if (!hasChanges) return;
     const warnAboutUnsavedChanges = (event: BeforeUnloadEvent) => {
@@ -217,7 +227,7 @@ export function AdminRoadmapCanvasEditor({
   }, [hasChanges]);
   useEffect(() => {
     if (navigationBlocker.state !== 'blocked') return;
-    if (mutation.isPending) {
+    if (mutationPending) {
       navigationBlocker.reset();
       return;
     }
@@ -226,7 +236,7 @@ export function AdminRoadmapCanvasEditor({
     } else {
       navigationBlocker.reset();
     }
-  }, [mutation.isPending, navigationBlocker]);
+  }, [mutationPending, navigationBlocker]);
 
   const applyDraft = (draft: RoadmapDraft) => {
     setDraftEdgesOverride(draft.edges);
@@ -432,6 +442,7 @@ export function AdminRoadmapCanvasEditor({
   const reloadLatest = async () => {
     const result = await roadmapQuery.refetch();
     if (!result.isSuccess) return;
+    templateMutation.reset();
     resetDraft(`Latest roadmap loaded for ${user.displayName}.`);
     focusHeading(heading);
   };
@@ -441,6 +452,52 @@ export function AdminRoadmapCanvasEditor({
     if (!result.isSuccess) return;
     mutation.reset();
     focusHeading(heading);
+  };
+
+  const applySelectedTemplate = () => {
+    if (
+      selectedTemplateId === '' ||
+      roadmapQuery.data === undefined ||
+      hasChanges ||
+      !window.confirm(
+        `Apply this template to ${user.displayName}? It will replace track access and the current roadmap.`,
+      )
+    ) {
+      return;
+    }
+    const template = templatesQuery.data?.find(({ id }) => id === selectedTemplateId);
+    if (template === undefined) return;
+    templateMutation.mutate(
+      {
+        userId: user.userId,
+        templateId: selectedTemplateId,
+        expectedTemplateVersion: template.version,
+        expectedRoadmapVersion: roadmapQuery.data.version,
+      },
+      {
+        onError: (error) => {
+          if (!(error instanceof RoadmapTemplateApiError)) return;
+          if (
+            error.code === 'USER_NOT_ACTIVE' ||
+            error.code === 'USER_NOT_FOUND' ||
+            error.code === 'ROADMAP_TRACK_NOT_ACCESSIBLE' ||
+            error.code === 'TRACK_NOT_FOUND'
+          ) {
+            onRecoveryFocus(error.code);
+          }
+          if (
+            error.code === 'ROADMAP_TEMPLATE_NOT_FOUND' ||
+            error.code === 'ROADMAP_TEMPLATE_CONCURRENT_UPDATE'
+          ) {
+            setSelectedTemplateId('');
+          }
+        },
+        onSuccess: () => {
+          resetDraft(`${template.name} applied to ${user.displayName}.`);
+          setSelectedTemplateId('');
+        },
+      },
+    );
   };
 
   if (roadmapQuery.isPending) {
@@ -487,7 +544,7 @@ export function AdminRoadmapCanvasEditor({
           <button
             className="admin-action admin-action-secondary"
             type="button"
-            disabled={!hasChanges || mutation.isPending}
+            disabled={!hasChanges || mutationPending}
             onClick={() => {
               resetDraft('Unsaved roadmap changes were discarded.');
             }}
@@ -498,7 +555,7 @@ export function AdminRoadmapCanvasEditor({
             className="admin-action admin-action-primary"
             type="button"
             aria-label={`Save roadmap for ${user.displayName}`}
-            disabled={!hasChanges || mutation.isPending || !hasCompletePath}
+            disabled={!hasChanges || mutationPending || !hasCompletePath}
             onClick={() => {
               saveRoadmap();
             }}
@@ -507,6 +564,87 @@ export function AdminRoadmapCanvasEditor({
           </button>
         </div>
       </header>
+
+      <div className="admin-roadmap-template-controls">
+        <div>
+          <div
+            className="admin-roadmap-template-label"
+            id={`roadmap-template-label-${user.userId}`}
+          >
+            Roadmap template
+          </div>
+          <p>Apply a saved path and its track selection in one step.</p>
+        </div>
+        {templatesQuery.isError ? (
+          <div className="admin-inline-error" role="alert">
+            <span>Could not load roadmap templates.</span>
+            <button
+              type="button"
+              onClick={() => {
+                void templatesQuery.refetch().then((result) => {
+                  if (result.isSuccess) {
+                    window.requestAnimationFrame(() => templateSelect.current?.focus());
+                  }
+                });
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        ) : (
+          <div className="admin-roadmap-template-action">
+            <select
+              ref={templateSelect}
+              id={`roadmap-template-${user.userId}`}
+              aria-labelledby={`roadmap-template-label-${user.userId}`}
+              value={selectedTemplateId}
+              disabled={templatesQuery.isPending || mutationPending || hasChanges}
+              onChange={(event) => {
+                setSelectedTemplateId(event.target.value);
+                templateMutation.reset();
+              }}
+            >
+              <option value="">
+                {templatesQuery.isPending
+                  ? 'Loading templates…'
+                  : templatesQuery.data.length === 0
+                    ? 'No templates available'
+                    : 'Choose a template'}
+              </option>
+              {templatesQuery.data?.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.name} · {template.trackCount} tracks
+                </option>
+              ))}
+            </select>
+            <button
+              className="admin-action admin-action-secondary"
+              type="button"
+              aria-label={`Apply selected roadmap template to ${user.displayName}`}
+              disabled={selectedTemplateId === '' || mutationPending || hasChanges}
+              onClick={applySelectedTemplate}
+            >
+              {templateMutation.isPending ? 'Applying…' : 'Apply template'}
+            </button>
+          </div>
+        )}
+        {hasChanges ? (
+          <p className="admin-roadmap-template-note">
+            Save or discard edits before applying a template.
+          </p>
+        ) : null}
+        {templateMutation.isError ? (
+          <p className="admin-inline-error" role="alert">
+            {templateApplyErrorCopy(templateMutation.error)}
+            {templateMutation.error instanceof RoadmapTemplateApiError &&
+            templateMutation.error.code === 'ROADMAP_CONCURRENT_UPDATE' ? (
+              <button type="button" onClick={() => void reloadLatest()}>
+                Reload latest
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
 
       <p className="visually-hidden" role="status" aria-live="polite">
         {announcement}
@@ -546,21 +684,21 @@ export function AdminRoadmapCanvasEditor({
         <div className="admin-roadmap-view-controls" role="group" aria-label="Roadmap edit history">
           <button
             type="button"
-            disabled={pastDrafts.length === 0 || mutation.isPending}
+            disabled={pastDrafts.length === 0 || mutationPending}
             onClick={undo}
           >
             Undo
           </button>
           <button
             type="button"
-            disabled={futureDrafts.length === 0 || mutation.isPending}
+            disabled={futureDrafts.length === 0 || mutationPending}
             onClick={redo}
           >
             Redo
           </button>
           <button
             type="button"
-            disabled={mutation.isPending || sameRoadmapNodePositions(draftNodes, autoLayoutNodes)}
+            disabled={mutationPending || sameRoadmapNodePositions(draftNodes, autoLayoutNodes)}
             onClick={autoLayout}
           >
             Auto layout
@@ -675,12 +813,12 @@ export function AdminRoadmapCanvasEditor({
                       role="button"
                       tabIndex={0}
                       aria-label={`Select arrow: ${label}`}
-                      aria-disabled={mutation.isPending}
+                      aria-disabled={mutationPending}
                       onClick={() => {
-                        if (!mutation.isPending) remove(connection);
+                        if (!mutationPending) remove(connection);
                       }}
                       onKeyDown={(event: KeyboardEvent<SVGPathElement>) => {
-                        if (!mutation.isPending && (event.key === 'Enter' || event.key === ' ')) {
+                        if (!mutationPending && (event.key === 'Enter' || event.key === ' ')) {
                           event.preventDefault();
                           remove(connection);
                         }
@@ -699,7 +837,7 @@ export function AdminRoadmapCanvasEditor({
               <button
                 type="button"
                 className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === startNodeKey ? ' is-active' : ''}`}
-                disabled={mutation.isPending}
+                disabled={mutationPending}
                 aria-label={
                   connectingFrom === startNodeKey
                     ? 'Cancel connection from Start'
@@ -725,7 +863,7 @@ export function AdminRoadmapCanvasEditor({
                     : `Connect ${nodeTitle(connectingFrom, trackByKey)} to End`
                 }
                 disabled={
-                  mutation.isPending ||
+                  mutationPending ||
                   connectingFrom === null ||
                   connectingFrom === startNodeKey ||
                   draftEndTrackKeys.includes(connectingFrom) ||
@@ -755,7 +893,7 @@ export function AdminRoadmapCanvasEditor({
                   }}
                   onPointerDown={(event) => {
                     if (
-                      mutation.isPending ||
+                      mutationPending ||
                       (event.target as Element).closest('button') !== null ||
                       canvas.current === null
                     )
@@ -821,7 +959,7 @@ export function AdminRoadmapCanvasEditor({
                         : `Place ${track.title} after ${nodeTitle(connectingFrom, trackByKey)}`
                     }
                     disabled={
-                      mutation.isPending ||
+                      mutationPending ||
                       connectingFrom === null ||
                       (connectingFrom === startNodeKey
                         ? draftStartTrackKeys.includes(track.key) ||
@@ -840,7 +978,7 @@ export function AdminRoadmapCanvasEditor({
                   <button
                     type="button"
                     className={`admin-roadmap-port admin-roadmap-port-output${connectingFrom === track.key ? ' is-active' : ''}`}
-                    disabled={mutation.isPending}
+                    disabled={mutationPending}
                     aria-label={
                       connectingFrom === track.key
                         ? `Cancel connection from ${track.title}`
@@ -958,6 +1096,29 @@ function roadmapErrorCopy(error: Error) {
     return 'The roadmap changed elsewhere. Reload it before editing again.';
   }
   return 'Could not save the roadmap.';
+}
+
+function templateApplyErrorCopy(error: Error) {
+  if (!(error instanceof RoadmapTemplateApiError)) {
+    return 'The template could not be applied. The current roadmap was not changed.';
+  }
+  if (error.code === 'ROADMAP_CONCURRENT_UPDATE') {
+    return 'The roadmap changed elsewhere. Reload it before applying the template.';
+  }
+  if (
+    error.code === 'ROADMAP_TEMPLATE_NOT_FOUND' ||
+    error.code === 'ROADMAP_TEMPLATE_CONCURRENT_UPDATE'
+  ) {
+    return 'The selected template changed or was removed. Choose the latest template and try again.';
+  }
+  if (error.code === 'USER_NOT_ACTIVE' || error.code === 'USER_NOT_FOUND') {
+    return 'This account is no longer available. Registered users are being refreshed.';
+  }
+  if (error.code === 'ROADMAP_TRACK_NOT_ACCESSIBLE' || error.code === 'TRACK_NOT_FOUND') {
+    return 'Available tracks changed. Track access and the roadmap are being refreshed.';
+  }
+  if (error.status === 401 || error.status === 403) return 'Administrator access is required.';
+  return 'The template could not be applied. The current roadmap was not changed.';
 }
 
 function requiresExternalRecovery(error: Error) {
