@@ -815,6 +815,248 @@ describe('admin users page', () => {
     );
   });
 
+  it('creates a roadmap template from the current visual path', async () => {
+    let createdTemplate: unknown;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string, init?: RequestInit) => {
+        if (input === '/api/v1/admin/users') {
+          return Promise.resolve(jsonResponse({ users: [learner] }));
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+          return Promise.resolve(
+            jsonResponse({
+              tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: true }],
+            }),
+          );
+        }
+        if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+          return Promise.resolve(
+            jsonResponse({
+              version: 0,
+              edges: [],
+              nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+              startTrackKeys: ['algorithms'],
+              endTrackKeys: ['algorithms'],
+            }),
+          );
+        }
+        if (input === '/api/v1/admin/roadmap-templates' && init?.method === 'POST') {
+          if (typeof init.body !== 'string') throw new Error('Expected template request body');
+          createdTemplate = JSON.parse(init.body);
+          return Promise.resolve(
+            jsonResponse({
+              id: '91cd706f-c0d7-4d79-bda1-600f443f7665',
+              name: 'Backend preparation',
+              description: 'A focused path.',
+              version: 0,
+              trackKeys: ['algorithms'],
+              edges: [],
+              nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+              startTrackKeys: ['algorithms'],
+              endTrackKeys: ['algorithms'],
+            }),
+          );
+        }
+        if (input === '/api/v1/auth/csrf') {
+          return Promise.resolve(
+            jsonResponse({
+              token: 'csrf-value',
+              headerName: 'X-CSRF-TOKEN',
+              parameterName: '_csrf',
+            }),
+          );
+        }
+        if (input === '/api/v1/admin/roadmap-templates') {
+          return Promise.resolve(jsonResponse({ templates: [faangTemplate] }));
+        }
+        return Promise.reject(new Error(`Unexpected request: ${input} ${init?.method ?? 'GET'}`));
+      }),
+    );
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save current roadmap path as a new template' }),
+    );
+    fireEvent.change(screen.getByLabelText('Template name'), {
+      target: { value: 'Backend preparation' },
+    });
+    fireEvent.change(screen.getByLabelText('Template description'), {
+      target: { value: 'A focused path.' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create roadmap template from current path' }),
+    );
+
+    await waitFor(() => {
+      expect(createdTemplate).toEqual({
+        name: 'Backend preparation',
+        description: 'A focused path.',
+        trackKeys: ['algorithms'],
+        edges: [],
+        nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+        startTrackKeys: ['algorithms'],
+        endTrackKeys: ['algorithms'],
+      });
+    });
+    expect(await screen.findByText(/Backend preparation was added/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Save current roadmap path as a new template' }),
+      ).toHaveFocus();
+    });
+  });
+
+  it('edits template metadata and graph with optimistic concurrency', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    let updatedTemplate: unknown;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: true }],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        return Promise.resolve(
+          jsonResponse({
+            version: 0,
+            edges: [],
+            nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+            startTrackKeys: ['algorithms'],
+            endTrackKeys: ['algorithms'],
+          }),
+        );
+      }
+      if (
+        input === `/api/v1/admin/roadmap-templates/${faangTemplate.id}` &&
+        init?.method === 'PUT'
+      ) {
+        if (typeof init.body !== 'string') throw new Error('Expected template request body');
+        updatedTemplate = JSON.parse(init.body);
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (input === '/api/v1/admin/roadmap-templates') {
+        return Promise.resolve(jsonResponse({ templates: [faangTemplate] }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input} ${init?.method ?? 'GET'}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const selector = await screen.findByLabelText('Roadmap template');
+    fireEvent.change(selector, { target: { value: faangTemplate.id } });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Replace selected template with current roadmap path' }),
+    );
+    expect(screen.getByLabelText('Template name')).toHaveValue(faangTemplate.name);
+    fireEvent.change(screen.getByLabelText('Template name'), {
+      target: { value: 'Senior interview preparation' },
+    });
+    fireEvent.change(screen.getByLabelText('Template description'), {
+      target: { value: 'Updated description.' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Save changes to selected roadmap template' }),
+    );
+
+    await waitFor(() => {
+      expect(updatedTemplate).toEqual({
+        expectedVersion: faangTemplate.version,
+        name: 'Senior interview preparation',
+        description: 'Updated description.',
+        trackKeys: ['algorithms'],
+        edges: [],
+        nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+        startTrackKeys: ['algorithms'],
+        endTrackKeys: ['algorithms'],
+      });
+    });
+    expect(confirm).toHaveBeenCalledWith(`Replace ${faangTemplate.name} with the current path?`);
+    expect(await screen.findByText(/Senior interview preparation was updated/)).toBeVisible();
+    await waitFor(() => {
+      expect(selector).toHaveFocus();
+    });
+  });
+
+  it('deletes a selected template only after confirmation', async () => {
+    const confirm = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    let deleteCount = 0;
+    const fetchMock = vi.fn((input: string, init?: RequestInit) => {
+      if (input === '/api/v1/admin/users') {
+        return Promise.resolve(jsonResponse({ users: [learner] }));
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/track-grants`) {
+        return Promise.resolve(
+          jsonResponse({
+            tracks: [{ trackKey: 'algorithms', title: 'Algorithms', granted: true }],
+          }),
+        );
+      }
+      if (input === `/api/v1/admin/users/${learner.userId}/roadmap`) {
+        return Promise.resolve(
+          jsonResponse({
+            version: 0,
+            edges: [],
+            nodes: [{ trackKey: 'algorithms', x: 100, y: 100 }],
+            startTrackKeys: ['algorithms'],
+            endTrackKeys: ['algorithms'],
+          }),
+        );
+      }
+      if (
+        input ===
+          `/api/v1/admin/roadmap-templates/${faangTemplate.id}?expectedVersion=${String(faangTemplate.version)}` &&
+        init?.method === 'DELETE'
+      ) {
+        deleteCount += 1;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input === '/api/v1/auth/csrf') {
+        return Promise.resolve(
+          jsonResponse({ token: 'csrf-value', headerName: 'X-CSRF-TOKEN', parameterName: '_csrf' }),
+        );
+      }
+      if (input === '/api/v1/admin/roadmap-templates') {
+        return Promise.resolve(jsonResponse({ templates: [] }));
+      }
+      return Promise.reject(new Error(`Unexpected request: ${input} ${init?.method ?? 'GET'}`));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Configure roadmap for Learner/ }));
+    const selector = await screen.findByLabelText('Roadmap template');
+    fireEvent.change(selector, { target: { value: faangTemplate.id } });
+    const remove = screen.getByRole('button', { name: 'Delete selected roadmap template' });
+    fireEvent.click(remove);
+    expect(deleteCount).toBe(0);
+    fireEvent.click(remove);
+
+    await waitFor(() => {
+      expect(deleteCount).toBe(1);
+    });
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText(/FAANG preparation was deleted/)).toBeVisible();
+    await waitFor(() => {
+      expect(selector).toHaveFocus();
+    });
+  });
+
   it('offers to reload when applying a template detects a newer roadmap', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     let roadmapReads = 0;

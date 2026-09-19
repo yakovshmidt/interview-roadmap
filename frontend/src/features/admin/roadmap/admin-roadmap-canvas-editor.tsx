@@ -34,8 +34,11 @@ import {
 } from './admin-roadmap-layout';
 import {
   RoadmapTemplateApiError,
+  type RoadmapTemplateSummary,
   useApplyRoadmapTemplate,
+  useDeleteRoadmapTemplate,
   useRoadmapTemplates,
+  useSaveRoadmapTemplate,
 } from './roadmap-templates';
 
 /* eslint-disable react-a11y/prefer-tag-over-role -- SVG arrow paths follow the connection geometry and implement keyboard button semantics. */
@@ -95,7 +98,13 @@ export function AdminRoadmapCanvasEditor({
   const mutation = useReplaceAdminRoadmap(user.userId);
   const templatesQuery = useRoadmapTemplates();
   const templateMutation = useApplyRoadmapTemplate(user.userId);
+  const saveTemplateMutation = useSaveRoadmapTemplate();
+  const deleteTemplateMutation = useDeleteRoadmapTemplate();
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [templateFormMode, setTemplateFormMode] = useState<'create' | 'edit' | null>(null);
+  const [templateEditTarget, setTemplateEditTarget] = useState<RoadmapTemplateSummary | null>(null);
+  const [templateName, setTemplateName] = useState('');
+  const [templateDescription, setTemplateDescription] = useState('');
   const [draftEdgesOverride, setDraftEdgesOverride] = useState<readonly RoadmapEdge[] | null>(null);
   const [draftNodesOverride, setDraftNodesOverride] = useState<
     readonly RoadmapNodePosition[] | null
@@ -111,6 +120,7 @@ export function AdminRoadmapCanvasEditor({
   const [editorError, setEditorError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const templateSelect = useRef<HTMLSelectElement>(null);
+  const templateCreateToggle = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const canvasViewport = useRef<HTMLElement>(null);
   const dragStartDraft = useRef<RoadmapDraft | null>(null);
@@ -206,7 +216,12 @@ export function AdminRoadmapCanvasEditor({
     startTrackKeys: draftStartTrackKeys,
     endTrackKeys: draftEndTrackKeys,
   };
-  const mutationPending = mutation.isPending || templateMutation.isPending;
+  const selectedTemplate = templatesQuery.data?.find(({ id }) => id === selectedTemplateId);
+  const mutationPending =
+    mutation.isPending ||
+    templateMutation.isPending ||
+    saveTemplateMutation.isPending ||
+    deleteTemplateMutation.isPending;
   const navigationBlocker = useBlocker(hasChanges || mutationPending);
 
   useEffect(() => {
@@ -465,13 +480,12 @@ export function AdminRoadmapCanvasEditor({
     ) {
       return;
     }
-    const template = templatesQuery.data?.find(({ id }) => id === selectedTemplateId);
-    if (template === undefined) return;
+    if (selectedTemplate === undefined) return;
     templateMutation.mutate(
       {
         userId: user.userId,
         templateId: selectedTemplateId,
-        expectedTemplateVersion: template.version,
+        expectedTemplateVersion: selectedTemplate.version,
         expectedRoadmapVersion: roadmapQuery.data.version,
       },
       {
@@ -493,8 +507,73 @@ export function AdminRoadmapCanvasEditor({
           }
         },
         onSuccess: () => {
-          resetDraft(`${template.name} applied to ${user.displayName}.`);
+          resetDraft(`${selectedTemplate.name} applied to ${user.displayName}.`);
           setSelectedTemplateId('');
+        },
+      },
+    );
+  };
+
+  const saveCurrentPathAsTemplate = () => {
+    const name = templateName.trim();
+    const description = templateDescription.trim();
+    if (name === '' || !hasCompletePath) return;
+    const editing = templateFormMode === 'edit';
+    const editTarget = editing ? templateEditTarget : null;
+    if (editing && editTarget === null) return;
+    if (
+      editTarget !== null &&
+      !window.confirm(`Replace ${editTarget.name} with the current path?`)
+    ) {
+      return;
+    }
+    saveTemplateMutation.mutate(
+      {
+        ...(editTarget !== null
+          ? { templateId: editTarget.id, expectedVersion: editTarget.version }
+          : {}),
+        name,
+        description,
+        trackKeys: tracks.map(({ key }) => key),
+        edges: draftEdges,
+        nodes: draftNodes,
+        startTrackKeys: draftStartTrackKeys,
+        endTrackKeys: draftEndTrackKeys,
+      },
+      {
+        onSuccess: () => {
+          setTemplateFormMode(null);
+          setTemplateEditTarget(null);
+          setTemplateName('');
+          setTemplateDescription('');
+          setAnnouncement(
+            editing
+              ? `${name} was updated in the roadmap template library.`
+              : `${name} was added to the roadmap template library.`,
+          );
+          window.requestAnimationFrame(() => {
+            if (editing) templateSelect.current?.focus();
+            else templateCreateToggle.current?.focus();
+          });
+        },
+      },
+    );
+  };
+
+  const removeSelectedTemplate = () => {
+    if (
+      selectedTemplate === undefined ||
+      !window.confirm(`Delete ${selectedTemplate.name}? This cannot be undone.`)
+    ) {
+      return;
+    }
+    deleteTemplateMutation.mutate(
+      { templateId: selectedTemplate.id, expectedVersion: selectedTemplate.version },
+      {
+        onSuccess: () => {
+          setSelectedTemplateId('');
+          setAnnouncement(`${selectedTemplate.name} was deleted from the template library.`);
+          window.requestAnimationFrame(() => templateSelect.current?.focus());
         },
       },
     );
@@ -598,10 +677,17 @@ export function AdminRoadmapCanvasEditor({
               id={`roadmap-template-${user.userId}`}
               aria-labelledby={`roadmap-template-label-${user.userId}`}
               value={selectedTemplateId}
-              disabled={templatesQuery.isPending || mutationPending || hasChanges}
+              disabled={
+                templatesQuery.isPending ||
+                mutationPending ||
+                hasChanges ||
+                templateFormMode === 'edit'
+              }
               onChange={(event) => {
                 setSelectedTemplateId(event.target.value);
                 templateMutation.reset();
+                saveTemplateMutation.reset();
+                deleteTemplateMutation.reset();
               }}
             >
               <option value="">
@@ -626,8 +712,106 @@ export function AdminRoadmapCanvasEditor({
             >
               {templateMutation.isPending ? 'Applying…' : 'Apply template'}
             </button>
+            <button
+              className="admin-action admin-action-secondary"
+              type="button"
+              aria-label="Replace selected template with current roadmap path"
+              disabled={selectedTemplate === undefined || mutationPending || !hasCompletePath}
+              onClick={() => {
+                if (selectedTemplate === undefined) return;
+                setTemplateName(selectedTemplate.name);
+                setTemplateDescription(selectedTemplate.description);
+                setTemplateEditTarget(selectedTemplate);
+                setTemplateFormMode('edit');
+              }}
+            >
+              Edit template
+            </button>
+            <button
+              className="admin-action admin-action-secondary"
+              type="button"
+              aria-label="Delete selected roadmap template"
+              disabled={selectedTemplate === undefined || mutationPending}
+              onClick={removeSelectedTemplate}
+            >
+              {deleteTemplateMutation.isPending ? 'Deleting…' : 'Delete template'}
+            </button>
           </div>
         )}
+        <button
+          ref={templateCreateToggle}
+          className="admin-action admin-action-secondary"
+          type="button"
+          aria-label="Save current roadmap path as a new template"
+          aria-expanded={templateFormMode === 'create'}
+          disabled={mutationPending || !hasCompletePath}
+          onClick={() => {
+            if (templateFormMode === 'create') {
+              setTemplateFormMode(null);
+            } else {
+              setTemplateEditTarget(null);
+              setTemplateName('');
+              setTemplateDescription('');
+              setTemplateFormMode('create');
+            }
+          }}
+        >
+          Save current path as template
+        </button>
+        {templateFormMode !== null ? (
+          <form
+            className="admin-roadmap-template-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveCurrentPathAsTemplate();
+            }}
+          >
+            <label>
+              <span>Template name</span>
+              <input
+                aria-label="Template name"
+                required
+                maxLength={120}
+                value={templateName}
+                onChange={(event) => {
+                  setTemplateName(event.target.value);
+                }}
+              />
+            </label>
+            <label>
+              <span>Description</span>
+              <textarea
+                aria-label="Template description"
+                maxLength={500}
+                value={templateDescription}
+                onChange={(event) => {
+                  setTemplateDescription(event.target.value);
+                }}
+              />
+            </label>
+            <button
+              className="admin-action admin-action-primary"
+              type="submit"
+              aria-label={
+                templateFormMode === 'edit'
+                  ? 'Save changes to selected roadmap template'
+                  : 'Create roadmap template from current path'
+              }
+              disabled={
+                templateName.trim() === '' || !hasCompletePath || saveTemplateMutation.isPending
+              }
+            >
+              {saveTemplateMutation.isPending
+                ? 'Saving…'
+                : templateFormMode === 'edit'
+                  ? 'Save template'
+                  : 'Create template'}
+            </button>
+            {!hasCompletePath ? (
+              <p role="alert">Connect every track between Start and End before saving.</p>
+            ) : null}
+          </form>
+        ) : null}
         {hasChanges ? (
           <p className="admin-roadmap-template-note">
             Save or discard edits before applying a template.
@@ -642,6 +826,12 @@ export function AdminRoadmapCanvasEditor({
                 Reload latest
               </button>
             ) : null}
+          </p>
+        ) : null}
+        {saveTemplateMutation.isError || deleteTemplateMutation.isError ? (
+          <p className="admin-inline-error" role="alert">
+            The template library changed or the current path could not be saved. Refresh the
+            templates and try again.
           </p>
         ) : null}
       </div>
