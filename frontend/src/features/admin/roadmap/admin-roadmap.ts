@@ -4,6 +4,7 @@ import { AuthApiError, fetchCsrfToken, retirePrivilegedSession } from '../../aut
 import {
   parseRoadmapGraph,
   parseRoadmapNodePositions,
+  parseRoadmapTerminalConnections,
   type RoadmapEdge,
   type RoadmapNodePosition,
 } from '../../roadmap/roadmap-graph';
@@ -48,12 +49,16 @@ type ReplaceRoadmapRequest = {
   readonly expectedVersion: number;
   readonly edges: readonly RoadmapEdge[];
   readonly nodes: readonly RoadmapNodePosition[];
+  readonly startTrackKeys: readonly string[];
+  readonly endTrackKeys: readonly string[];
 };
 
 export type AdminRoadmapState = {
   readonly version: number;
   readonly edges: readonly RoadmapEdge[];
   readonly nodes: readonly RoadmapNodePosition[];
+  readonly startTrackKeys: readonly string[];
+  readonly endTrackKeys: readonly string[];
 };
 
 function parseAdminRoadmap(value: unknown): AdminRoadmapState {
@@ -68,10 +73,12 @@ function parseAdminRoadmap(value: unknown): AdminRoadmapState {
   ) {
     throw new Error('Admin roadmap response does not match the API contract');
   }
+  const terminals = parseRoadmapTerminalConnections(value);
   return {
     version: response.version,
     edges: parseRoadmapGraph(value),
     nodes: parseRoadmapNodePositions(value),
+    ...terminals,
   };
 }
 
@@ -94,6 +101,8 @@ async function replaceAdminRoadmap(
     expectedVersion: roadmap.version,
     edges: [...roadmap.edges],
     nodes: [...roadmap.nodes],
+    startTrackKeys: [...roadmap.startTrackKeys],
+    endTrackKeys: [...roadmap.endTrackKeys],
   };
   const response = await fetch(`/api/v1/admin/users/${userId}/roadmap`, {
     method: 'PUT',

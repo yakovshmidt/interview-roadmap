@@ -24,7 +24,8 @@ public final class InvalidRoadmapException extends RuntimeException {
 
   public static InvalidRoadmapException endpoints() {
     return new InvalidRoadmapException(
-        "ROADMAP_ENDPOINTS_REQUIRED", "A roadmap must have exactly one start and one end");
+        "ROADMAP_ENDPOINTS_REQUIRED",
+        "Every roadmap track must be connected between Start and End");
   }
 
   public String code() {

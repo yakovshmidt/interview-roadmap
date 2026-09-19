@@ -340,58 +340,74 @@ function TrackGrantControls({ user }: { readonly user: AdminUser }) {
         <span className="visually-hidden" aria-live="polite">
           {announcement}
         </span>
-        <div className="admin-track-options">
-          {optionsQuery.data.map((option) => {
-            const isCurrentMutation =
-              mutation.isPending && mutation.variables.trackKey === option.trackKey;
-            const input = {
-              userId: user.userId,
-              trackKey: option.trackKey,
-              title: option.title,
-              granted: !option.granted,
-            } satisfies TrackGrantInput;
-            return (
-              <div className="admin-track-option" key={option.trackKey}>
-                <div>
-                  <strong>{option.title}</strong>
-                  <span>
-                    {user.administrator
-                      ? option.granted
-                        ? 'Included'
-                        : 'Not included'
-                      : option.granted
-                        ? 'Granted'
-                        : 'Not granted'}
-                  </span>
-                </div>
-                <button
-                  className={`admin-action ${option.granted ? 'admin-action-secondary' : 'admin-action-primary'}`}
-                  type="button"
-                  disabled={mutation.isPending || roadmapSaving}
-                  aria-label={
-                    user.administrator
-                      ? `${option.granted ? 'Remove' : 'Add'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}'s personal roadmap`
-                      : `${option.granted ? 'Revoke' : 'Grant'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}, ${user.email}`
-                  }
-                  onClick={() => {
-                    changeGrant(input);
-                  }}
-                >
-                  {isCurrentMutation
-                    ? input.granted
-                      ? 'Granting…'
-                      : 'Revoking…'
-                    : input.granted
-                      ? user.administrator
-                        ? 'Add'
-                        : 'Grant'
-                      : user.administrator
-                        ? 'Remove'
-                        : 'Revoke'}
-                </button>
-              </div>
-            );
-          })}
+        <div className="admin-track-table-scroll">
+          <table className="admin-track-table">
+            <caption className="visually-hidden">
+              {user.administrator
+                ? `Personal roadmap tracks for ${user.displayName}`
+                : `Track access for ${user.displayName}`}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Track</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {optionsQuery.data.map((option) => {
+                const isCurrentMutation =
+                  mutation.isPending && mutation.variables.trackKey === option.trackKey;
+                const input = {
+                  userId: user.userId,
+                  trackKey: option.trackKey,
+                  title: option.title,
+                  granted: !option.granted,
+                } satisfies TrackGrantInput;
+                return (
+                  <tr key={option.trackKey}>
+                    <th scope="row">{option.title}</th>
+                    <td>
+                      {user.administrator
+                        ? option.granted
+                          ? 'Included'
+                          : 'Excluded'
+                        : option.granted
+                          ? 'Granted'
+                          : 'Not granted'}
+                    </td>
+                    <td>
+                      <button
+                        className={`admin-action ${option.granted ? 'admin-action-secondary' : 'admin-action-primary'}`}
+                        type="button"
+                        disabled={mutation.isPending || roadmapSaving}
+                        aria-label={
+                          user.administrator
+                            ? `${option.granted ? 'Remove' : 'Add'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}'s personal roadmap`
+                            : `${option.granted ? 'Revoke' : 'Grant'} ${option.title} ${option.granted ? 'from' : 'to'} ${user.displayName}, ${user.email}`
+                        }
+                        onClick={() => {
+                          changeGrant(input);
+                        }}
+                      >
+                        {isCurrentMutation
+                          ? input.granted
+                            ? 'Granting…'
+                            : 'Revoking…'
+                          : input.granted
+                            ? user.administrator
+                              ? 'Add'
+                              : 'Grant'
+                            : user.administrator
+                              ? 'Remove'
+                              : 'Revoke'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
         {grantedTracks.length > 0 ? (
           <button

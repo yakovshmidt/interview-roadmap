@@ -15,6 +15,8 @@ public class RoadmapResponseMapper {
             .toList(),
         graph.nodes().stream()
             .map(node -> new RoadmapNodePositionResponse(node.trackKey(), node.x(), node.y()))
-            .toList());
+            .toList(),
+        graph.startTrackKeys(),
+        graph.endTrackKeys());
   }
 }

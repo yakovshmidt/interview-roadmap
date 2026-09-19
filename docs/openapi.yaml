@@ -585,9 +585,25 @@ components:
           description: Canvas positions for every accessible track. Omit to preserve current positions.
           items:
             $ref: '#/components/schemas/RoadmapNodePosition'
+        startTrackKeys:
+          type: array
+          uniqueItems: true
+          description: Tracks reached directly from the non-track Start terminal. Omit to infer source tracks for older clients.
+          items:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 100
+        endTrackKeys:
+          type: array
+          uniqueItems: true
+          description: Tracks connected directly to the non-track End terminal. Omit to infer sink tracks for older clients.
+          items:
+            type: string
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+            maxLength: 100
     RoadmapResponse:
       type: object
-      required: [version, edges, nodes]
+      required: [version, edges, nodes, startTrackKeys, endTrackKeys]
       properties:
         version:
           type: integer
@@ -603,6 +619,18 @@ components:
           uniqueItems: true
           items:
             $ref: '#/components/schemas/RoadmapNodePosition'
+        startTrackKeys:
+          type: array
+          uniqueItems: true
+          description: Tracks reached directly from the non-track Start terminal.
+          items:
+            type: string
+        endTrackKeys:
+          type: array
+          uniqueItems: true
+          description: Tracks connected directly to the non-track End terminal.
+          items:
+            type: string
     RoadmapEdge:
       type: object
       required: [fromTrackKey, toTrackKey]

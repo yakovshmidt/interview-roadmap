@@ -6,6 +6,7 @@ import com.interviewroadmap.roadmap.mapper.RoadmapResponseMapper;
 import com.interviewroadmap.roadmap.repository.UserRoadmapEdgeRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapNodePositionRepository;
 import com.interviewroadmap.roadmap.repository.UserRoadmapRepository;
+import com.interviewroadmap.roadmap.repository.UserRoadmapTerminalEdgeRepository;
 import com.interviewroadmap.roadmap.service.UserRoadmapService;
 import com.interviewroadmap.shared.event.UserRegisteredEvent;
 import org.springframework.context.annotation.Bean;
@@ -33,9 +34,15 @@ class RoadmapConfiguration {
       TrackLookupService trackLookupService,
       UserRoadmapEdgeRepository edgeRepository,
       UserRoadmapNodePositionRepository positionRepository,
+      UserRoadmapTerminalEdgeRepository terminalEdgeRepository,
       UserRoadmapRepository roadmapRepository) {
     return new UserRoadmapService(
-        identityService, trackLookupService, edgeRepository, positionRepository, roadmapRepository);
+        identityService,
+        trackLookupService,
+        edgeRepository,
+        positionRepository,
+        terminalEdgeRepository,
+        roadmapRepository);
   }
 }
 

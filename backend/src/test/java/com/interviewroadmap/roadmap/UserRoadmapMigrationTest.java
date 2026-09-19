@@ -37,6 +37,8 @@ class UserRoadmapMigrationTest {
           "insert into app_user (id, email, display_name, status) values ('"
               + existingUserId
               + "', 'existing@example.com', 'Existing User', 'ACTIVE')");
+      statement.executeUpdate(
+          "insert into user_role (user_id, role) values ('" + existingUserId + "', 'ADMIN')");
     }
 
     Flyway.configure()
@@ -56,6 +58,18 @@ class UserRoadmapMigrationTest {
               "select count(*) from user_roadmap_edge where user_id = '" + existingUserId + "'")) {
         assertThat(result.next()).isTrue();
         assertThat(result.getInt(1)).isEqualTo(5);
+      }
+      try (var result =
+          statement.executeQuery(
+              "select terminal, count(*) from user_roadmap_terminal_edge where user_id = '"
+                  + existingUserId
+                  + "' group by terminal order by terminal")) {
+        assertThat(result.next()).isTrue();
+        assertThat(result.getString(1)).isEqualTo("END");
+        assertThat(result.getInt(2)).isOne();
+        assertThat(result.next()).isTrue();
+        assertThat(result.getString(1)).isEqualTo("START");
+        assertThat(result.getInt(2)).isOne();
       }
       try (var result =
           statement.executeQuery(

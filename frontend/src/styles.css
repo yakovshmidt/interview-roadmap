@@ -825,6 +825,55 @@ p {
   padding-bottom: 76px;
 }
 
+.preparation-terminal {
+  position: relative;
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  place-items: center;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.preparation-terminal::after,
+.preparation-terminal-end::before {
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 28px;
+  background: var(--muted);
+  content: '';
+  opacity: 0.65;
+  transform: translateX(-50%);
+}
+
+.preparation-terminal-start {
+  margin-bottom: 28px;
+}
+
+.preparation-terminal-start::after {
+  top: 100%;
+}
+
+.preparation-terminal-end {
+  margin-top: 28px;
+}
+
+.preparation-terminal-end::before {
+  bottom: 100%;
+}
+
+.preparation-terminal-end::after {
+  display: none;
+}
+
 .preparation-path-stages,
 .parallel-track-group ul {
   margin: 0;
@@ -2227,27 +2276,55 @@ body.dialog-open {
   font-size: 0.8rem;
 }
 
-.admin-track-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.admin-track-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-width: 0;
-  padding: 14px;
+.admin-track-table-scroll {
+  overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+
+.admin-track-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
   background: #ffffff;
 }
 
-.admin-track-option strong,
-.admin-track-option span {
-  display: block;
+.admin-track-table th,
+.admin-track-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-track-table thead th {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-track-table tbody th {
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.admin-track-table tbody td {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.admin-track-table th:last-child,
+.admin-track-table td:last-child {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-track-table tbody tr:last-child th,
+.admin-track-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .admin-roadmap-toggle {
@@ -2302,7 +2379,6 @@ body.dialog-open {
 }
 
 .admin-roadmap-heading p:last-child,
-.admin-roadmap-connections p,
 .admin-roadmap-state p {
   margin: 0;
   color: var(--muted);
@@ -2453,6 +2529,42 @@ body.dialog-open {
   font-weight: 700;
 }
 
+.admin-roadmap-view-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.admin-roadmap-view-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.admin-roadmap-view-controls button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.admin-roadmap-view-controls output {
+  min-width: 52px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  text-align: center;
+}
+
 .admin-roadmap-canvas {
   position: relative;
   margin: 0 auto;
@@ -2460,7 +2572,15 @@ body.dialog-open {
   background-color: #fbfcff;
   background-image: radial-gradient(#dce3ed 1px, transparent 1px);
   background-size: 18px 18px;
-  touch-action: none;
+  transform-origin: top left;
+}
+
+.admin-roadmap-zoom-surface {
+  position: relative;
+}
+
+.admin-roadmap-zoom-surface > .admin-roadmap-canvas {
+  margin: 0;
 }
 
 .admin-roadmap-canvas .admin-roadmap-lines {
@@ -2475,7 +2595,6 @@ body.dialog-open {
 .admin-roadmap-line-hitbox {
   fill: none;
   stroke: transparent;
-  stroke-width: 16;
   pointer-events: stroke;
   cursor: pointer;
 }
@@ -2483,7 +2602,7 @@ body.dialog-open {
 .admin-roadmap-lines g:has(.admin-roadmap-line-hitbox:hover) .admin-roadmap-line,
 .admin-roadmap-line-hitbox:focus-visible {
   outline: none;
-  stroke: rgb(196 54 45 / 18%);
+  stroke: rgb(43 91 205);
 }
 
 .admin-roadmap-canvas .admin-roadmap-node {
@@ -2502,6 +2621,33 @@ body.dialog-open {
   opacity: 0.86;
   box-shadow: 0 14px 30px rgb(31 41 55 / 16%);
   cursor: grabbing;
+}
+
+.admin-roadmap-terminal {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 74px;
+  height: 74px;
+  place-items: center;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--accent);
+  box-shadow: 0 8px 24px rgb(31 41 55 / 8%);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-roadmap-terminal-start {
+  top: 22px;
+  left: 22px;
+}
+
+.admin-roadmap-terminal-end {
+  right: 22px;
+  bottom: 22px;
 }
 
 .admin-roadmap-node-copy {
@@ -2524,17 +2670,30 @@ body.dialog-open {
   position: absolute;
   top: 50%;
   z-index: 4;
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: crosshair;
+  transform: translateY(-50%) scale(var(--roadmap-hit-scale, 1));
+}
+
+.admin-roadmap-port::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
   border: 3px solid #ffffff;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
-  cursor: crosshair;
-  transform: translateY(-50%);
+  content: '';
+  transform: translate(-50%, -50%);
 }
 
 .admin-roadmap-port:hover:not(:disabled),
@@ -2542,26 +2701,34 @@ body.dialog-open {
 .admin-roadmap-port.is-active {
   outline: 3px solid rgb(43 91 205 / 25%);
   outline-offset: 3px;
-  transform: translateY(-50%) scale(1.12);
+}
+
+.admin-roadmap-port:hover:not(:disabled)::after,
+.admin-roadmap-port:focus-visible::after,
+.admin-roadmap-port.is-active::after {
+  transform: translate(-50%, -50%) scale(1.12);
 }
 
 .admin-roadmap-port:disabled {
-  background: #cbd2dc;
-  box-shadow: 0 0 0 1px #aab3c0;
   cursor: default;
   opacity: 0.55;
 }
 
-.admin-roadmap-canvas.is-connecting .admin-roadmap-port-input:not(:disabled) {
+.admin-roadmap-port:disabled::after {
+  background: #cbd2dc;
+  box-shadow: 0 0 0 1px #aab3c0;
+}
+
+.admin-roadmap-canvas.is-connecting .admin-roadmap-port-input:not(:disabled)::after {
   animation: roadmap-port-pulse 1.25s ease-in-out infinite;
 }
 
 .admin-roadmap-port-input {
-  left: -12px;
+  left: -23px;
 }
 
 .admin-roadmap-port-output {
-  right: -12px;
+  right: -23px;
 }
 
 .admin-roadmap-delete-hint {
@@ -2610,58 +2777,6 @@ body.dialog-open {
   opacity: 0.55;
 }
 
-.admin-roadmap-connections {
-  margin-top: 22px;
-}
-
-.admin-roadmap-connections h5 {
-  margin: 0 0 10px;
-  color: var(--ink);
-  font-size: 0.92rem;
-}
-
-.admin-roadmap-connections ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 8px 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-roadmap-connections li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 0.82rem;
-}
-
-.admin-roadmap-connections li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-roadmap-connections li button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 6px;
-  border: 0;
-  background: transparent;
-  color: #8b3030;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .admin-roadmap-state {
   color: var(--muted);
 }
@@ -2670,17 +2785,6 @@ body.dialog-open {
   margin-bottom: 6px;
   color: var(--ink);
   font-size: 1rem;
-}
-
-.admin-track-option strong {
-  color: var(--ink);
-  font-size: 0.9rem;
-}
-
-.admin-track-option span {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 0.76rem;
 }
 
 .admin-state {
@@ -2866,11 +2970,6 @@ body.dialog-open {
 
   .admin-roadmap-actions .admin-action {
     flex: 1;
-  }
-
-  .admin-track-options,
-  .admin-roadmap-connections ul {
-    grid-template-columns: 1fr;
   }
 
   .hero {
